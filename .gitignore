@@ -1,0 +1,17 @@
+# Source material that must never be published (written before the first commit).
+/niyooch portfolio.pdf
+/Niousha Fatemi Resume.pdf
+/*.mp4
+/fonts/
+/5796135413830324813.jpg
+/private/
+
+# Build output and tooling
+/node_modules/
+/dist/
+/test-results/
+/playwright-report/
+/.superpowers/
+.env
+.env.*
+*.log
