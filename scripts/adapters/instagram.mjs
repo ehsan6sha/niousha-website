@@ -12,12 +12,19 @@ const MAX_IMAGE_BYTES = 30 * 1024 * 1024;
 
 const realSleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Removes the token from any text before it can reach a log. */
-function scrub(text, token) {
+/**
+ * Removes token values from any text before it can reach a log: every value passed in, and
+ * anything that follows "access_token=" in an address. Used here and again by the command line
+ * scripts just before they print an error, so a token cannot slip out through a message.
+ */
+export function scrubSecrets(text, ...tokens) {
   let out = String(text);
-  if (token) out = out.split(token).join('[token]');
+  for (const token of tokens) {
+    if (typeof token === 'string' && token.length >= 4) out = out.split(token).join('[token]');
+  }
   return out.replace(/access_token=[^&\s"']+/g, 'access_token=[token]');
 }
+const scrub = (text, token) => scrubSecrets(text, token);
 
 async function getJson(url, { fetchImpl, sleep, token, what }) {
   let lastError = '';

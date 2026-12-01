@@ -6,7 +6,7 @@
 // Nothing here ever prints a token.
 import { spawn } from 'node:child_process';
 import { appendFile } from 'node:fs/promises';
-import { refreshToken } from './adapters/instagram.mjs';
+import { refreshToken, scrubSecrets } from './adapters/instagram.mjs';
 
 // The stored secret arrives as IG_TOKEN_SECRET; this script hands IG_TOKEN on to the next steps
 // (the fresh value when the refresh worked, otherwise the stored one).
@@ -25,8 +25,9 @@ try {
   fresh = await refreshToken({ token });
 } catch (err) {
   // Not fatal: the current token may still work for weeks. The sync itself fails loudly when it stops working.
-  console.log(`::warning title=Instagram token not refreshed::${err.message}`);
-  await note(`Instagram token refresh failed: ${err.message}`);
+  const reason = scrubSecrets(err.message, token, pat);
+  console.log(`::warning title=Instagram token not refreshed::${reason}`);
+  await note(`Instagram token refresh failed: ${reason}`);
   await handOn(token);
   process.exit(0);
 }

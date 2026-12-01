@@ -6,7 +6,7 @@ import { appendFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runSync } from './lib/sync-core.mjs';
-import { fetchInstagramPosts, downloadImage } from './adapters/instagram.mjs';
+import { fetchInstagramPosts, downloadImage, scrubSecrets } from './adapters/instagram.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const config = JSON.parse(await readFile(path.join(root, 'site.config.json'), 'utf8'));
@@ -40,6 +40,6 @@ try {
     await appendFile(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
   }
 } catch (err) {
-  console.error(`\nSYNC FAILED: ${err.message}\nThe published data was left as it was.`);
+  console.error(`\nSYNC FAILED: ${scrubSecrets(err.message, token)}\nThe published data was left as it was.`);
   process.exit(1);
 }

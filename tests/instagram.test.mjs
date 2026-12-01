@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchInstagramPosts, downloadImage, refreshToken } from '../scripts/adapters/instagram.mjs';
+import { fetchInstagramPosts, downloadImage, refreshToken, scrubSecrets } from '../scripts/adapters/instagram.mjs';
 
 const CONFIG = { instagram: { apiVersion: 'v23.0', maxPosts: 300 } };
 const TOKEN = 'SECRET-TOKEN-VALUE';
@@ -144,6 +144,19 @@ test('a download that is not an image is refused', async () => {
 test('a missing image fails after retries', async () => {
   const fetchImpl = fakeFetch([[404, {}], [404, {}], [404, {}]]);
   await assert.rejects(downloadImage('https://cdn.test/gone.jpg', { fetchImpl, sleep: noSleep }), /404/);
+});
+
+test('any text about to be logged has every known token value removed from it', () => {
+  const text = `fetch failed for https://graph.example/me?access_token=${TOKEN}&x=1 (old ${TOKEN}, new FRESH-VALUE)`;
+  const safe = scrubSecrets(text, TOKEN, 'FRESH-VALUE', '', undefined);
+  assert.ok(!safe.includes(TOKEN));
+  assert.ok(!safe.includes('FRESH-VALUE'));
+  assert.ok(safe.includes('access_token=[token]'));
+  assert.ok(safe.includes('&x=1'));
+});
+
+test('a token-shaped query value is removed even when the token itself is not known', () => {
+  assert.equal(scrubSecrets('GET /me/media?fields=id&access_token=IGQVJ-unknown-123 failed'), 'GET /me/media?fields=id&access_token=[token] failed');
 });
 
 test('refreshing the token returns the new value and its lifetime', async () => {
