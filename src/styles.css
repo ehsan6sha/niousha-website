@@ -246,6 +246,8 @@ html[lang="fa"] .n3-blurb{line-height:1.7;font-size:clamp(15px,1.3cqw,19px)}
 html[lang="fa"] .n3-profile{line-height:1.75}
 html[lang="fa"] .n3-bul,html[lang="fa"] .n3-note{line-height:1.8}
 html[lang="fa"] .n3-stept{line-height:1.5}
+/* in right-to-left the name sits top right, under the first dot's colour bloom: keep it readable */
+html[dir="rtl"] .n3-head{background-color:#efede7}
 html[lang="fa"] .n3-row:not(.n3-row-s){grid-template-columns:148px minmax(0,1fr)}
 html[lang="fa"] .n3-when{white-space:nowrap}
 
