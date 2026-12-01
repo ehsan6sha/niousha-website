@@ -1,0 +1,134 @@
+{
+  "name": "Niousha Fatemi",
+  "title": "Graphic Designer",
+  "tagline": "Creative • Content • AI-Assisted Design",
+  "contact": {
+    "email": "fatemi991f@gmail.com",
+    "phone": "+98 913 366 3166",
+    "location": "Isfahan, Iran"
+  },
+  "profile": "Creative and detail-oriented Graphic Designer with 5+ years of experience in visual communication, social media content, branding, and digital design. I combine design thinking with content strategy and AI-assisted workflows to create impactful, tailored visual solutions. I lead projects from concept to final execution, ensuring brand consistency, creative quality, and clear communication across all platforms.",
+  "workflow": {
+    "title": "AI-Assisted Creative Workflow",
+    "steps": [
+      "Ideation & Research",
+      "Content Strategy & Scenario Writing",
+      "Visual Exploration & Generation",
+      "Refinement & Customization",
+      "Final Design & Brand Consistency"
+    ],
+    "note": "I integrate AI tools into my creative process to enhance productivity, explore new visual directions, and develop content. I always direct, evaluate, and refine AI-generated outputs to ensure they are original, meaningful, and aligned with brand goals."
+  },
+  "experience": [
+    {
+      "start": "2024.07",
+      "end": "2025.06",
+      "role": "Graphic Design Team Lead",
+      "org": "Braket Advertising Studio, Isfahan",
+      "bullets": [
+        "Led and managed the graphic design team, delegating tasks and ensuring on-time, high-quality delivery.",
+        "Designed and created visual content for social media platforms (posts, stories, highlight covers) and other digital assets.",
+        "Developed logos, brand identity systems, and printed materials (menus, invitation cards, marketing collateral).",
+        "Collaborated with marketing and content teams to maintain brand consistency across all communications.",
+        "Managed multiple projects simultaneously while meeting deadlines and client requirements.",
+        "Promoted to Graphic Design Team Lead based on leadership, creativity, and delivery excellence."
+      ]
+    },
+    {
+      "start": "2022.05",
+      "end": "2022.09",
+      "role": "Freelance Graphic Design Artist",
+      "org": "Self-employed, Istanbul",
+      "bullets": [
+        "Created visual identity designs and logos based on business needs.",
+        "Defined brand personality, values, and visual direction.",
+        "Designed memorable logos that helped brands stand out in their markets."
+      ]
+    },
+    {
+      "start": "2021.06",
+      "end": "2022.03",
+      "role": "Marketing Graphic Designer",
+      "org": "Raash Group | Social Media & Digital Marketing Agency, Isfahan",
+      "bullets": [
+        "Created original artwork for print, web, and video projects.",
+        "Designed logos, illustrations, and typography for various organizations.",
+        "Developed creative designs for brochures, banners, signs, and digital displays.",
+        "Collaborated with content and marketing teams to ensure brand compliance.",
+        "Worked with clients to understand their needs and define creative direction."
+      ]
+    },
+    {
+      "start": "2020.11",
+      "end": "2021.03",
+      "role": "Social Media Graphic Designer",
+      "org": "Nozhan Group | Genomic & Bioinformatics Group, Isfahan",
+      "bullets": [
+        "Designed graphics for print materials, brochures, banners, and signs.",
+        "Created engaging visuals for social media campaigns.",
+        "Planned interactive design elements to enhance user engagement.",
+        "Worked closely with content and marketing teams to ensure brand consistency."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "start": "2014.09",
+      "end": "2017.08",
+      "degree": "Master of Science",
+      "field": "Plant Physiology",
+      "school": "Alzahra University, Tehran, Iran"
+    },
+    {
+      "start": "2010.09",
+      "end": "2014.05",
+      "degree": "Bachelor of Science",
+      "field": "Plant Biology",
+      "school": "University of Isfahan (UI), Isfahan, Iran"
+    }
+  ],
+  "skills": [
+    {
+      "name": "Adobe Photoshop",
+      "level": 4
+    },
+    {
+      "name": "Adobe Illustrator",
+      "level": 4
+    },
+    {
+      "name": "After Effects",
+      "level": 2.5
+    }
+  ],
+  "tools": [
+    "ChatGPT",
+    "Gemini",
+    "Claude",
+    "Canva AI"
+  ],
+  "languages": [
+    {
+      "name": "English",
+      "level": "B2"
+    }
+  ],
+  "coreSkills": [
+    "Visual Identity & Branding",
+    "Social Media Design",
+    "Digital Content Design",
+    "Content Marketing",
+    "Creative Concept Development",
+    "Visual Storytelling",
+    "Typography",
+    "Image Editing & Compositing",
+    "Art Direction",
+    "Print Design",
+    "Campaign Design",
+    "Video Editing",
+    "Team Leadership",
+    "Project Management",
+    "Problem Solving",
+    "Attention to Detail"
+  ]
+}

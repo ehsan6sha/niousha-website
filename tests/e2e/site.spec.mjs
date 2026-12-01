@@ -38,7 +38,7 @@ test.describe('loading', () => {
   for (const lang of ['', 'fa/']) {
     test(`the ${lang ? 'Farsi' : 'English'} page loads with no errors, no missing files and nothing fetched from other sites`, async ({ page }) => {
       const problems = watchProblems(page);
-      await page.goto('n9/' + lang);
+      await page.goto('real/' + lang);
       await page.waitForTimeout(1200);
       await scrollTo(page, 1);
       await scrollTo(page, 'resume');
@@ -124,7 +124,7 @@ test.describe('opening a project', () => {
     await page.goto('n9/');
     await page.waitForTimeout(2600);
     await page.locator('.n3-dot[data-dot="2"]').click({ force: true });
-    await worldOpen(page, 'watchtyme');
+    await worldOpen(page, 'fx-2');
     await expect(homeInert(page)).toHaveAttribute('inert', '');
     await expect(page.locator('[data-n3="close"]')).toBeFocused();
     await page.keyboard.press('Escape');
@@ -136,15 +136,15 @@ test.describe('opening a project', () => {
   test('an entry in the index opens its project', async ({ page }) => {
     await page.goto('n9/');
     await page.waitForTimeout(600);
-    await page.locator('.n3-it[data-k="chiako"]').click();
-    await worldOpen(page, 'chiako');
-    await expect(page.locator('.n3-world.n3-open .n3-wtitle')).toHaveText('Chiako');
+    await page.locator('.n3-it[data-k="fx-3"]').click();
+    await worldOpen(page, 'fx-3');
+    await expect(page.locator('.n3-world.n3-open .n3-wtitle')).toHaveText('Project 3');
   });
 
   test('a link to a project opens that project straight away', async ({ page }) => {
-    await page.goto('n9/#quad-burger');
-    await worldOpen(page, 'quad-burger');
-    await expect(page.locator('.n3-world.n3-open .n3-wtitle')).toHaveText('Quad Burger');
+    await page.goto('n9/#fx-4');
+    await worldOpen(page, 'fx-4');
+    await expect(page.locator('.n3-world.n3-open .n3-wtitle')).toHaveText('Project 4');
   });
 
   test('the pictures of a project load only when the project is opened', async ({ page }) => {
@@ -152,16 +152,16 @@ test.describe('opening a project', () => {
     await page.goto('n9/');
     await page.waitForTimeout(800);
     expect(media.filter((u) => /-v\d+\.webp/.test(u))).toHaveLength(0);
-    await page.locator('.n3-it[data-k="posters"]').click();
-    await worldOpen(page, 'posters');
+    await page.locator('.n3-it[data-k="fx-8"]').click();
+    await worldOpen(page, 'fx-8');
     await expect(page.locator('.n3-world.n3-open .n3-b img[data-done]')).toHaveCount(7);
     expect(media.filter((u) => /-v\d+\.webp/.test(u))).toHaveLength(0); // full-size files still wait for the viewer
   });
 
   test('a picture opens full size; arrows move through the set; Escape closes the picture, then the project', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' }); // keeps the bubbles still so they can be clicked
-    await page.goto('n9/#posters');
-    await worldOpen(page, 'posters');
+    await page.goto('n9/#fx-8');
+    await worldOpen(page, 'fx-8');
     await page.locator('.n3-world.n3-open .n3-b[data-b="1"]').click();
     const view = page.locator('[data-n3="view"]');
     await expect(view).toHaveClass(/n3-open/);
@@ -173,7 +173,7 @@ test.describe('opening a project', () => {
     await expect(page.locator('[data-n3="vcount"]')).toHaveText('2 / 7');
     await page.keyboard.press('Escape');
     await expect(view).not.toHaveClass(/n3-open/);
-    await worldOpen(page, 'posters');
+    await worldOpen(page, 'fx-8');
     await page.keyboard.press('Escape');
     await expect(page.locator('.n3-world.n3-open')).toHaveCount(0);
   });
@@ -319,19 +319,19 @@ test.describe('resume and languages', () => {
 
   test('switching language keeps the open project', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('n9/#chiako');
-    await worldOpen(page, 'chiako');
-    await expect(page.locator('[data-n3="lang"]')).toHaveAttribute('href', 'fa/#chiako');
+    await page.goto('n9/#fx-3');
+    await worldOpen(page, 'fx-3');
+    await expect(page.locator('[data-n3="lang"]')).toHaveAttribute('href', 'fa/#fx-3');
     await page.evaluate(() => { window.location.href = document.querySelector('[data-n3="lang"]').href; });
-    await page.waitForURL(/\/fa\/#chiako$/);
-    await worldOpen(page, 'chiako');
-    await expect(page.locator('.n3-world.n3-open .n3-wtitle')).toHaveText('چیاکو');
+    await page.waitForURL(/\/fa\/#fx-3$/);
+    await worldOpen(page, 'fx-3');
+    await expect(page.locator('.n3-world.n3-open .n3-wtitle')).toHaveText('پروژه 3');
   });
 
   test('the Farsi page reads right to left and puts the back button on the right', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('n9/fa/#chiako');
-    await worldOpen(page, 'chiako');
+    await page.goto('n9/fa/#fx-3');
+    await worldOpen(page, 'fx-3');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await page.waitForTimeout(1200);
     const box = await page.locator('[data-n3="close"]').boundingBox();
@@ -341,7 +341,7 @@ test.describe('resume and languages', () => {
   test('Instagram and LinkedIn links are present and open in a new tab', async ({ page }) => {
     await page.goto('n9/');
     await scrollTo(page, 'resume');
-    for (const host of ['instagram.com/niyooch', 'linkedin.com/in/niousha-fatemi']) {
+    for (const host of ['instagram.com', 'linkedin.com']) {
       const link = page.locator(`.n3-social a[href*="${host}"]`);
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute('target', '_blank');

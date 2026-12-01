@@ -1,0 +1,105 @@
+# Reads Instagram once a day, saves new portfolio posts into the repository, and publishes.
+#
+# Secrets (Settings > Secrets and variables > Actions):
+#   IG_TOKEN         the long-lived Instagram token (README, section "Instagram"). Without it this
+#                    workflow still runs but does not contact Instagram.
+#   GH_SECRETS_PAT   optional: lets the workflow store a refreshed Instagram token. Only needed if
+#                    "npm run ig:check -- --refresh" says the refresh returns a new value.
+name: Sync Instagram
+
+on:
+  schedule:
+    - cron: '17 5 * * *' # every day at 05:17 UTC
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Accept a result that removes all or most posts (normally refused as a failed fetch)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Extend the Instagram token
+        env:
+          IG_TOKEN_SECRET: ${{ secrets.IG_TOKEN }}
+          GH_SECRETS_PAT: ${{ secrets.GH_SECRETS_PAT }}
+        run: node scripts/ig-refresh.mjs
+
+      # Fails without changing anything if Instagram cannot be read, an image cannot be
+      # downloaded, or the result looks like a failed fetch.
+      - name: Read posts and resize images
+        env:
+          SYNC_FORCE: ${{ inputs.force }}
+        run: npm run sync
+
+      - name: Read the resume PDF
+        run: npm run resume
+
+      - name: Save what changed
+        id: commit
+        run: |
+          git config user.name "portfolio-sync"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data media
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            # A scheduled workflow is switched off after 60 days without any commit in the
+            # repository. If nothing has been committed for 45 days, leave a small dated note.
+            last=$(git log -1 --format=%ct)
+            if [ $(( $(date +%s) - last )) -gt $(( 45 * 86400 )) ]; then
+              date -u +%Y-%m-%d > data/last-check.txt
+              git add data/last-check.txt
+              git commit -m "chore: sync checked, no new posts"
+              git push
+            fi
+          else
+            git commit -m "sync: update portfolio"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open an issue if the sync failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Portfolio sync failed"
+          url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          if [ -z "$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$title in:title" --json number --jq '.[0].number')" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "The daily sync could not finish, so the site was left as it was. Details: $url"
+          fi
+
+  # A commit made by this workflow does not start other workflows, so the deploy is called directly.
+  deploy:
+    needs: sync
+    if: needs.sync.outputs.changed == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      ref: main

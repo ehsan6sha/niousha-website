@@ -1,13 +1,14 @@
 // A tiny local web server for looking at dist/.
 // It serves the site under a sub-folder on purpose (default /portfolio/), the way a GitHub
 // project site is served, so a link that only works at the site root shows up as broken here.
-//   node scripts/serve.mjs [port] [base]
+//   node scripts/serve.mjs [port] [base] [folder]
+// folder defaults to dist; pass e.g. .tmp/e2e/n23 to look at one of the test sites.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', process.argv[4] || 'dist');
 const port = Number(process.argv[2] || process.env.PORT || 4173);
 const base = '/' + String(process.argv[3] || 'portfolio').replace(/^\/+|\/+$/g, '') + '/';
 const TYPES = {
@@ -34,4 +35,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404); res.end('Not found');
   }
-}).listen(port, () => console.log(`Serving dist/ at http://localhost:${port}${base}`));
+}).listen(port, () => console.log(`Serving ${path.basename(root)}/ at http://localhost:${port}${base}`));

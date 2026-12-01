@@ -172,8 +172,9 @@ test('the Farsi page shows the Farsi resume', () => {
 
 test('Instagram and LinkedIn are linked', () => {
   const html = page('en', items(1));
-  assert.ok(html.includes('href="https://www.instagram.com/niyooch/"'));
-  assert.ok(html.includes('href="https://www.linkedin.com/in/niousha-fatemi-a1b9a2106/"'));
+  assert.ok(config.socials.instagram && config.socials.linkedin, 'site.config.json should name both');
+  assert.ok(html.includes(`href="${config.socials.instagram}"`));
+  assert.ok(html.includes(`href="${config.socials.linkedin}"`));
 });
 
 test('links that leave the site open safely in a new tab', () => {

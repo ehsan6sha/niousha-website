@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const r = JSON.parse(await readFile(path.join(here, '..', '..', 'data', 'resume.json'), 'utf8')).en;
+const r = JSON.parse(await readFile(path.join(here, 'resume-expected.json'), 'utf8'));
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const up = (s) => esc(String(s).toUpperCase());
 const [first, ...rest] = r.name.split(' ');

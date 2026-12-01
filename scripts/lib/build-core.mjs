@@ -13,21 +13,23 @@ const FAVICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><re
 const PDF_NAME = 'Niousha-Fatemi-Resume';
 
 /**
- * @param {{root: string, outDir?: string, log?: (m: string) => void, year?: number, items?: object[]}} o
- *        items: build with this list of projects instead of data/portfolio.json (used by the tests)
+ * @param {{root: string, outDir?: string, contentRoot?: string, log?: (m: string) => void, year?: number}} o
+ *        root: where the code and site.config.json live.
+ *        contentRoot: where data/, media/ and content/ live. The same folder as root for the real
+ *        site; the browser tests point it at a folder of made-up projects.
  */
-export async function build({ root, outDir, log = console.log, year = new Date().getFullYear(), items }) {
+export async function build({ root, outDir, contentRoot, log = console.log, year = new Date().getFullYear() }) {
   const out = outDir || path.join(root, 'dist');
+  const from = contentRoot || root;
   const [config, slots, lockup, en, fa, portfolio, resumeData] = await Promise.all([
     readJson(path.join(root, 'site.config.json')),
     readJson(path.join(root, 'src', 'slots.json')),
     readJson(path.join(root, 'src', 'lockup.json')),
     readJson(path.join(root, 'src', 'i18n', 'en.json')),
     readJson(path.join(root, 'src', 'i18n', 'fa.json')),
-    readJson(path.join(root, 'data', 'portfolio.json')),
-    readJson(path.join(root, 'data', 'resume.json')),
+    readJson(path.join(from, 'data', 'portfolio.json')),
+    readJson(path.join(from, 'data', 'resume.json')),
   ]);
-  if (items) portfolio.items = items;
   const missing = Object.keys(en).filter((k) => !(k in fa)).concat(Object.keys(fa).filter((k) => !(k in en)));
   if (missing.length) throw new Error(`src/i18n: these texts exist in only one language: ${missing.join(', ')}`);
   if (slots.dots.length !== (config.topCount || 10)) throw new Error(`src/slots.json has ${slots.dots.length} dots but site.config.json asks for ${config.topCount}`);
@@ -36,7 +38,7 @@ export async function build({ root, outDir, log = console.log, year = new Date()
 
   // Farsi resume: the editable file wins; a Farsi part inside data/resume.json is used if present.
   let resumeFa = resumeData.fa || null;
-  const faFile = path.join(root, 'content', 'resume.fa.json');
+  const faFile = path.join(from, 'content', 'resume.fa.json');
   if (await exists(faFile)) resumeFa = await readJson(faFile);
   const resume = { en: resumeData.en, fa: resumeFa || resumeData.en };
 
@@ -68,9 +70,9 @@ export async function build({ root, outDir, log = console.log, year = new Date()
   }
 
   // Laptop lid and portrait.
-  const lidSource = await readFile(path.join(root, 'content', 'assets', 'lid.jpg'));
+  const lidSource = await readFile(path.join(from, 'content', 'assets', 'lid.jpg'));
   await writeFile(path.join(out, 'assets', 'lid.webp'), await sharp(lidSource).rotate().resize({ width: 1200, withoutEnlargement: true }).webp({ quality: 74, effort: 5 }).toBuffer());
-  const portraitSource = await readFile(path.join(root, 'content', 'assets', 'portrait.jpg'));
+  const portraitSource = await readFile(path.join(from, 'content', 'assets', 'portrait.jpg'));
   const portraitMeta = await sharp(portraitSource).metadata();
   const portraitSet = [];
   for (const size of [240, 480]) {
@@ -83,8 +85,8 @@ export async function build({ root, outDir, log = console.log, year = new Date()
 
   // Resume PDFs for the download button.
   const resumePdf = { en: `resume/${PDF_NAME}.pdf` };
-  await copyFile(path.join(root, 'content', 'resume.pdf'), path.join(out, resumePdf.en));
-  const faPdf = path.join(root, 'content', 'resume.fa.pdf');
+  await copyFile(path.join(from, 'content', 'resume.pdf'), path.join(out, resumePdf.en));
+  const faPdf = path.join(from, 'content', 'resume.fa.pdf');
   if (await exists(faPdf)) {
     resumePdf.fa = `resume/${PDF_NAME}-fa.pdf`;
     await copyFile(faPdf, path.join(out, resumePdf.fa));
@@ -99,7 +101,7 @@ export async function build({ root, outDir, log = console.log, year = new Date()
     if (it.logo) used.add(it.logo.src);
   }
   for (const rel of used) {
-    const source = path.join(root, rel);
+    const source = path.join(from, rel);
     if (!(await exists(source))) throw new Error(`data/portfolio.json refers to ${rel}, which is missing. Run "npm run sync".`);
     await copyFile(source, path.join(out, rel));
   }

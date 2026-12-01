@@ -1,15 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { copyFile, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { extractItems, parseResumeItems, validateResume, mergeLevels, refreshResume } from '../scripts/lib/resume.mjs';
 
+// Everything here reads frozen fixtures, never the live resume, so replacing the real
+// resume PDF can never make these tests fail and block a deploy.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const expected = JSON.parse(await readFile(path.join(root, 'data', 'resume.json'), 'utf8')).en;
+const expected = JSON.parse(await readFile(path.join(root, 'tests', 'fixtures', 'resume-expected.json'), 'utf8'));
 const fixture = await readFile(path.join(root, 'tests', 'fixtures', 'resume-text.pdf'));
-const pictureOnly = await readFile(path.join(root, 'content', 'resume.pdf'));
+const pictureOnly = await readFile(path.join(root, 'tests', 'fixtures', 'resume-picture.pdf'));
 
 /** A minimal one-page PDF with real text, for cases where the text is not a resume at all. */
 function tinyPdf(lines) {
@@ -166,7 +168,7 @@ async function project(pdfBytes) {
   await mkdir(path.join(dir, 'content'), { recursive: true });
   await mkdir(path.join(dir, 'data'), { recursive: true });
   await writeFile(path.join(dir, 'content', 'resume.pdf'), pdfBytes);
-  await copyFile(path.join(root, 'data', 'resume.json'), path.join(dir, 'data', 'resume.json'));
+  await writeFile(path.join(dir, 'data', 'resume.json'), JSON.stringify({ version: 1, source: { parsedFromPdf: false, pdfSha256: '' }, en: expected }, null, 2) + '\n');
   return dir;
 }
 const quiet = { log() {} };
