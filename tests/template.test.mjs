@@ -214,6 +214,13 @@ test('the dock has one button per project', () => {
   assert.equal(count(page('en', items(23)), /class="n3-mini"/g), 23);
 });
 
+test('a skill with a level shows five rating dots, a skill without one shows none', () => {
+  const custom = { en: { ...resume.en, skills: [{ name: 'Rated', level: 3 }, { name: 'Unrated' }] }, fa: resume.fa };
+  const html = renderPage({ lang: 'en', config, items: items(1), resume: custom, strings: en, slots, lockup, assets, year: 2026 });
+  assert.equal(count(html, /class="n3-lv"/g), 1);
+  assert.ok(html.includes('Unrated'));
+});
+
 test('a line break in a description is kept as a line break', () => {
   const html = page('en', [item(1, { en: { title: 'T', short: 'T', description: 'first\nsecond', details: [] } })]);
   assert.ok(html.includes('first<br>second'));

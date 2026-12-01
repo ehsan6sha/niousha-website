@@ -13,9 +13,10 @@ const FAVICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><re
 const PDF_NAME = 'Niousha-Fatemi-Resume';
 
 /**
- * @param {{root: string, outDir?: string, log?: (m: string) => void, year?: number}} o
+ * @param {{root: string, outDir?: string, log?: (m: string) => void, year?: number, items?: object[]}} o
+ *        items: build with this list of projects instead of data/portfolio.json (used by the tests)
  */
-export async function build({ root, outDir, log = console.log, year = new Date().getFullYear() }) {
+export async function build({ root, outDir, log = console.log, year = new Date().getFullYear(), items }) {
   const out = outDir || path.join(root, 'dist');
   const [config, slots, lockup, en, fa, portfolio, resumeData] = await Promise.all([
     readJson(path.join(root, 'site.config.json')),
@@ -26,6 +27,7 @@ export async function build({ root, outDir, log = console.log, year = new Date()
     readJson(path.join(root, 'data', 'portfolio.json')),
     readJson(path.join(root, 'data', 'resume.json')),
   ]);
+  if (items) portfolio.items = items;
   const missing = Object.keys(en).filter((k) => !(k in fa)).concat(Object.keys(fa).filter((k) => !(k in en)));
   if (missing.length) throw new Error(`src/i18n: these texts exist in only one language: ${missing.join(', ')}`);
   if (slots.dots.length !== (config.topCount || 10)) throw new Error(`src/slots.json has ${slots.dots.length} dots but site.config.json asks for ${config.topCount}`);

@@ -244,7 +244,10 @@
     }
     if (scr) { scr.style.opacity = sm(0.5, 0.78).toFixed(3); scr.style.pointerEvents = e2 > 0.6 ? 'auto' : 'none'; }
     if (cap) cap.style.opacity = e3.toFixed(3);
-    if (!S.tilesReady && home.scrollTop > H * 0.25) tilesNear();
+    // The screen's pictures are fetched once the laptop section has started to enter the view,
+    // well before the lid opens. Measured from scroll position: the section touches the bottom
+    // edge of the view from the start, so an observer would fire at page load.
+    if (!S.tilesReady && home.scrollTop + H >= track.offsetTop + H * 0.2) tilesNear();
     homes();
     S.dirty = true;
   }
@@ -759,17 +762,14 @@
   try { new ResizeObserver(resize).observe(root); } catch (err) { on(window, 'resize', resize); }
   setPage(0);
 
-  if ('IntersectionObserver' in window && track) {
-    var io = new IntersectionObserver(function (entries) {
-      for (var i = 0; i < entries.length; i++) if (entries[i].isIntersecting) { tilesNear(); io.disconnect(); break; }
-    }, { root: home, rootMargin: '50% 0px' });
-    io.observe(track);
+  // Single images further down (the laptop lid, the portrait) load when they come within
+  // half a screen of the view.
+  if ('IntersectionObserver' in window) {
     var lazy = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) { if (en.isIntersecting) { hydrate(en.target); lazy.unobserve(en.target); } });
-    }, { root: home, rootMargin: '100% 0px' });
+    }, { root: home, rootMargin: '50% 0px' });
     qa('img[data-lazy]').forEach(function (img) { lazy.observe(img); });
   } else {
-    tilesNear();
     qa('img[data-lazy]').forEach(hydrate);
   }
   // On devices with a mouse and a normal connection, warm the hover previews once the page is quiet.

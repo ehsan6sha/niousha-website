@@ -9,6 +9,7 @@
 # Build output and tooling
 /node_modules/
 /dist/
+/.tmp/
 /test-results/
 /playwright-report/
 /.superpowers/

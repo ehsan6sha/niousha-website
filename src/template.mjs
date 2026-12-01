@@ -198,6 +198,7 @@ ${fa ? `<p class="n3-blurb">${e(t.blurb)}</p>` : `<p class="n3-tagfa" lang="fa" 
   const tel = String(r.contact.phone || '').replace(/[^+\d]/g, '');
   const range = (a, b) => `${e(a)} – ${e(b)}`;
   const levelDots = (level) => {
+    if (level === undefined || level === null || level === '') return ''; // not known: show no rating rather than an empty one
     const n = Math.max(0, Math.min(5, Number(level) || 0));
     let out = '';
     for (let i = 1; i <= 5; i++) out += `<i class="${n >= i ? 'is-on' : n >= i - 0.5 ? 'is-half' : ''}"></i>`;
