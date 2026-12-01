@@ -1,0 +1,144 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build } from '../scripts/lib/build-core.mjs';
+import { checkDist } from '../scripts/lib/check-core.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const exists = (p) => stat(p).then(() => true, () => false);
+let out;
+let result;
+
+before(async () => {
+  out = await mkdtemp(path.join(tmpdir(), 'nf-dist-'));
+  result = await build({ root, outDir: out, log() {} });
+});
+after(() => rm(out, { recursive: true, force: true }));
+
+test('the build writes an English page and a Farsi page', async () => {
+  assert.ok((await readFile(path.join(out, 'index.html'), 'utf8')).includes('<html lang="en" dir="ltr">'));
+  assert.ok((await readFile(path.join(out, 'fa', 'index.html'), 'utf8')).includes('<html lang="fa" dir="rtl">'));
+});
+
+test('the resume PDF is published for the download button', async () => {
+  const html = await readFile(path.join(out, 'index.html'), 'utf8');
+  const href = /<a[^>]*href="(resume\/[^"]+\.pdf)"[^>]*download/.exec(html)[1];
+  assert.ok(await exists(path.join(out, href)));
+});
+
+test('GitHub Pages is told not to run its own site generator', async () => {
+  assert.ok(await exists(path.join(out, '.nojekyll')));
+});
+
+test('fonts, stylesheet and script are copied next to the pages', async () => {
+  const assets = await readdir(path.join(out, 'assets'));
+  assert.ok(assets.some((f) => /^styles\.[0-9a-f]+\.css$/.test(f)));
+  assert.ok(assets.some((f) => /^app\.[0-9a-f]+\.js$/.test(f)));
+  assert.ok((await readdir(path.join(out, 'assets', 'fonts'))).some((f) => f.endsWith('.woff2')));
+});
+
+test('nothing private or oversized ends up in the published folder', async () => {
+  const names = [];
+  const walk = async (dir) => {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) await walk(path.join(dir, entry.name)); else names.push(entry.name);
+    }
+  };
+  await walk(out);
+  assert.ok(!names.some((n) => /portfolio\.pdf$/i.test(n)));
+  assert.ok(!names.some((n) => /\.(mp4|mov|psd|ai)$/i.test(n)));
+  assert.equal(names.filter((n) => n.endsWith('.pdf')).length, 1);
+});
+
+test('only images that a project uses are copied', async () => {
+  const data = JSON.parse(await readFile(path.join(root, 'data', 'portfolio.json'), 'utf8'));
+  const used = new Set();
+  for (const it of data.items) {
+    for (const img of it.images) { Object.values(img.sq).forEach((f) => used.add(path.basename(f))); img.view.forEach((v) => used.add(path.basename(v.src))); }
+    if (it.logo) used.add(path.basename(it.logo.src));
+  }
+  assert.deepEqual((await readdir(path.join(out, 'media'))).sort(), [...used].sort());
+});
+
+test('the finished folder passes the publishing checks', async () => {
+  const problems = await checkDist(out);
+  assert.deepEqual(problems, []);
+});
+
+test('the build reports how many projects and pages it made', () => {
+  assert.ok(result.items >= 1);
+  assert.equal(result.pages.length, 2);
+});
+
+// ---- the checker on its own ----
+
+async function tinySite(files) {
+  const dir = await mkdtemp(path.join(tmpdir(), 'nf-check-'));
+  for (const [name, content] of Object.entries(files)) {
+    await mkdir(path.dirname(path.join(dir, name)), { recursive: true });
+    await writeFile(path.join(dir, name), content);
+  }
+  return dir;
+}
+const PAGE = (body) => `<!doctype html><html lang="en"><head><title>t</title></head><body>${body}</body></html>`;
+
+test('a clean small site has no problems', async (t) => {
+  const dir = await tinySite({ 'index.html': PAGE('<img src="media/a.webp"><a href="fa/">fa</a>'), 'fa/index.html': PAGE('<img src="../media/a.webp">'), 'media/a.webp': 'x', '.nojekyll': '' });
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  assert.deepEqual(await checkDist(dir), []);
+});
+
+test('a page that points at a missing file is reported', async (t) => {
+  const dir = await tinySite({ 'index.html': PAGE('<img data-src="media/gone.webp">'), 'fa/index.html': PAGE(''), '.nojekyll': '' });
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  assert.ok((await checkDist(dir)).some((p) => /gone\.webp/.test(p)));
+});
+
+test('a missing file inside a list of image sizes is reported', async (t) => {
+  const dir = await tinySite({ 'index.html': PAGE('<img data-srcset="media/a.webp 160w, media/b.webp 320w">'), 'fa/index.html': PAGE(''), 'media/a.webp': 'x', '.nojekyll': '' });
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const problems = await checkDist(dir);
+  assert.ok(problems.some((p) => /b\.webp/.test(p)));
+  assert.ok(!problems.some((p) => /a\.webp/.test(p)));
+});
+
+test('an address that starts at the site root is reported', async (t) => {
+  const dir = await tinySite({ 'index.html': PAGE('<img src="/media/a.webp">'), 'fa/index.html': PAGE(''), 'media/a.webp': 'x', '.nojekyll': '' });
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  assert.ok((await checkDist(dir)).some((p) => /starts at the site root/.test(p)));
+});
+
+test('a leftover design-tool image address is reported', async (t) => {
+  const dir = await tinySite({ 'index.html': PAGE('<img src="/_blob/0123456789abcdef0123456789abcdef">'), 'fa/index.html': PAGE(''), '.nojekyll': '' });
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  assert.ok((await checkDist(dir)).some((p) => /_blob/.test(p)));
+});
+
+test('a video file is reported', async (t) => {
+  const dir = await tinySite({ 'index.html': PAGE(''), 'fa/index.html': PAGE(''), 'clip.mp4': 'x', '.nojekyll': '' });
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  assert.ok((await checkDist(dir)).some((p) => /clip\.mp4/.test(p)));
+});
+
+test('a PDF outside the resume folder is reported', async (t) => {
+  const dir = await tinySite({ 'index.html': PAGE(''), 'fa/index.html': PAGE(''), 'niyooch portfolio.pdf': 'x', 'resume/cv.pdf': 'x', '.nojekyll': '' });
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const problems = await checkDist(dir);
+  assert.ok(problems.some((p) => /niyooch portfolio\.pdf/.test(p)));
+  assert.ok(!problems.some((p) => /cv\.pdf/.test(p)));
+});
+
+test('a file larger than the limit is reported', async (t) => {
+  const dir = await tinySite({ 'index.html': PAGE(''), 'fa/index.html': PAGE(''), 'media/huge.webp': Buffer.alloc(3 * 1024 * 1024), '.nojekyll': '' });
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  assert.ok((await checkDist(dir)).some((p) => /huge\.webp/.test(p) && /larger/.test(p)));
+});
+
+test('a missing language page is reported', async (t) => {
+  const dir = await tinySite({ 'index.html': PAGE(''), '.nojekyll': '' });
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  assert.ok((await checkDist(dir)).some((p) => /fa\/index\.html/.test(p)));
+});

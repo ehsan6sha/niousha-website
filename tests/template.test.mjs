@@ -1,0 +1,220 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { renderPage } from '../src/template.mjs';
+
+const read = async (p) => JSON.parse(await readFile(new URL('../' + p, import.meta.url), 'utf8'));
+const [config, slots, lockup, en, fa, resumeData, resumeFa] = await Promise.all([
+  read('site.config.json'), read('src/slots.json'), read('src/lockup.json'), read('src/i18n/en.json'), read('src/i18n/fa.json'), read('data/resume.json'), read('content/resume.fa.json'),
+]);
+const resume = { en: resumeData.en, fa: resumeFa };
+const assets = {
+  css: 'assets/styles.css', js: 'assets/app.js', lid: 'assets/lid.webp', favicon: 'assets/favicon.svg',
+  portrait: { src: 'assets/portrait-480.webp', srcset: 'assets/portrait-240.webp 240w, assets/portrait-480.webp 480w' },
+  fonts: [{ family: 'Test Sans', src: 'assets/fonts/test.woff2', weight: '400 700', role: 'enBody' }],
+  resumePdf: { en: 'resume/Niousha-Fatemi-Resume.pdf', fa: 'resume/Niousha-Fatemi-Resume.pdf' },
+};
+
+function item(n, extra = {}) {
+  return {
+    id: 'p' + n, source: 'folder', date: new Date(Date.UTC(2026, 0, 30 - n)).toISOString(), permalink: null, isTop: false,
+    category: 'poster', chips: ['Print'],
+    en: { title: 'Project ' + n, short: 'Project ' + n, description: 'About project ' + n + '.', details: [] },
+    fa: { title: 'پروژه ' + n, short: 'پروژه ' + n, description: 'درباره‌ی پروژه ' + n + '.', details: [] },
+    colors: { dot: '#2e47ad', bg: '#2e47ad', fg: '#ffffff', accent: '#ffc3a8' },
+    logo: null,
+    images: [1, 2].map((i) => ({
+      contain: false, alt: { en: `Picture ${i} of project ${n}`, fa: `تصویر ${i} پروژه ${n}` }, w: 800, h: 1000,
+      sq: { 160: `media/p${n}i${i}-s160.webp`, 320: `media/p${n}i${i}-s320.webp`, 640: `media/p${n}i${i}-s640.webp` },
+      view: [{ w: 800, h: 1000, src: `media/p${n}i${i}-v900.webp` }],
+    })),
+    ...extra,
+  };
+}
+const items = (n, tops = []) => Array.from({ length: n }, (_, i) => item(i + 1, { isTop: tops.includes(i + 1) }));
+const page = (lang, list) => renderPage({ lang, config, items: list, resume, strings: lang === 'fa' ? fa : en, slots, lockup, assets, year: 2026 });
+const count = (html, re) => (html.match(re) || []).length;
+
+test('both language files define exactly the same set of texts', () => {
+  assert.deepEqual(Object.keys(en).sort(), Object.keys(fa).sort());
+});
+
+test('there are always ten dots on the lettering', () => {
+  for (const n of [0, 3, 9, 10, 23]) assert.equal(count(page('en', items(n)), /class="n3-dot[ "]/g), 10, `${n} items`);
+});
+
+test('with nine projects, nine dots open projects and one says coming soon', () => {
+  const html = page('en', items(9));
+  assert.equal(count(html, /class="n3-dot[^"]*"[^>]*data-k="p\d+"/g), 9);
+  assert.equal(count(html, /class="n3-dot[^"]*"[^>]*data-k="soon-\d+"/g), 1);
+});
+
+test('with no projects every dot says coming soon and the page still renders', () => {
+  const html = page('en', []);
+  assert.equal(count(html, /class="n3-dot[^"]*"[^>]*data-k="soon-\d+"/g), 10);
+  assert.equal(count(html, /class="n3-world"/g), 0);
+  assert.ok(html.includes(en.captionNone));
+});
+
+test('with more than ten projects the dots carry the latest ten tagged top', () => {
+  const tops = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22];
+  const html = page('en', items(23, tops));
+  const onDots = [...html.matchAll(/class="n3-dot[^"]*"[^>]*data-k="(p\d+)"/g)].map((m) => m[1]);
+  assert.deepEqual(onDots, ['p2', 'p4', 'p6', 'p8', 'p10', 'p12', 'p14', 'p16', 'p18', 'p20']);
+});
+
+test('every project gets its own full-screen view, on or off the dots', () => {
+  assert.equal(count(page('en', items(23)), /class="n3-world"/g), 23);
+});
+
+test('every project appears once on the laptop screen and once on the phone screen', () => {
+  const html = page('en', items(23));
+  assert.equal(count(html, /class="n3-tile"/g), 46);
+});
+
+test('the screen shows ten projects a page: 23 projects make three pages', () => {
+  const html = page('en', items(23));
+  assert.ok(html.includes('data-pages="3"'));
+  assert.equal(count(html, /class="n3-tile"[^>]*data-page="0"/g), 20);
+  assert.equal(count(html, /class="n3-tile"[^>]*data-page="2"/g), 6);
+});
+
+test('tiles on later pages start hidden', () => {
+  const html = page('en', items(23));
+  assert.equal(count(html, /class="n3-tile"[^>]*data-page="[12]"[^>]*hidden/g), 26);
+  assert.equal(count(html, /class="n3-tile"[^>]*data-page="0"[^>]*hidden/g), 0);
+});
+
+test('page arrows are hidden when everything fits on one page', () => {
+  assert.equal(count(page('en', items(10)), /class="n3-pager"[^>]*hidden/g), 2);
+  assert.equal(count(page('en', items(11)), /class="n3-pager"[^>]*hidden/g), 0);
+});
+
+test('only one project image is requested when the page loads: the first dot preview', () => {
+  const html = page('en', items(23));
+  const eager = [...html.matchAll(/<img[^>]*\ssrc="(media\/[^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(eager, ['media/p1i1-s320.webp']);
+});
+
+test('all other project images wait in data attributes until they are needed', () => {
+  const html = page('en', items(3));
+  assert.ok(count(html, /<img[^>]*data-src="media\//g) >= 3 * 2 + 2 + 3 * 2);
+  assert.equal(count(html, /<img[^>]*\ssrcset="media\//g), 1);
+});
+
+test('text from a post cannot inject markup into the page', () => {
+  const evil = item(1, { en: { title: '<script>alert(1)</script>', short: '"><img src=x onerror=alert(2)>', description: 'a <b>bold</b> claim', details: [{ key: '<i>k</i>', value: '<u>v</u>' }] }, chips: ['<s>chip</s>'] });
+  const html = page('en', [evil]);
+  assert.ok(!html.includes('<script>alert(1)</script>'));
+  assert.ok(!html.includes('<img src=x'));
+  assert.ok(!html.includes('<b>bold</b>'));
+  assert.ok(!html.includes('<u>v</u>'));
+  assert.ok(!html.includes('<s>chip</s>'));
+  assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+});
+
+test('a colour value from a post cannot break out of a style attribute', () => {
+  const evil = item(1, { colors: { dot: 'red;background:url(//evil.test/x)', bg: '#000"onmouseover="x', fg: '#fff', accent: '#fff' } });
+  const html = page('en', [evil]);
+  assert.ok(!html.includes('evil.test'));
+  assert.ok(!html.includes('onmouseover'));
+});
+
+test('the English page is left-to-right and reaches its files without a prefix', () => {
+  const html = page('en', items(2));
+  assert.ok(/<html lang="en" dir="ltr"/.test(html));
+  assert.ok(html.includes('href="assets/styles.css"'));
+  assert.ok(html.includes('src="assets/app.js"'));
+});
+
+test('the Farsi page is right-to-left and reaches the same files one folder up', () => {
+  const html = page('fa', items(2));
+  assert.ok(/<html lang="fa" dir="rtl"/.test(html));
+  assert.ok(html.includes('href="../assets/styles.css"'));
+  assert.ok(html.includes('src="../media/p1i1-s320.webp"'));
+});
+
+test('no address starts at the site root, so the site works under any folder', () => {
+  for (const lang of ['en', 'fa']) {
+    const html = page(lang, items(3));
+    assert.equal(count(html, /(?:src|href|srcset|data-src|data-srcset|data-full|data-fullset)="\/(?!\/)/g), 0, lang);
+    assert.ok(!html.includes('/_blob/'));
+  }
+});
+
+test('each language links to the other', () => {
+  assert.ok(/class="[^"]*n3-lang[^"]*"[^>]*href="fa\/"/.test(page('en', items(1))));
+  assert.ok(/class="[^"]*n3-lang[^"]*"[^>]*href="\.\.\/"/.test(page('fa', items(1))));
+});
+
+test('the lettering stays right-to-left Persian in both languages', () => {
+  for (const lang of ['en', 'fa']) assert.ok(/class="n3-lock" dir="rtl"/.test(page(lang, items(1))), lang);
+});
+
+test('the resume section has a download button for the PDF', () => {
+  assert.ok(/<a[^>]*href="resume\/Niousha-Fatemi-Resume\.pdf"[^>]*download/.test(page('en', items(1))));
+  assert.ok(/<a[^>]*href="\.\.\/resume\/Niousha-Fatemi-Resume\.pdf"[^>]*download/.test(page('fa', items(1))));
+});
+
+test('the resume shows every job with its bullet points', () => {
+  const html = page('en', items(1));
+  for (const job of resume.en.experience) {
+    assert.ok(html.includes(job.role), job.role);
+    assert.ok(html.includes(job.bullets[0].replace(/&/g, '&amp;')), job.bullets[0]);
+  }
+});
+
+test('the Farsi page shows the Farsi resume', () => {
+  const html = page('fa', items(1));
+  assert.ok(html.includes(resume.fa.experience[0].role));
+  assert.ok(!html.includes(resume.en.experience[0].bullets[0]));
+});
+
+test('Instagram and LinkedIn are linked', () => {
+  const html = page('en', items(1));
+  assert.ok(html.includes('href="https://www.instagram.com/niyooch/"'));
+  assert.ok(html.includes('href="https://www.linkedin.com/in/niousha-fatemi-a1b9a2106/"'));
+});
+
+test('links that leave the site open safely in a new tab', () => {
+  const html = page('en', [item(1, { permalink: 'https://www.instagram.com/p/ABC/' })]);
+  const external = [...html.matchAll(/<a[^>]*href="https?:[^"]*"[^>]*>/g)].map((m) => m[0]);
+  assert.ok(external.length >= 3);
+  for (const a of external) assert.ok(/rel="noopener/.test(a) && /target="_blank"/.test(a), a);
+});
+
+test('a post link that is not a web address is not turned into a link', () => {
+  const html = page('en', [item(1, { permalink: 'javascript:alert(1)' })]);
+  assert.ok(!html.includes('javascript:alert(1)'));
+});
+
+test('the category is shown in the language of the page', () => {
+  assert.ok(page('en', items(1)).includes('01 — Poster'));
+  assert.ok(page('fa', items(1)).includes('۰۱ — پوستر'));
+});
+
+test('a project without a category shows its number alone', () => {
+  const html = page('en', [item(1, { category: null })]);
+  assert.ok(/class="[^"]*n3-eyebrow[^"]*"[^>]*>01<\/p>/.test(html));
+});
+
+test('the Farsi page numbers its index in Persian digits', () => {
+  const html = page('fa', items(2));
+  assert.ok(html.includes('>۰۱<'));
+  assert.ok(html.includes('>۰۲<'));
+});
+
+test('logo pictures are marked to be shown whole', () => {
+  const it = item(1);
+  it.images[1].contain = true;
+  assert.equal(count(page('en', [it]), /class="n3-lt"/g), 1);
+});
+
+test('the dock has one button per project', () => {
+  assert.equal(count(page('en', items(23)), /class="n3-mini"/g), 23);
+});
+
+test('a line break in a description is kept as a line break', () => {
+  const html = page('en', [item(1, { en: { title: 'T', short: 'T', description: 'first\nsecond', details: [] } })]);
+  assert.ok(html.includes('first<br>second'));
+});

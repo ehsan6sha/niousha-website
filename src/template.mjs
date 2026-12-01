@@ -1,0 +1,335 @@
+// Renders one language's page as a string of HTML.
+// Everything a visitor needs for first paint is in this markup; project images wait in
+// data-* attributes and are requested by assets/app.js only when they are about to be seen.
+import { escapeHtml as e, faDigits } from '../scripts/lib/item.mjs';
+import { selectTop, paginate, sortNewestFirst } from '../scripts/lib/select.mjs';
+
+const INK = '#121413';
+const SOON_BLOOM = '#a39f93'; // the background bloom behind an empty dot: neutral, so the dark preview stands out
+const COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+const color = (value, fallback = INK) => (typeof value === 'string' && COLOR.test(value) ? value : fallback);
+const webUrl = (value) => (typeof value === 'string' && /^https?:\/\/[^\s"'<>]+$/i.test(value) ? value : null);
+const fill = (text, vars) => String(text).replace(/\{(\w+)\}/g, (_, k) => (k in vars ? vars[k] : ''));
+const pad2 = (n) => String(n).padStart(2, '0');
+
+const LATIN_RANGE = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
+const ARABIC_RANGE = 'U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC';
+
+const ARROW_BACK = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 9H3M8 4L3 9l5 5"></path></svg>';
+const ARROW_NEXT = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h12M10 4l5 5-5 5"></path></svg>';
+const ICON_DOWNLOAD = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2.5v9M5 8l4 4 4-4M3 15.5h12"></path></svg>';
+const ICON_INSTAGRAM = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="13" height="13" rx="3.6"></rect><circle cx="9" cy="9" r="3.1"></circle><circle cx="12.9" cy="5.1" r=".5" fill="currentColor"></circle></svg>';
+const ICON_LINKEDIN = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="13" height="13" rx="2.4"></rect><path d="M6 8v4.5M6 5.6v.1M9 12.5V8m0 1.8c.3-1.1 1.1-1.8 2-1.8 1.200 0 1.800.8 1.800 2.200v2.300"></path></svg>';
+
+/** The square files of an image as { w, src }, without sizes the source was too small for. */
+function squares(img) {
+  const side = img.contain ? Math.max(img.w, img.h) : Math.min(img.w, img.h);
+  const out = [];
+  for (const size of [160, 320, 640]) {
+    const w = Math.min(size, side);
+    if (!out.some((o) => o.w === w)) out.push({ w, src: img.sq[size] });
+  }
+  return out;
+}
+
+export function renderPage({ lang, config, items, resume, strings: t, slots, lockup, assets, year }) {
+  const fa = lang === 'fa';
+  const p = fa ? '../' : '';
+  const num = (v) => (fa ? faDigits(v) : String(v));
+  const other = fa ? 'en' : 'fa';
+  const all = sortNewestFirst(items);
+  const topCount = config.topCount || 10;
+  const perPage = config.perPage || 10;
+  const top = selectTop(all, topCount);
+  const pages = paginate(all, perPage);
+  const indexOf = new Map(all.map((it, i) => [it.id, i + 1]));
+  const categoryLabel = (key) => {
+    const c = (config.categories || []).find((x) => x.key === key);
+    return c ? c[lang] || c.en : '';
+  };
+  const srcset = (list) => list.map((o) => `${p}${o.src} ${o.w}w`).join(', ');
+  const pick = (img, want) => {
+    const list = squares(img);
+    return (list.find((o) => o.w >= want) || list[list.length - 1]).src;
+  };
+  /** An image that loads only when the script asks for it. */
+  const lazyImg = (img, want, sizes, extra = '') =>
+    `<img draggable="false" alt="" ${extra}sizes="${sizes}" data-src="${p}${e(pick(img, want))}" data-srcset="${e(srcset(squares(img)))}">`;
+
+  // ---- head -------------------------------------------------------------------------
+  const fontFaces = (assets.fonts || []).map((f) => {
+    const range = f.role === 'fa' ? ARABIC_RANGE : LATIN_RANGE;
+    return `@font-face{font-family:"${e(f.family)}";src:url("${p}${e(f.src)}") format("woff2");font-weight:${e(f.weight)};font-style:normal;font-display:swap;unicode-range:${range}}`;
+  }).join('');
+  const family = (role, fallback) => {
+    const f = (assets.fonts || []).find((x) => x.role === role);
+    return (f ? `"${e(f.family)}",` : '') + fallback;
+  };
+  const faStack = family('fa', 'Tahoma,sans-serif');
+  const enBody = family('enBody', 'system-ui,sans-serif');
+  const enDisplay = family('enDisplay', '"Arial Narrow",system-ui,sans-serif');
+  // On the Farsi page Persian text comes first; Latin words inside it fall through to the Latin face.
+  const vars = fa
+    ? `--f-display:${faStack.replace(',Tahoma,sans-serif', '')},${enDisplay};--f-body:${faStack.replace(',Tahoma,sans-serif', '')},${enBody};--f-fa:${faStack}`
+    : `--f-display:${enDisplay};--f-body:${enBody};--f-fa:${faStack}`;
+  const siteUrl = webUrl(config.siteUrl) ? config.siteUrl.replace(/\/+$/, '') + '/' : null;
+  const sameAs = [config.socials && config.socials.instagram, config.socials && config.socials.linkedin].map(webUrl).filter(Boolean);
+  const jsonLd = JSON.stringify({
+    '@context': 'https://schema.org', '@type': 'Person', name: config.name[lang], jobTitle: config.role[lang],
+    address: config.location[lang], email: 'mailto:' + config.email, sameAs, ...(siteUrl ? { url: siteUrl + (fa ? 'fa/' : '') } : {}),
+  }).replace(/</g, '\\u003c');
+
+  const head = `<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${e(t.title)}</title>
+<meta name="description" content="${e(t.description)}">
+<meta name="theme-color" content="#efede7">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${e(t.title)}">
+<meta property="og:description" content="${e(t.description)}">
+${siteUrl ? `<link rel="canonical" href="${e(siteUrl + (fa ? 'fa/' : ''))}">
+<link rel="alternate" hreflang="en" href="${e(siteUrl)}">
+<link rel="alternate" hreflang="fa" href="${e(siteUrl + 'fa/')}">
+<meta property="og:url" content="${e(siteUrl + (fa ? 'fa/' : ''))}">
+<meta property="og:image" content="${e(siteUrl + assets.portrait.src)}">
+` : ''}<link rel="icon" href="${p}${e(assets.favicon)}" type="image/svg+xml">
+<style>${fontFaces}:root{${vars}}</style>
+<link rel="stylesheet" href="${p}${e(assets.css)}">
+<script type="application/ld+json">${jsonLd}</script>`;
+
+  // ---- hero: lettering, dots, index -----------------------------------------------------
+  const firstReal = top[0] ? top[0].id : null;
+  const dotHtml = (slot, i) => {
+    const it = top[i];
+    const n = i + 1;
+    const place = `left:${slot.x}%;top:${slot.y}%;width:${slot.w}%`;
+    const delays = `animation-delay:${slot.drop.toFixed(2)}s,${slot.bob.toFixed(2)}s`;
+    if (!it) {
+      return `<button type="button" class="n3-dot n3-dot-soon" data-dot="${n}" data-k="soon-${n}" data-soon data-c="${SOON_BLOOM}" style="${place}" aria-label="${e(fill(t.comingSoonAria, { n: num(n) }))}"><span class="n3-fill" style="background:${INK};${delays}"></span><span class="n3-big n3-soonbig"><span class="n3-soon"><span class="n3-soon-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="n3-soon-fa" lang="fa" dir="rtl">به‌زودی</span><span class="n3-soon-en" lang="en" dir="ltr">Coming soon</span></span></span><span class="n3-tag">${num(pad2(n))} · ${e(t.comingSoon)}</span></button>`;
+    }
+    const c = color(it.colors.dot);
+    const inner = it.colors.dotInner ? `<span aria-hidden="true" class="n3-fill-in" style="background:${color(it.colors.dotInner)}"></span>` : '';
+    const main = it.images[0];
+    const sizes = '(max-width: 860px) 104px, 16vw';
+    const first = it.id === firstReal;
+    const img = first
+      ? `<img class="n3-pv" draggable="false" alt="" width="320" height="320" sizes="${sizes}" src="${p}${e(pick(main, 320))}" srcset="${e(srcset(squares(main)))}">`
+      : `<img class="n3-pv" draggable="false" alt="" width="320" height="320" sizes="${sizes}" data-src="${p}${e(pick(main, 320))}" data-srcset="${e(srcset(squares(main)))}">`;
+    const label = categoryLabel(it.category);
+    return `<button type="button" class="n3-dot${first ? ' is-hot' : ''}" data-dot="${n}" data-k="${e(it.id)}" data-c="${c}" style="${place}" aria-label="${e(it[lang].title + (label ? ', ' + label : ''))}"><span class="n3-fill" style="background:${c};${delays}">${inner}</span><span class="n3-big" style="background:${c}">${img}</span><span class="n3-tag">${num(pad2(n))} · ${e(it[lang].short)}</span></button>`;
+  };
+  const wordHtml = (id) => {
+    const w = lockup.words.find((x) => x.id === id);
+    const dots = slots.dots.map((s, i) => (s.word === id ? dotHtml(s, i) : '')).join('');
+    return `<div class="n3-wb" style="flex:${w.flex} 1 0px;aspect-ratio:${w.w} / ${w.h}"><svg class="n3-ink" aria-hidden="true" viewBox="${e(w.viewBox)}" preserveAspectRatio="none" style="animation-delay:${w.delay}s"><path fill="currentColor" d="${e(w.d)}"></path></svg>${dots}</div>`;
+  };
+  const spacer = `<span class="n3-sp" aria-hidden="true" style="flex:${lockup.gap} 1 0px"></span>`;
+  const indexHtml = top.map((it, i) => {
+    const n = i + 1;
+    if (!it) return `<button type="button" class="n3-it n3-it-soon" data-k="soon-${n}"><span aria-hidden="true" class="n3-chip" style="background:${INK}"></span><span class="n3-num">${num(pad2(n))}</span><span class="n3-itt">${e(t.comingSoon)}</span></button>`;
+    return `<button type="button" class="n3-it${it.id === firstReal ? ' is-hot' : ''}" data-k="${e(it.id)}"><span aria-hidden="true" class="n3-chip" style="background:${color(it.colors.dot)}"></span><span class="n3-num">${num(pad2(n))}</span><span class="n3-itt">${e(it[lang].short)}</span></button>`;
+  }).join('');
+
+  const hero = `<div class="n3-hero">
+<header class="n3-head">
+<div class="n3-brand"><h1 class="n3-name">${e(config.name[lang])}</h1><span class="n3-hide-n n3-sub">${e(config.role[lang])} · ${e(config.location[lang])}</span></div>
+<div class="n3-actions">
+<a class="n3-pill n3-pillbtn n3-solid n3-lang" data-n3="lang" href="${fa ? '../' : 'fa/'}" lang="${other}" hreflang="${other}" aria-label="${e(t.switchAria)}"><span class="n3-hide-n">${e(t.switchLong)}</span><span class="n3-show-n">${e(t.switchShort)}</span></a>
+<button type="button" class="n3-pill n3-pillbtn n3-solid n3-hide-n" data-n3="toresume">${e(t.resume)}</button>
+<a class="n3-pill n3-fillbtn" href="mailto:${e(config.email)}">${e(t.sayHello)}</a>
+</div>
+</header>
+<div class="n3-lw">
+<div class="n3-lock" dir="rtl" role="group" aria-label="${e(t.lockAria)}">
+<div class="n3-line n3-lineA">${wordHtml('A1')}${spacer}${wordHtml('A2')}</div>
+<div class="n3-line n3-lineB">${wordHtml('B1')}${spacer}${wordHtml('B2')}</div>
+</div>
+</div>
+<div class="n3-bottom">
+<div class="n3-say">
+${fa ? `<p class="n3-blurb">${e(t.blurb)}</p>` : `<p class="n3-tagfa" lang="fa" dir="rtl">در طراحی فارسی، نقطه واحد اندازه است.</p>
+<p class="n3-hide-n n3-blurb">${e(t.blurb)}</p>`}
+</div>
+<nav class="n3-index" aria-label="${e(t.indexAria)}">${indexHtml}</nav>
+</div>
+</div>`;
+
+  // ---- the screen: every project, ten to a page ------------------------------------------
+  const tilesHtml = (layout, sizes) => pages.map((list, pageNo) => list.map((it, i) => {
+    const s = layout[i % layout.length];
+    const hidden = pageNo > 0 ? ' hidden' : '';
+    return `<button type="button" class="n3-tile" data-tile="1" data-k="${e(it.id)}" data-page="${pageNo}" style="--x:${s.x}%;--y:${s.y}%;--w:${s.w}%" aria-label="${e(fill(t.open, { title: it[lang].title }))}"${hidden}><span class="n3-tc" style="animation-delay:${s.delay}s;animation-duration:${s.dur}s;background:${color(it.colors.dot)}">${lazyImg(it.images[0], 320, sizes)}</span><span class="n3-tl">${e(it[lang].short)}</span></button>`;
+  }).join('')).join('');
+  const pager = `<div class="n3-pager" data-n3="pager"${pages.length > 1 ? '' : ' hidden'}><button type="button" class="n3-pg n3-flip" data-pg="-1" aria-label="${e(t.pagePrev)}" disabled>${ARROW_BACK}</button><span class="n3-pgc" data-n3="pgcount" aria-live="polite">${num(1)} / ${num(Math.max(1, pages.length))}</span><button type="button" class="n3-pg n3-flip" data-pg="1" aria-label="${e(t.pageNext)}">${ARROW_NEXT}</button></div>`;
+  let caption = t.captionNone;
+  if (all.length === 1) caption = t.captionOne;
+  else if (pages.length > 1) caption = fill(t.captionPaged, { n: num(all.length), per: num(perPage) });
+  else if (all.length > 1) caption = fill(t.captionMany, { n: num(all.length) });
+
+  const track = `<section class="n3-track" data-n3="track" aria-label="${e(t.trackAria)}">
+<div class="n3-stage">
+<p class="n3-cap" data-n3="cap">${e(caption)}</p>
+<div class="n3-lap" data-n3="lap">
+<div class="n3-base" aria-hidden="true"><div class="n3-keys"></div><div class="n3-pad"></div></div>
+<div class="n3-lid" data-n3="lid">
+<div class="n3-face n3-out"><img draggable="false" data-lazy data-src="${p}${e(assets.lid)}" alt="${e(t.lidAlt)}"></div>
+<div class="n3-face n3-in"><div class="n3-scr" data-n3="scr">${tilesHtml(slots.laptop, '(max-width: 860px) 1px, 13vw')}${pager}</div></div>
+</div>
+</div>
+<div class="n3-ph" data-n3="ph">
+<div class="n3-phs">
+<div class="n3-scr2" data-n3="scr2">${tilesHtml(slots.phone, '(max-width: 860px) 26vw, 1px')}${pager}</div>
+<div class="n3-phoff" data-n3="phoff" aria-hidden="true"></div>
+<span class="n3-isl" aria-hidden="true"></span>
+</div>
+</div>
+</div>
+</section>`;
+
+  // ---- resume -----------------------------------------------------------------------------
+  const r = resume[lang] || resume.en;
+  const ext = (href, cls, inner) => `<a class="${cls}" href="${e(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
+  const ig = webUrl(config.socials && config.socials.instagram);
+  const li = webUrl(config.socials && config.socials.linkedin);
+  const socialLinks = (cls) => [
+    ig ? ext(ig, cls, `${ICON_INSTAGRAM}<span>${e(t.instagram)}</span>`) : '',
+    li ? ext(li, cls, `${ICON_LINKEDIN}<span>${e(t.linkedin)}</span>`) : '',
+  ].join('');
+  const tel = String(r.contact.phone || '').replace(/[^+\d]/g, '');
+  const range = (a, b) => `${e(a)} – ${e(b)}`;
+  const levelDots = (level) => {
+    const n = Math.max(0, Math.min(5, Number(level) || 0));
+    let out = '';
+    for (let i = 1; i <= 5; i++) out += `<i class="${n >= i ? 'is-on' : n >= i - 0.5 ? 'is-half' : ''}"></i>`;
+    return `<span class="n3-lv" role="img" aria-label="${e(fill(t.skillLevel, { n: num(n) }))}">${out}</span>`;
+  };
+  const resumeHtml = `<section class="n3-res" data-n3="resume" aria-label="${e(t.resumeAria)}">
+<div class="n3-resbar"><a class="n3-pill n3-dl" href="${p}${e(assets.resumePdf[lang] || assets.resumePdf.en)}" download>${ICON_DOWNLOAD}<span>${e(t.download)}</span></a></div>
+<div class="n3-megrid">
+<div class="n3-me">
+<img class="n3-portrait" draggable="false" data-lazy data-src="${p}${e(assets.portrait.src)}" data-srcset="${e(assets.portrait.srcset.split(', ').map((s) => p + s).join(', '))}" sizes="240px" width="240" height="240" alt="${e(t.portraitAlt)}">
+<p class="n3-eyebrow">${e(t.resumeEyebrow)}</p>
+<h2 class="n3-rname">${e(r.name)}</h2>
+<p class="n3-rtag">${e(r.title)}${r.tagline ? `<br><span>${e(r.tagline)}</span>` : ''}</p>
+<div class="n3-contact">
+<a class="n3-mail" href="mailto:${e(r.contact.email)}" dir="ltr">${e(r.contact.email)}</a>
+<a class="n3-tel" href="tel:${e(tel)}" dir="ltr">${e(r.contact.phone)}</a>
+<span class="n3-loc">${e(r.contact.location)}</span>
+</div>
+<div class="n3-social" role="group" aria-label="${e(t.socials)}">${socialLinks('n3-pill n3-soc')}</div>
+</div>
+<div class="n3-rbody">
+<p class="n3-profile">${e(r.profile)}</p>
+<div class="n3-rblock">
+<h3 class="n3-eyebrow">${e(r.workflow.title)}</h3>
+<ol class="n3-steps">${r.workflow.steps.map((s, i) => `<li><span aria-hidden="true" class="n3-stepn">${num(i + 1)}</span><span class="n3-stept">${e(s)}</span></li>`).join('')}</ol>
+${r.workflow.note ? `<p class="n3-note">${e(r.workflow.note)}</p>` : ''}
+</div>
+<div class="n3-rblock">
+<h3 class="n3-eyebrow">${e(t.experience)}</h3>
+${r.experience.map((x) => `<div class="n3-row"><span class="n3-when">${range(x.start, x.end)}</span><div class="n3-what"><span class="n3-role">${e(x.role)}</span><span class="n3-org">${e(x.org)}</span>${x.bullets && x.bullets.length ? `<ul class="n3-bul">${x.bullets.map((b) => `<li>${e(b)}</li>`).join('')}</ul>` : ''}</div></div>`).join('')}
+</div>
+<div class="n3-rcols">
+<div class="n3-rblock">
+<h3 class="n3-eyebrow">${e(t.education)}</h3>
+${r.education.map((x) => `<div class="n3-row"><span class="n3-when">${range(x.start, x.end)}</span><div class="n3-what"><span class="n3-role">${e(x.degree)}${x.field ? ', ' + e(x.field) : ''}</span><span class="n3-org">${e(x.school)}</span></div></div>`).join('')}
+<h3 class="n3-eyebrow n3-gap">${e(t.languages)}</h3>
+${r.languages.map((x) => `<div class="n3-row n3-row-s"><span class="n3-role">${e(x.name)}</span><span class="n3-org">${e(x.level)}</span></div>`).join('')}
+</div>
+<div class="n3-rblock">
+<h3 class="n3-eyebrow">${e(t.skills)}</h3>
+${r.skills.map((x) => `<div class="n3-row n3-row-s"><span class="n3-role" dir="ltr">${e(x.name)}</span>${levelDots(x.level)}</div>`).join('')}
+<h3 class="n3-eyebrow n3-gap">${e(t.tools)}</h3>
+<ul class="n3-tags" dir="ltr">${r.tools.map((x) => `<li>${e(x)}</li>`).join('')}</ul>
+</div>
+</div>
+<div class="n3-rblock">
+<h3 class="n3-eyebrow">${e(t.coreSkills)}</h3>
+<ul class="n3-tags">${r.coreSkills.map((x) => `<li>${e(x)}</li>`).join('')}</ul>
+</div>
+</div>
+</div>
+<footer class="n3-foot"><span>${e(fill(t.footer, { year: num(year) }))}</span><span class="n3-footlinks">${socialLinks('n3-footlink')}</span></footer>
+</section>`;
+
+  // ---- one full-screen world per project ---------------------------------------------------
+  const worlds = all.map((it) => {
+    const tx = it[lang];
+    const n = indexOf.get(it.id);
+    const bg = color(it.colors.bg, '#2b2a28');
+    const fg = color(it.colors.fg, '#ffffff');
+    const label = categoryLabel(it.category);
+    const count = it.images.length;
+    const hint = count === 1 ? t.worldHintOne : fill(t.worldHint, { n: num(count) });
+    const link = webUrl(it.permalink);
+    const details = (tx.details || []).length
+      ? `<dl class="n3-up n3-details" style="animation-delay:.55s">${tx.details.map((d) => `<div><dt>${e(d.key)}</dt><dd>${e(d.value).replace(/\n/g, '<br>')}</dd></div>`).join('')}</dl>`
+      : '';
+    const chips = (it.chips || []).length
+      ? `<ul class="n3-up n3-hide-n n3-chips" style="animation-delay:.58s">${it.chips.map((c) => `<li>${e(c)}</li>`).join('')}</ul>`
+      : '';
+    const logo = it.logo
+      ? `<div class="n3-up n3-hide-n n3-logo" style="animation-delay:.36s"><img alt="${e(fill(t.logoAlt, { title: tx.title }))}" width="${Number(it.logo.w) || 100}" height="${Number(it.logo.h) || 50}" data-src="${p}${e(it.logo.src)}"></div>`
+      : '';
+    const bubbles = it.images.map((img, i) => {
+      const alt = img.alt[lang] || img.alt.en || '';
+      const view = img.view.map((v) => `${p}${v.src} ${v.w}w`).join(', ');
+      const full = img.view[img.view.length - 1];
+      return `<button type="button" class="n3-b" data-b="${i}" aria-label="${e(fill(t.openPiece, { alt }))}"><img draggable="false"${img.contain ? ' class="n3-lt"' : ''} alt="${e(alt)}" data-src="${p}${e(pick(img, 320))}" data-srcset="${e(srcset(squares(img)))}" data-full="${p}${e(full.src)}" data-fullset="${e(view)}" data-w="${Number(full.w)}" data-h="${Number(full.h)}" style="animation-delay:${(0.35 + i * 0.08).toFixed(2)}s"></button>`;
+    }).join('');
+    return `<section class="n3-world" data-world="${e(it.id)}" data-bg="${bg}" data-fg="${fg}" aria-label="${e(tx.title)}" style="background:${bg};color:${fg}">
+<div class="n3-info">
+${logo}<p class="n3-up n3-eyebrow" style="color:${color(it.colors.accent, fg)};animation-delay:.4s">${num(pad2(n))}${label ? ' — ' + e(label) : ''}</p>
+<h2 class="n3-up n3-wtitle" style="animation-delay:.46s${it.colors.title ? ';color:' + color(it.colors.title, fg) : ''}">${e(tx.title)}</h2>
+${tx.description ? `<p class="n3-up n3-wdesc" style="animation-delay:.52s">${e(tx.description).replace(/\n/g, '<br>')}</p>` : ''}
+${details}${chips}
+<p class="n3-up n3-hint" style="animation-delay:.64s">${e(hint)}</p>
+${link ? `<a class="n3-up n3-post" style="animation-delay:.7s" href="${e(link)}" target="_blank" rel="noopener noreferrer">${e(t.viewOn)}</a>` : ''}
+</div>
+<div class="n3-bub" data-n3="bub" role="group" aria-label="${e(fill(t.worldWork, { title: tx.title }))}">${bubbles}</div>
+</section>`;
+  }).join('\n');
+
+  // ---- viewer, close button, dock ------------------------------------------------------------
+  const minis = all.map((it) => `<button type="button" class="n3-mini" data-k="${e(it.id)}" data-mini="1" aria-label="${e(fill(t.goTo, { title: it[lang].title }))}"><span style="border:2px solid ${color(it.colors.dot)}">${lazyImg(it.images[0], 160, '50px')}</span></button>`).join('');
+  const chrome = `<canvas class="n3-cv n3-flood" data-n3="flood" aria-hidden="true"></canvas>
+<div class="n3-view" data-n3="view" role="group" aria-label="${e(t.viewerAria)}">
+<div class="n3-vstage"><img class="n3-vimg" data-n3="vimg" draggable="false" alt="" sizes="100vw"></div>
+<div class="n3-vbar">
+<p class="n3-vcap" data-n3="vcap"></p>
+<div class="n3-vnav">
+<button type="button" class="n3-arrow n3-flip" data-n3="vprev" aria-label="${e(t.prevPiece)}">${ARROW_BACK}</button>
+<span class="n3-vcount" data-n3="vcount"></span>
+<button type="button" class="n3-arrow n3-flip" data-n3="vnext" aria-label="${e(t.nextPiece)}">${ARROW_NEXT}</button>
+</div>
+</div>
+<button type="button" class="n3-pillbtn n3-solid n3-back n3-vclose n3-flip" data-n3="vclose">${ARROW_BACK} ${e(t.backToDots)}</button>
+</div>
+<button type="button" class="n3-chrome n3-close n3-solid n3-back n3-flip" data-n3="close">${ARROW_BACK} ${e(t.backToName)}</button>
+<div class="n3-chrome n3-dock" role="group" aria-label="${e(t.dockAria)}">
+<button type="button" class="n3-arrow n3-hide-n n3-flip" data-n3="prevw" aria-label="${e(t.prevDot)}"${all.length < 2 ? ' hidden' : ''}>${ARROW_BACK}</button>
+${minis}
+<button type="button" class="n3-arrow n3-hide-n n3-flip" data-n3="nextw" aria-label="${e(t.nextDot)}"${all.length < 2 ? ' hidden' : ''}>${ARROW_NEXT}</button>
+</div>`;
+
+  return `<!doctype html>
+<html lang="${lang}" dir="${fa ? 'rtl' : 'ltr'}">
+<head>
+${head}
+</head>
+<body>
+<div class="n3-root" data-n3="root" data-pages="${Math.max(1, pages.length)}"${firstReal ? ' data-hot="1" data-hold="1"' : ''}>
+<canvas class="n3-cv n3-field" data-n3="field" aria-hidden="true"></canvas>
+<main class="n3-home" data-n3="home">
+${hero}
+${track}
+${resumeHtml}
+</main>
+${worlds}
+${chrome}
+</div>
+<script src="${p}${e(assets.js)}" defer></script>
+</body>
+</html>
+`;
+}

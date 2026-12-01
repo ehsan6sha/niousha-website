@@ -1,0 +1,120 @@
+// Builds the static site into an output folder. No network access: everything comes from the repo.
+import { createHash } from 'node:crypto';
+import { copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import sharp from 'sharp';
+import { renderPage } from '../../src/template.mjs';
+
+const exists = (p) => stat(p).then(() => true, () => false);
+const readJson = async (file) => JSON.parse((await readFile(file, 'utf8')).replace(/^﻿/, ''));
+const short = (buffer) => createHash('sha1').update(buffer).digest('hex').slice(0, 10);
+
+const FAVICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#efede7"/><circle cx="32" cy="32" r="17" fill="#ee5226"/></svg>\n';
+const PDF_NAME = 'Niousha-Fatemi-Resume';
+
+/**
+ * @param {{root: string, outDir?: string, log?: (m: string) => void, year?: number}} o
+ */
+export async function build({ root, outDir, log = console.log, year = new Date().getFullYear() }) {
+  const out = outDir || path.join(root, 'dist');
+  const [config, slots, lockup, en, fa, portfolio, resumeData] = await Promise.all([
+    readJson(path.join(root, 'site.config.json')),
+    readJson(path.join(root, 'src', 'slots.json')),
+    readJson(path.join(root, 'src', 'lockup.json')),
+    readJson(path.join(root, 'src', 'i18n', 'en.json')),
+    readJson(path.join(root, 'src', 'i18n', 'fa.json')),
+    readJson(path.join(root, 'data', 'portfolio.json')),
+    readJson(path.join(root, 'data', 'resume.json')),
+  ]);
+  const missing = Object.keys(en).filter((k) => !(k in fa)).concat(Object.keys(fa).filter((k) => !(k in en)));
+  if (missing.length) throw new Error(`src/i18n: these texts exist in only one language: ${missing.join(', ')}`);
+  if (slots.dots.length !== (config.topCount || 10)) throw new Error(`src/slots.json has ${slots.dots.length} dots but site.config.json asks for ${config.topCount}`);
+  const ids = portfolio.items.map((i) => i.id);
+  if (new Set(ids).size !== ids.length) throw new Error('data/portfolio.json contains the same id twice');
+
+  // Farsi resume: the editable file wins; a Farsi part inside data/resume.json is used if present.
+  let resumeFa = resumeData.fa || null;
+  const faFile = path.join(root, 'content', 'resume.fa.json');
+  if (await exists(faFile)) resumeFa = await readJson(faFile);
+  const resume = { en: resumeData.en, fa: resumeFa || resumeData.en };
+
+  await rm(out, { recursive: true, force: true });
+  await mkdir(path.join(out, 'assets', 'fonts'), { recursive: true });
+  await mkdir(path.join(out, 'media'), { recursive: true });
+  await mkdir(path.join(out, 'fa'), { recursive: true });
+  await mkdir(path.join(out, 'resume'), { recursive: true });
+
+  // Stylesheet and script, named by content so a new deploy is never served stale.
+  const css = await readFile(path.join(root, 'src', 'styles.css'));
+  const js = await readFile(path.join(root, 'src', 'app.js'));
+  const cssName = `assets/styles.${short(css)}.css`;
+  const jsName = `assets/app.${short(js)}.js`;
+  await writeFile(path.join(out, cssName), css);
+  await writeFile(path.join(out, jsName), js);
+  await writeFile(path.join(out, 'assets', 'favicon.svg'), FAVICON);
+
+  // Fonts listed in site.config.json.
+  const fonts = [];
+  for (const role of ['enDisplay', 'enBody', 'fa']) {
+    const f = config.fonts && config.fonts[role];
+    if (!f || !f.file) continue;
+    const source = path.join(root, f.file);
+    if (!(await exists(source))) throw new Error(`Font file not found: ${f.file} (site.config.json, fonts.${role})`);
+    const name = path.basename(f.file);
+    await copyFile(source, path.join(out, 'assets', 'fonts', name));
+    fonts.push({ role, family: f.family, weight: f.weight || '400 700', src: `assets/fonts/${name}` });
+  }
+
+  // Laptop lid and portrait.
+  const lidSource = await readFile(path.join(root, 'content', 'assets', 'lid.jpg'));
+  await writeFile(path.join(out, 'assets', 'lid.webp'), await sharp(lidSource).rotate().resize({ width: 1200, withoutEnlargement: true }).webp({ quality: 74, effort: 5 }).toBuffer());
+  const portraitSource = await readFile(path.join(root, 'content', 'assets', 'portrait.jpg'));
+  const portraitMeta = await sharp(portraitSource).metadata();
+  const portraitSet = [];
+  for (const size of [240, 480]) {
+    const side = Math.min(size, portraitMeta.width, portraitMeta.height);
+    if (portraitSet.some((x) => x.w === side)) continue;
+    const name = `assets/portrait-${size}.webp`;
+    await writeFile(path.join(out, name), await sharp(portraitSource).rotate().resize(side, side, { fit: 'cover', position: 'top' }).webp({ quality: 78, effort: 5 }).toBuffer());
+    portraitSet.push({ w: side, src: name });
+  }
+
+  // Resume PDFs for the download button.
+  const resumePdf = { en: `resume/${PDF_NAME}.pdf` };
+  await copyFile(path.join(root, 'content', 'resume.pdf'), path.join(out, resumePdf.en));
+  const faPdf = path.join(root, 'content', 'resume.fa.pdf');
+  if (await exists(faPdf)) {
+    resumePdf.fa = `resume/${PDF_NAME}-fa.pdf`;
+    await copyFile(faPdf, path.join(out, resumePdf.fa));
+  } else {
+    resumePdf.fa = resumePdf.en;
+  }
+
+  // Only the images a project uses.
+  const used = new Set();
+  for (const it of portfolio.items) {
+    for (const img of it.images) { Object.values(img.sq).forEach((f) => used.add(f)); img.view.forEach((v) => used.add(v.src)); }
+    if (it.logo) used.add(it.logo.src);
+  }
+  for (const rel of used) {
+    const source = path.join(root, rel);
+    if (!(await exists(source))) throw new Error(`data/portfolio.json refers to ${rel}, which is missing. Run "npm run sync".`);
+    await copyFile(source, path.join(out, rel));
+  }
+
+  const assets = {
+    css: cssName, js: jsName, lid: 'assets/lid.webp', favicon: 'assets/favicon.svg', fonts, resumePdf,
+    portrait: { src: portraitSet[portraitSet.length - 1].src, srcset: portraitSet.map((x) => `${x.src} ${x.w}w`).join(', ') },
+  };
+  const pages = [];
+  for (const [lang, strings, file] of [['en', en, 'index.html'], ['fa', fa, 'fa/index.html']]) {
+    const html = renderPage({ lang, config, items: portfolio.items, resume, strings, slots, lockup, assets, year });
+    await writeFile(path.join(out, file), html);
+    pages.push({ file, bytes: Buffer.byteLength(html) });
+  }
+  await writeFile(path.join(out, '.nojekyll'), '');
+  await writeFile(path.join(out, 'robots.txt'), 'User-agent: *\nAllow: /\n');
+
+  log(`Built ${pages.map((p) => `${p.file} (${Math.round(p.bytes / 1024)} KB)`).join(', ')} with ${portfolio.items.length} project(s) and ${used.size} image file(s).`);
+  return { out, items: portfolio.items.length, pages, media: used.size };
+}
