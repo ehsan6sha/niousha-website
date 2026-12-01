@@ -69,10 +69,13 @@ plain Latin letters and dashes):
 ```
 content/posts/spring-festival/
   post.md      the caption, exactly as above
-  meta.json    optional, e.g. { "date": "2026-03-01" }
+  meta.json    { "date": "2026-03-01" }
   01.jpg       main picture
   02.jpg ...   the others, in name order
 ```
+
+The `date` decides the order (newest first) and so which projects reach the ten dots. A folder
+without a date still appears, but after every dated project, and the build log says so.
 
 Commit and push; the site rebuilds. The nine starter projects in `content/posts/` are examples of
 this. **Delete a starter folder once the same project is on Instagram with `#portfolio`,**
@@ -252,17 +255,27 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
 ```
 
 - **Speed.** Each page is one HTML file with its text in it, one stylesheet and one script: about
-  32 KB compressed together with nine projects (measured: 16 + 6 + 10), not counting the three
-  font files (about 115 KB, shown with a fallback until they arrive). When the page opens it
-  requests exactly one project picture, of about 8 KB. Hover previews load on hover; the screen's pictures load as the
-  laptop scrolls into view, one page of ten at a time; a project's pictures load when it is
-  opened; full-size pictures load in the viewer. The browser tests check these counts.
+  33 KB compressed together with nine projects (measured: 16 + 6 + 11), not counting the three
+  font files (about 116 KB, shown with a fallback until they arrive). When the page opens it
+  requests exactly one project picture (3 to 8 KB). Hover previews load on hover; the screen's
+  pictures load as the laptop scrolls into view, one page of ten at a time; a project's pictures
+  load when it is opened; full-size pictures load in the viewer. On a mouse device with a normal
+  connection the hover previews are also fetched quietly once the page is idle; that is skipped
+  when the browser reports a 2G or 3G class connection or data saving. The browser tests check
+  these counts.
+  Measured locally with an emulated slow connection in Chromium (compressed as GitHub Pages
+  does): first paint after about 1.5 s at 400 kbit/s with 400 ms delay, and about 2.6 s at
+  150 kbit/s with 800 ms delay; a phone fetched 7 files, 152 KB in all, 116 KB of it fonts.
 - **Languages.** `/` is English, `/fa/` is Farsi and right-to-left. The lettering, the dots and
   the laptop are identical in both.
 - **Motion.** Visitors who ask their device for reduced motion get the open laptop without the
   spin, still dots and instant transitions.
-- **Browsers.** Current Chrome, Edge, Firefox and Safari (Safari 16 or newer; the layout uses
-  container queries).
+- **Browsers.** The layout needs container queries, so: Chrome and Edge 105+, Firefox 110+,
+  Safari 16+. The browser tests pass in Chromium, Firefox and WebKit at desktop, tablet and phone
+  size (`E2E_BROWSERS=chromium,webkit,firefox npm run test:e2e`). **Real Safari has not been
+  checked:** the WebKit build that runs on Windows cannot draw CSS 3D at all, so there the laptop
+  was tested only in its flat form. Please open the site once on an iPhone or a Mac and scroll to
+  the laptop. A browser that cannot draw 3D gets the screen alone, flat, instead of the laptop.
 
 ## Open points
 

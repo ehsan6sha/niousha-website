@@ -62,6 +62,26 @@ test.describe('loading', () => {
     expect(media).toHaveLength(1);
   });
 
+  test('on a connection the browser reports as slow, hover previews are not fetched ahead of time', async ({ page }, info) => {
+    test.skip(isPhone(info), 'the idle warm-up only exists on devices with a mouse');
+    for (const type of ['3g', '2g', 'slow-2g']) {
+      await page.addInitScript((t) => { Object.defineProperty(navigator, 'connection', { configurable: true, get: () => ({ effectiveType: t, saveData: false }) }); }, type);
+      const media = watchMedia(page);
+      await page.goto('n23/');
+      await page.waitForTimeout(8500);
+      expect(media, type).toHaveLength(1);
+    }
+  });
+
+  test('with data saving switched on, hover previews are not fetched ahead of time', async ({ page }, info) => {
+    test.skip(isPhone(info), 'the idle warm-up only exists on devices with a mouse');
+    await page.addInitScript(() => { Object.defineProperty(navigator, 'connection', { configurable: true, get: () => ({ effectiveType: '4g', saveData: true }) }); });
+    const media = watchMedia(page);
+    await page.goto('n23/');
+    await page.waitForTimeout(8500);
+    expect(media).toHaveLength(1);
+  });
+
   test('hovering a dot loads that dot\'s preview', async ({ page }, info) => {
     test.skip(isPhone(info), 'hover needs a mouse');
     const media = watchMedia(page);
