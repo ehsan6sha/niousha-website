@@ -1,0 +1,1565 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "dr-mirmojarabian",
+      "source": "folder",
+      "date": "2025-06-09T00:00:00.000Z",
+      "permalink": null,
+      "isTop": false,
+      "category": "socialmedia",
+      "chips": [
+        "Highlights",
+        "Highlight covers",
+        "Stories",
+        "Posts"
+      ],
+      "en": {
+        "title": "Dr. Shahrzad Mirmojarabian",
+        "short": "Dr. Mirmojarabian",
+        "description": "One rounded tile pattern does everything: it crops faces, holds contact details and sits beside oversized letters across the clinic's feed.",
+        "details": [
+          {
+            "key": "Field",
+            "value": "Skin, hair & beauty clinic"
+          }
+        ]
+      },
+      "fa": {
+        "title": "دکتر شهرزاد میرمجربیان",
+        "short": "دکتر میرمجربیان",
+        "description": "یک الگوی کاشی با گوشه‌های گرد همه کار را می‌کند: چهره‌ها را قاب می‌گیرد، اطلاعات تماس را نگه می‌دارد و در سراسر صفحه‌ی کلینیک کنار حروف بزرگ می‌نشیند.",
+        "details": [
+          {
+            "key": "حوزه",
+            "value": "کلینیک پوست، مو و زیبایی"
+          }
+        ]
+      },
+      "colors": {
+        "dot": "#1f8f8d",
+        "bg": "#1c6a6d",
+        "fg": "#f3fbfa",
+        "accent": "#b7ece7"
+      },
+      "images": [
+        {
+          "contain": false,
+          "alt": {
+            "en": "Story with a portrait cropped by rounded tiles",
+            "fa": "استوری با پرتره‌ای که کاشی‌های گرد آن را قاب گرفته‌اند"
+          },
+          "w": 460,
+          "h": 820,
+          "sq": {
+            "160": "media/6ba2be4c6937-s160.webp",
+            "320": "media/6ba2be4c6937-s320.webp",
+            "640": "media/6ba2be4c6937-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 820,
+              "src": "media/6ba2be4c6937-v900.webp"
+            }
+          ],
+          "dom": [
+            43,
+            42,
+            40
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Call number highlight with a large letter C",
+            "fa": "هایلایت شماره تماس با حرف بزرگ C"
+          },
+          "w": 460,
+          "h": 821,
+          "sq": {
+            "160": "media/ad6e82dbbfa2-s160.webp",
+            "320": "media/ad6e82dbbfa2-s320.webp",
+            "640": "media/ad6e82dbbfa2-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 821,
+              "src": "media/ad6e82dbbfa2-v900.webp"
+            }
+          ],
+          "dom": [
+            43,
+            42,
+            40
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Working hours highlight with a large letter W",
+            "fa": "هایلایت ساعت کاری با حرف بزرگ W"
+          },
+          "w": 460,
+          "h": 822,
+          "sq": {
+            "160": "media/60ceddbfadbc-s160.webp",
+            "320": "media/60ceddbfadbc-s320.webp",
+            "640": "media/60ceddbfadbc-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 822,
+              "src": "media/60ceddbfadbc-v900.webp"
+            }
+          ],
+          "dom": [
+            40,
+            89,
+            103
+          ]
+        }
+      ],
+      "formatOk": true,
+      "fallback": {
+        "fa": false,
+        "en": false
+      },
+      "logo": {
+        "src": "media/98dc52cdcf3c-logo.webp",
+        "w": 139,
+        "h": 50
+      }
+    },
+    {
+      "id": "watchtyme",
+      "source": "folder",
+      "date": "2025-06-08T00:00:00.000Z",
+      "permalink": null,
+      "isTop": false,
+      "category": "socialmedia",
+      "chips": [
+        "Highlights",
+        "Highlight covers",
+        "Posts",
+        "Carousel"
+      ],
+      "en": {
+        "title": "watchtyme",
+        "short": "watchtyme",
+        "description": "Electric green and violet ribbons, 3D characters and bilingual headlines — a feed that practises the content marketing it sells.",
+        "details": [
+          {
+            "key": "Field",
+            "value": "Content marketing"
+          }
+        ]
+      },
+      "fa": {
+        "title": "واچ‌تایم",
+        "short": "واچ‌تایم",
+        "description": "نوارهای سبز برقی و بنفش، شخصیت‌های سه‌بعدی و تیترهای دوزبانه؛ صفحه‌ای که خودش همان بازاریابی محتوایی را اجرا می‌کند که می‌فروشد.",
+        "details": [
+          {
+            "key": "حوزه",
+            "value": "بازاریابی محتوا"
+          }
+        ]
+      },
+      "colors": {
+        "dot": "#6a4be6",
+        "bg": "#6a4be6",
+        "fg": "#ffffff",
+        "accent": "#ffffff"
+      },
+      "images": [
+        {
+          "contain": false,
+          "alt": {
+            "en": "Post with a 3D yak character in sunglasses",
+            "fa": "پست با شخصیت سه‌بعدی یاک با عینک آفتابی"
+          },
+          "w": 460,
+          "h": 575,
+          "sq": {
+            "160": "media/5d8a6e8703bc-s160.webp",
+            "320": "media/5d8a6e8703bc-s320.webp",
+            "640": "media/5d8a6e8703bc-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 575,
+              "src": "media/5d8a6e8703bc-v900.webp"
+            }
+          ],
+          "dom": [
+            124,
+            98,
+            238
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Highlight explaining what watchtyme does",
+            "fa": "هایلایتی که توضیح می‌دهد واچ‌تایم چه می‌کند"
+          },
+          "w": 460,
+          "h": 820,
+          "sq": {
+            "160": "media/30542a1e669e-s160.webp",
+            "320": "media/30542a1e669e-s320.webp",
+            "640": "media/30542a1e669e-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 820,
+              "src": "media/30542a1e669e-v900.webp"
+            }
+          ],
+          "dom": [
+            5,
+            23,
+            61
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Post with a 3D frog character in a bucket hat",
+            "fa": "پست با شخصیت سه‌بعدی قورباغه با کلاه باکت"
+          },
+          "w": 460,
+          "h": 575,
+          "sq": {
+            "160": "media/864900713999-s160.webp",
+            "320": "media/864900713999-s320.webp",
+            "640": "media/864900713999-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 575,
+              "src": "media/864900713999-v900.webp"
+            }
+          ],
+          "dom": [
+            216,
+            249,
+            232
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Contact highlight with a green ribbon",
+            "fa": "هایلایت تماس با نوار سبز"
+          },
+          "w": 460,
+          "h": 821,
+          "sq": {
+            "160": "media/3f85d2b0acb2-s160.webp",
+            "320": "media/3f85d2b0acb2-s320.webp",
+            "640": "media/3f85d2b0acb2-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 821,
+              "src": "media/3f85d2b0acb2-v900.webp"
+            }
+          ],
+          "dom": [
+            5,
+            23,
+            61
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Post with a 3D fox character in a hoodie",
+            "fa": "پست با شخصیت سه‌بعدی روباه با هودی"
+          },
+          "w": 460,
+          "h": 577,
+          "sq": {
+            "160": "media/b8b107275f97-s160.webp",
+            "320": "media/b8b107275f97-s320.webp",
+            "640": "media/b8b107275f97-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 577,
+              "src": "media/b8b107275f97-v900.webp"
+            }
+          ],
+          "dom": [
+            216,
+            249,
+            232
+          ]
+        }
+      ],
+      "formatOk": true,
+      "fallback": {
+        "fa": false,
+        "en": false
+      },
+      "logo": {
+        "src": "media/945c35614edf-logo.webp",
+        "w": 140,
+        "h": 50
+      }
+    },
+    {
+      "id": "chiako",
+      "source": "folder",
+      "date": "2025-06-07T00:00:00.000Z",
+      "permalink": null,
+      "isTop": false,
+      "category": "branding",
+      "chips": [
+        "Highlights",
+        "Stories",
+        "Printed menu",
+        "Opening poster",
+        "Discount card"
+      ],
+      "en": {
+        "title": "Chiako",
+        "short": "Chiako",
+        "description": "Arches in orange and pistachio run from Instagram to the table: stories, the printed menu, the opening poster, invitations and discount cards.",
+        "details": [
+          {
+            "key": "Field",
+            "value": "Café restaurant"
+          }
+        ]
+      },
+      "fa": {
+        "title": "چیاکو",
+        "short": "چیاکو",
+        "description": "قوس‌های نارنجی و پسته‌ای از اینستاگرام تا سر میز ادامه پیدا می‌کنند: استوری‌ها، منوی چاپی، پوستر افتتاحیه، کارت دعوت و کارت تخفیف.",
+        "details": [
+          {
+            "key": "حوزه",
+            "value": "کافه رستوران"
+          }
+        ]
+      },
+      "colors": {
+        "dot": "#ee5226",
+        "bg": "#ee5226",
+        "fg": "#2a0e03",
+        "accent": "#2a0e03",
+        "title": "#fff6e8"
+      },
+      "images": [
+        {
+          "contain": false,
+          "alt": {
+            "en": "Story with a slice of cake and a price tag",
+            "fa": "استوری با یک برش کیک و برچسب قیمت"
+          },
+          "w": 460,
+          "h": 819,
+          "sq": {
+            "160": "media/58aeea87b1a2-s160.webp",
+            "320": "media/58aeea87b1a2-s320.webp",
+            "640": "media/58aeea87b1a2-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 819,
+              "src": "media/58aeea87b1a2-v900.webp"
+            }
+          ],
+          "dom": [
+            171,
+            167,
+            131
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Opening poster with an illustrated pizza",
+            "fa": "پوستر افتتاحیه با تصویرسازی پیتزا"
+          },
+          "w": 460,
+          "h": 652,
+          "sq": {
+            "160": "media/59e24bdc128f-s160.webp",
+            "320": "media/59e24bdc128f-s320.webp",
+            "640": "media/59e24bdc128f-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 652,
+              "src": "media/59e24bdc128f-v900.webp"
+            }
+          ],
+          "dom": [
+            233,
+            121,
+            86
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Discount card with the Chiako arch",
+            "fa": "کارت تخفیف با قوس چیاکو"
+          },
+          "w": 460,
+          "h": 767,
+          "sq": {
+            "160": "media/acf32cc2f831-s160.webp",
+            "320": "media/acf32cc2f831-s320.webp",
+            "640": "media/acf32cc2f831-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 767,
+              "src": "media/acf32cc2f831-v900.webp"
+            }
+          ],
+          "dom": [
+            242,
+            88,
+            44
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Phone number highlight inside an arch",
+            "fa": "هایلایت شماره تماس درون یک قوس"
+          },
+          "w": 460,
+          "h": 821,
+          "sq": {
+            "160": "media/1c36971542f8-s160.webp",
+            "320": "media/1c36971542f8-s320.webp",
+            "640": "media/1c36971542f8-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 821,
+              "src": "media/1c36971542f8-v900.webp"
+            }
+          ],
+          "dom": [
+            171,
+            213,
+            142
+          ]
+        }
+      ],
+      "formatOk": true,
+      "fallback": {
+        "fa": false,
+        "en": false
+      },
+      "logo": {
+        "src": "media/7e5dbed0a115-logo.webp",
+        "w": 106,
+        "h": 62
+      }
+    },
+    {
+      "id": "quad-burger",
+      "source": "folder",
+      "date": "2025-06-06T00:00:00.000Z",
+      "permalink": null,
+      "isTop": false,
+      "category": "socialmedia",
+      "chips": [
+        "Highlights",
+        "Highlight covers",
+        "Stories",
+        "Posts"
+      ],
+      "en": {
+        "title": "Quad Burger",
+        "short": "Quad Burger",
+        "description": "A cast of burger, fries and hot-dog characters on royal blue and orange, used for highlights, hiring stories and product posts.",
+        "details": [
+          {
+            "key": "Field",
+            "value": "Burgers"
+          }
+        ]
+      },
+      "fa": {
+        "title": "کواد برگر",
+        "short": "کواد برگر",
+        "description": "گروهی از شخصیت‌های برگر، سیب‌زمینی و هات‌داگ روی آبی سلطنتی و نارنجی، برای هایلایت‌ها، استوری‌های استخدام و پست‌های محصول.",
+        "details": [
+          {
+            "key": "حوزه",
+            "value": "برگر"
+          }
+        ]
+      },
+      "colors": {
+        "dot": "#2e47ad",
+        "bg": "#2e47ad",
+        "fg": "#f1f3ff",
+        "accent": "#ffc3a8"
+      },
+      "images": [
+        {
+          "contain": false,
+          "alt": {
+            "en": "Burger Over story with a horned burger",
+            "fa": "استوری «برگر اُوِر» با یک برگر شاخ‌دار"
+          },
+          "w": 460,
+          "h": 820,
+          "sq": {
+            "160": "media/587f8788d4c6-s160.webp",
+            "320": "media/587f8788d4c6-s320.webp",
+            "640": "media/587f8788d4c6-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 820,
+              "src": "media/587f8788d4c6-v900.webp"
+            }
+          ],
+          "dom": [
+            242,
+            90,
+            35
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Phone highlight with a fries character",
+            "fa": "هایلایت تلفن با شخصیت سیب‌زمینی سرخ‌کرده"
+          },
+          "w": 460,
+          "h": 820,
+          "sq": {
+            "160": "media/f81acd9acc66-s160.webp",
+            "320": "media/f81acd9acc66-s320.webp",
+            "640": "media/f81acd9acc66-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 820,
+              "src": "media/f81acd9acc66-v900.webp"
+            }
+          ],
+          "dom": [
+            57,
+            78,
+            153
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Photo story of a cheeseburger framed by the Quad mark",
+            "fa": "استوری عکس چیزبرگر در قاب نشان کواد"
+          },
+          "w": 460,
+          "h": 820,
+          "sq": {
+            "160": "media/10be2b8b5379-s160.webp",
+            "320": "media/10be2b8b5379-s320.webp",
+            "640": "media/10be2b8b5379-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 820,
+              "src": "media/10be2b8b5379-v900.webp"
+            }
+          ],
+          "dom": [
+            120,
+            51,
+            10
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Address highlight with a burger character",
+            "fa": "هایلایت نشانی با شخصیت برگر"
+          },
+          "w": 460,
+          "h": 820,
+          "sq": {
+            "160": "media/be8361d9b052-s160.webp",
+            "320": "media/be8361d9b052-s320.webp",
+            "640": "media/be8361d9b052-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 820,
+              "src": "media/be8361d9b052-v900.webp"
+            }
+          ],
+          "dom": [
+            57,
+            78,
+            154
+          ]
+        }
+      ],
+      "formatOk": true,
+      "fallback": {
+        "fa": false,
+        "en": false
+      },
+      "logo": {
+        "src": "media/613f6ffa892a-logo.webp",
+        "w": 118,
+        "h": 58
+      }
+    },
+    {
+      "id": "fucina-pizza",
+      "source": "folder",
+      "date": "2025-06-05T00:00:00.000Z",
+      "permalink": null,
+      "isTop": false,
+      "category": "socialmedia",
+      "chips": [
+        "Highlights",
+        "Highlight covers",
+        "Stories",
+        "Carousel"
+      ],
+      "en": {
+        "title": "Fucina Pizza",
+        "short": "Fucina Pizza",
+        "description": "Red line-work on kraft and powder blue, speech bubbles over real pizza shots, and a carousel that shows off the storefront.",
+        "details": [
+          {
+            "key": "Field",
+            "value": "Pizza"
+          }
+        ]
+      },
+      "fa": {
+        "title": "پیتزا فوچینا",
+        "short": "پیتزا فوچینا",
+        "description": "خط‌های قرمز روی کرافت و آبی پودری، حباب‌های گفت‌وگو روی عکس‌های واقعی پیتزا و کاروسلی که ویترین مغازه را نشان می‌دهد.",
+        "details": [
+          {
+            "key": "حوزه",
+            "value": "پیتزا"
+          }
+        ]
+      },
+      "colors": {
+        "dot": "#d81f2a",
+        "bg": "#d81f2a",
+        "fg": "#ffffff",
+        "accent": "#ffffff"
+      },
+      "images": [
+        {
+          "contain": false,
+          "alt": {
+            "en": "Story with a pizza box and a speech bubble",
+            "fa": "استوری با جعبه‌ی پیتزا و حباب گفت‌وگو"
+          },
+          "w": 460,
+          "h": 821,
+          "sq": {
+            "160": "media/7d38023fe09f-s160.webp",
+            "320": "media/7d38023fe09f-s320.webp",
+            "640": "media/7d38023fe09f-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 821,
+              "src": "media/7d38023fe09f-v900.webp"
+            }
+          ],
+          "dom": [
+            199,
+            33,
+            39
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Phone highlight in red line-work on kraft",
+            "fa": "هایلایت تلفن با خط‌های قرمز روی کرافت"
+          },
+          "w": 460,
+          "h": 820,
+          "sq": {
+            "160": "media/1d5bbfa28d0a-s160.webp",
+            "320": "media/1d5bbfa28d0a-s320.webp",
+            "640": "media/1d5bbfa28d0a-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 820,
+              "src": "media/1d5bbfa28d0a-v900.webp"
+            }
+          ],
+          "dom": [
+            226,
+            34,
+            39
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Story with a hand lifting a slice of pizza",
+            "fa": "استوری با دستی که یک برش پیتزا را برمی‌دارد"
+          },
+          "w": 460,
+          "h": 821,
+          "sq": {
+            "160": "media/1cd6cc624a3d-s160.webp",
+            "320": "media/1cd6cc624a3d-s320.webp",
+            "640": "media/1cd6cc624a3d-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 821,
+              "src": "media/1cd6cc624a3d-v900.webp"
+            }
+          ],
+          "dom": [
+            104,
+            73,
+            53
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Working hours highlight in red line-work",
+            "fa": "هایلایت ساعت کاری با خط‌های قرمز"
+          },
+          "w": 460,
+          "h": 819,
+          "sq": {
+            "160": "media/738556f3e4e2-s160.webp",
+            "320": "media/738556f3e4e2-s320.webp",
+            "640": "media/738556f3e4e2-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 819,
+              "src": "media/738556f3e4e2-v900.webp"
+            }
+          ],
+          "dom": [
+            226,
+            34,
+            39
+          ]
+        }
+      ],
+      "formatOk": true,
+      "fallback": {
+        "fa": false,
+        "en": false
+      },
+      "logo": {
+        "src": "media/f5af43ceab93-logo.webp",
+        "w": 130,
+        "h": 52
+      }
+    },
+    {
+      "id": "ghahvineh-coffee",
+      "source": "folder",
+      "date": "2025-06-04T00:00:00.000Z",
+      "permalink": null,
+      "isTop": false,
+      "category": "socialmedia",
+      "chips": [
+        "Highlights",
+        "Highlight covers",
+        "Stories"
+      ],
+      "en": {
+        "title": "Ghahvineh Coffee",
+        "short": "Ghahvineh",
+        "description": "Orange, black and fine line illustration for a coffee brand — address and hours highlights plus product stories for its espresso blend.",
+        "details": [
+          {
+            "key": "Field",
+            "value": "Coffee"
+          }
+        ]
+      },
+      "fa": {
+        "title": "قهوه قهوینه",
+        "short": "قهوینه",
+        "description": "نارنجی، مشکی و تصویرسازی با خط‌های ظریف برای یک برند قهوه؛ هایلایت‌های نشانی و ساعت کاری به‌همراه استوری‌های محصول برای ترکیب اسپرسو.",
+        "details": [
+          {
+            "key": "حوزه",
+            "value": "قهوه"
+          }
+        ]
+      },
+      "colors": {
+        "dot": "#2b2a28",
+        "dotInner": "#f58a3a",
+        "bg": "#2b2a28",
+        "fg": "#f3efe6",
+        "accent": "#f58a3a"
+      },
+      "images": [
+        {
+          "contain": false,
+          "alt": {
+            "en": "Product story for an espresso blend on orange",
+            "fa": "استوری محصول برای ترکیب اسپرسو روی زمینه‌ی نارنجی"
+          },
+          "w": 460,
+          "h": 821,
+          "sq": {
+            "160": "media/d7e756870cf7-s160.webp",
+            "320": "media/d7e756870cf7-s320.webp",
+            "640": "media/d7e756870cf7-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 821,
+              "src": "media/d7e756870cf7-v900.webp"
+            }
+          ],
+          "dom": [
+            246,
+            143,
+            64
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Address highlight on white with a black shape",
+            "fa": "هایلایت نشانی روی سفید با یک فرم مشکی"
+          },
+          "w": 460,
+          "h": 814,
+          "sq": {
+            "160": "media/d2d00fc2fbfc-s160.webp",
+            "320": "media/d2d00fc2fbfc-s320.webp",
+            "640": "media/d2d00fc2fbfc-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 814,
+              "src": "media/d2d00fc2fbfc-v900.webp"
+            }
+          ],
+          "dom": [
+            245,
+            140,
+            59
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Product story with the coffee box in a white circle",
+            "fa": "استوری محصول با جعبه‌ی قهوه درون دایره‌ی سفید"
+          },
+          "w": 460,
+          "h": 819,
+          "sq": {
+            "160": "media/836f45e92cb5-s160.webp",
+            "320": "media/836f45e92cb5-s320.webp",
+            "640": "media/836f45e92cb5-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 819,
+              "src": "media/836f45e92cb5-v900.webp"
+            }
+          ],
+          "dom": [
+            246,
+            143,
+            64
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Address highlight in orange and black",
+            "fa": "هایلایت نشانی با نارنجی و مشکی"
+          },
+          "w": 460,
+          "h": 802,
+          "sq": {
+            "160": "media/86996b5c3dc4-s160.webp",
+            "320": "media/86996b5c3dc4-s320.webp",
+            "640": "media/86996b5c3dc4-s640.webp"
+          },
+          "view": [
+            {
+              "w": 460,
+              "h": 802,
+              "src": "media/86996b5c3dc4-v900.webp"
+            }
+          ],
+          "dom": [
+            246,
+            143,
+            64
+          ]
+        }
+      ],
+      "formatOk": true,
+      "fallback": {
+        "fa": false,
+        "en": false
+      },
+      "logo": {
+        "src": "media/937789838ca5-logo.webp",
+        "w": 66,
+        "h": 84
+      }
+    },
+    {
+      "id": "posters",
+      "source": "folder",
+      "date": "2025-06-03T00:00:00.000Z",
+      "permalink": null,
+      "isTop": false,
+      "category": "poster",
+      "chips": [
+        "Festivals",
+        "Film",
+        "Exhibitions"
+      ],
+      "en": {
+        "title": "Posters",
+        "short": "Posters",
+        "description": "Festival, film and exhibition posters — collage, texture and hand-built Persian lettering.",
+        "details": []
+      },
+      "fa": {
+        "title": "پوسترها",
+        "short": "پوسترها",
+        "description": "پوسترهای جشنواره، فیلم و نمایشگاه؛ کلاژ، بافت و حروف‌نگاری فارسی دست‌ساز.",
+        "details": []
+      },
+      "colors": {
+        "dot": "#3d2a52",
+        "bg": "#3d2a52",
+        "fg": "#f3efe6",
+        "accent": "#d9c8f0"
+      },
+      "images": [
+        {
+          "contain": false,
+          "alt": {
+            "en": "Typographic skull poster in yellow and violet",
+            "fa": "پوستر تایپوگرافی جمجمه با زرد و بنفش"
+          },
+          "w": 600,
+          "h": 846,
+          "sq": {
+            "160": "media/f404026cb0c9-s160.webp",
+            "320": "media/f404026cb0c9-s320.webp",
+            "640": "media/f404026cb0c9-s640.webp"
+          },
+          "view": [
+            {
+              "w": 600,
+              "h": 846,
+              "src": "media/f404026cb0c9-v900.webp"
+            }
+          ],
+          "dom": [
+            168,
+            134,
+            4
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Film festival poster with floral Persian lettering on pale blue",
+            "fa": "پوستر جشنواره‌ی فیلم با حروف‌نگاری گل‌دار فارسی روی آبی کم‌رنگ"
+          },
+          "w": 600,
+          "h": 844,
+          "sq": {
+            "160": "media/fa62f583019d-s160.webp",
+            "320": "media/fa62f583019d-s320.webp",
+            "640": "media/fa62f583019d-s640.webp"
+          },
+          "view": [
+            {
+              "w": 600,
+              "h": 844,
+              "src": "media/fa62f583019d-v900.webp"
+            }
+          ],
+          "dom": [
+            179,
+            205,
+            211
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "A Fistful of Dollars film poster in collage style",
+            "fa": "پوستر فیلم «به‌خاطر یک مشت دلار» به سبک کلاژ"
+          },
+          "w": 600,
+          "h": 844,
+          "sq": {
+            "160": "media/0945b04e4b76-s160.webp",
+            "320": "media/0945b04e4b76-s320.webp",
+            "640": "media/0945b04e4b76-s640.webp"
+          },
+          "view": [
+            {
+              "w": 600,
+              "h": 844,
+              "src": "media/0945b04e4b76-v900.webp"
+            }
+          ],
+          "dom": [
+            184,
+            108,
+            44
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Poster for the 14th international tourism and handicrafts exhibition",
+            "fa": "پوستر چهاردهمین نمایشگاه بین‌المللی گردشگری و صنایع دستی"
+          },
+          "w": 600,
+          "h": 751,
+          "sq": {
+            "160": "media/db8bccffc7a4-s160.webp",
+            "320": "media/db8bccffc7a4-s320.webp",
+            "640": "media/db8bccffc7a4-s640.webp"
+          },
+          "view": [
+            {
+              "w": 600,
+              "h": 751,
+              "src": "media/db8bccffc7a4-v900.webp"
+            }
+          ],
+          "dom": [
+            228,
+            166,
+            69
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Poster for the 18th international tourism exhibition in Tehran",
+            "fa": "پوستر هجدهمین نمایشگاه بین‌المللی گردشگری تهران"
+          },
+          "w": 600,
+          "h": 750,
+          "sq": {
+            "160": "media/bc8b6f79d00d-s160.webp",
+            "320": "media/bc8b6f79d00d-s320.webp",
+            "640": "media/bc8b6f79d00d-s640.webp"
+          },
+          "view": [
+            {
+              "w": 600,
+              "h": 750,
+              "src": "media/bc8b6f79d00d-v900.webp"
+            }
+          ],
+          "dom": [
+            229,
+            218,
+            188
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Poster with a hamster wearing a Viking helmet",
+            "fa": "پوستر با همستری که کلاه‌خود وایکینگی دارد"
+          },
+          "w": 600,
+          "h": 827,
+          "sq": {
+            "160": "media/3446d9cdd083-s160.webp",
+            "320": "media/3446d9cdd083-s320.webp",
+            "640": "media/3446d9cdd083-s640.webp"
+          },
+          "view": [
+            {
+              "w": 600,
+              "h": 827,
+              "src": "media/3446d9cdd083-v900.webp"
+            }
+          ],
+          "dom": [
+            43,
+            42,
+            40
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Red poster of a figure in a dark suit",
+            "fa": "پوستر قرمز با پیکره‌ای در کت‌وشلوار تیره"
+          },
+          "w": 600,
+          "h": 828,
+          "sq": {
+            "160": "media/95c88bb8dc93-s160.webp",
+            "320": "media/95c88bb8dc93-s320.webp",
+            "640": "media/95c88bb8dc93-s640.webp"
+          },
+          "view": [
+            {
+              "w": 600,
+              "h": 828,
+              "src": "media/95c88bb8dc93-v900.webp"
+            }
+          ],
+          "dom": [
+            226,
+            49,
+            44
+          ]
+        }
+      ],
+      "formatOk": true,
+      "fallback": {
+        "fa": false,
+        "en": false
+      },
+      "logo": null
+    },
+    {
+      "id": "book-covers",
+      "source": "folder",
+      "date": "2025-06-02T00:00:00.000Z",
+      "permalink": null,
+      "isTop": false,
+      "category": "bookcover",
+      "chips": [
+        "Cut paper",
+        "Watercolour",
+        "Calligraphy"
+      ],
+      "en": {
+        "title": "Book covers",
+        "short": "Book covers",
+        "description": "Five covers in cut paper, watercolour and calligraphy.",
+        "details": []
+      },
+      "fa": {
+        "title": "جلد کتاب",
+        "short": "جلد کتاب",
+        "description": "پنج جلد با کاغذبری، آبرنگ و خوشنویسی.",
+        "details": []
+      },
+      "colors": {
+        "dot": "#24465f",
+        "bg": "#24465f",
+        "fg": "#f3efe6",
+        "accent": "#bcd6ea"
+      },
+      "images": [
+        {
+          "contain": false,
+          "alt": {
+            "en": "Les Quarante-Cinq book cover in cut-paper style",
+            "fa": "جلد کتاب «چهل‌وپنج نفر» به سبک کاغذبری"
+          },
+          "w": 520,
+          "h": 676,
+          "sq": {
+            "160": "media/8046471a372b-s160.webp",
+            "320": "media/8046471a372b-s320.webp",
+            "640": "media/8046471a372b-s640.webp"
+          },
+          "view": [
+            {
+              "w": 520,
+              "h": 676,
+              "src": "media/8046471a372b-v900.webp"
+            }
+          ],
+          "dom": [
+            35,
+            54,
+            69
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "The Cherry Orchard book cover with a watercolour circle",
+            "fa": "جلد کتاب «باغ آلبالو» با دایره‌ای آبرنگی"
+          },
+          "w": 520,
+          "h": 606,
+          "sq": {
+            "160": "media/ee506e2d5ff5-s160.webp",
+            "320": "media/ee506e2d5ff5-s320.webp",
+            "640": "media/ee506e2d5ff5-s640.webp"
+          },
+          "view": [
+            {
+              "w": 520,
+              "h": 606,
+              "src": "media/ee506e2d5ff5-v900.webp"
+            }
+          ],
+          "dom": [
+            43,
+            42,
+            40
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Book cover with a calligraphic tree in watercolour",
+            "fa": "جلد کتاب با درختی خوشنویسی‌شده به آبرنگ"
+          },
+          "w": 520,
+          "h": 635,
+          "sq": {
+            "160": "media/75db0ab6d0c8-s160.webp",
+            "320": "media/75db0ab6d0c8-s320.webp",
+            "640": "media/75db0ab6d0c8-s640.webp"
+          },
+          "view": [
+            {
+              "w": 520,
+              "h": 635,
+              "src": "media/75db0ab6d0c8-v900.webp"
+            }
+          ],
+          "dom": [
+            138,
+            155,
+            162
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Book cover with a tractor on a red field",
+            "fa": "جلد کتاب با تراکتوری در مزرعه‌ای قرمز"
+          },
+          "w": 520,
+          "h": 649,
+          "sq": {
+            "160": "media/bf2c8e50ec4f-s160.webp",
+            "320": "media/bf2c8e50ec4f-s320.webp",
+            "640": "media/bf2c8e50ec4f-s640.webp"
+          },
+          "view": [
+            {
+              "w": 520,
+              "h": 649,
+              "src": "media/bf2c8e50ec4f-v900.webp"
+            }
+          ],
+          "dom": [
+            38,
+            7,
+            6
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Book cover with Big Ben in front of the moon",
+            "fa": "جلد کتاب با بیگ‌بن در برابر ماه"
+          },
+          "w": 520,
+          "h": 591,
+          "sq": {
+            "160": "media/8392b54d6151-s160.webp",
+            "320": "media/8392b54d6151-s320.webp",
+            "640": "media/8392b54d6151-s640.webp"
+          },
+          "view": [
+            {
+              "w": 520,
+              "h": 591,
+              "src": "media/8392b54d6151-v900.webp"
+            }
+          ],
+          "dom": [
+            43,
+            42,
+            40
+          ]
+        }
+      ],
+      "formatOk": true,
+      "fallback": {
+        "fa": false,
+        "en": false
+      },
+      "logo": null
+    },
+    {
+      "id": "logos",
+      "source": "folder",
+      "date": "2025-06-01T00:00:00.000Z",
+      "permalink": null,
+      "isTop": false,
+      "category": "logo",
+      "chips": [
+        "Melino Coffee",
+        "Nirvana Home Gym",
+        "Parastoo Dance Studio"
+      ],
+      "en": {
+        "title": "Logos",
+        "short": "Logos",
+        "description": "Three marks and where they live: a coffee shop door, a gym wall and a stack of business cards.",
+        "details": []
+      },
+      "fa": {
+        "title": "لوگوها",
+        "short": "لوگوها",
+        "description": "سه نشان و جایی که زندگی می‌کنند: درِ یک کافه، دیوار یک باشگاه و دسته‌ای کارت ویزیت.",
+        "details": []
+      },
+      "colors": {
+        "dot": "#d6006f",
+        "bg": "#d6006f",
+        "fg": "#ffffff",
+        "accent": "#ffffff"
+      },
+      "images": [
+        {
+          "contain": false,
+          "alt": {
+            "en": "Melino Coffee logo on a glass shop door",
+            "fa": "لوگوی قهوه ملینو روی درِ شیشه‌ای مغازه"
+          },
+          "w": 1200,
+          "h": 848,
+          "sq": {
+            "160": "media/37b4d273396d-s160.webp",
+            "320": "media/37b4d273396d-s320.webp",
+            "640": "media/37b4d273396d-s640.webp"
+          },
+          "view": [
+            {
+              "w": 900,
+              "h": 636,
+              "src": "media/37b4d273396d-v900.webp"
+            },
+            {
+              "w": 1200,
+              "h": 848,
+              "src": "media/37b4d273396d-v1600.webp"
+            }
+          ],
+          "dom": [
+            25,
+            24,
+            22
+          ]
+        },
+        {
+          "contain": true,
+          "alt": {
+            "en": "Melino Coffee logo",
+            "fa": "لوگوی قهوه ملینو"
+          },
+          "w": 900,
+          "h": 542,
+          "sq": {
+            "160": "media/753d147f46c9-s160.webp",
+            "320": "media/753d147f46c9-s320.webp",
+            "640": "media/753d147f46c9-s640.webp"
+          },
+          "view": [
+            {
+              "w": 900,
+              "h": 542,
+              "src": "media/753d147f46c9-v900.webp"
+            }
+          ],
+          "dom": [
+            236,
+            1,
+            138
+          ]
+        },
+        {
+          "contain": true,
+          "alt": {
+            "en": "Nirvana Home Gym logo",
+            "fa": "لوگوی باشگاه خانگی نیروانا"
+          },
+          "w": 842,
+          "h": 1265,
+          "sq": {
+            "160": "media/e18c9ed134e8-s160.webp",
+            "320": "media/e18c9ed134e8-s320.webp",
+            "640": "media/e18c9ed134e8-s640.webp"
+          },
+          "view": [
+            {
+              "w": 599,
+              "h": 900,
+              "src": "media/e18c9ed134e8-v900.webp"
+            },
+            {
+              "w": 842,
+              "h": 1265,
+              "src": "media/e18c9ed134e8-v1600.webp"
+            }
+          ],
+          "dom": [
+            7,
+            101,
+            139
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Nirvana Home Gym logo on a lobby wall",
+            "fa": "لوگوی باشگاه خانگی نیروانا روی دیوار لابی"
+          },
+          "w": 1200,
+          "h": 848,
+          "sq": {
+            "160": "media/9decfdd1eb9d-s160.webp",
+            "320": "media/9decfdd1eb9d-s320.webp",
+            "640": "media/9decfdd1eb9d-s640.webp"
+          },
+          "view": [
+            {
+              "w": 900,
+              "h": 636,
+              "src": "media/9decfdd1eb9d-v900.webp"
+            },
+            {
+              "w": 1200,
+              "h": 848,
+              "src": "media/9decfdd1eb9d-v1600.webp"
+            }
+          ],
+          "dom": [
+            43,
+            42,
+            40
+          ]
+        },
+        {
+          "contain": true,
+          "alt": {
+            "en": "Parastoo Dance Studio logo",
+            "fa": "لوگوی استودیو رقص پرستو"
+          },
+          "w": 900,
+          "h": 1194,
+          "sq": {
+            "160": "media/034d9937be16-s160.webp",
+            "320": "media/034d9937be16-s320.webp",
+            "640": "media/034d9937be16-s640.webp"
+          },
+          "view": [
+            {
+              "w": 678,
+              "h": 900,
+              "src": "media/034d9937be16-v900.webp"
+            },
+            {
+              "w": 900,
+              "h": 1194,
+              "src": "media/034d9937be16-v1600.webp"
+            }
+          ],
+          "dom": [
+            43,
+            42,
+            40
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "Parastoo Dance Studio business cards",
+            "fa": "کارت ویزیت استودیو رقص پرستو"
+          },
+          "w": 800,
+          "h": 1059,
+          "sq": {
+            "160": "media/6d66da63049e-s160.webp",
+            "320": "media/6d66da63049e-s320.webp",
+            "640": "media/6d66da63049e-s640.webp"
+          },
+          "view": [
+            {
+              "w": 680,
+              "h": 900,
+              "src": "media/6d66da63049e-v900.webp"
+            },
+            {
+              "w": 800,
+              "h": 1059,
+              "src": "media/6d66da63049e-v1600.webp"
+            }
+          ],
+          "dom": [
+            43,
+            42,
+            40
+          ]
+        }
+      ],
+      "formatOk": true,
+      "fallback": {
+        "fa": false,
+        "en": false
+      },
+      "logo": null
+    }
+  ]
+}

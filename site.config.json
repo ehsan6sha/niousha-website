@@ -1,0 +1,41 @@
+{
+  "siteUrl": "",
+  "name": { "en": "Niousha Fatemi", "fa": "نیوشا فاطمی" },
+  "role": { "en": "Graphic designer", "fa": "طراح گرافیک" },
+  "location": { "en": "Isfahan, Iran", "fa": "اصفهان، ایران" },
+  "email": "fatemi991f@gmail.com",
+  "socials": {
+    "instagram": "https://www.instagram.com/niyooch/",
+    "linkedin": "https://www.linkedin.com/in/niousha-fatemi-a1b9a2106/"
+  },
+  "topCount": 10,
+  "perPage": 10,
+  "hashtags": {
+    "portfolio": ["portfolio"],
+    "top": ["topportfolio"]
+  },
+  "categories": [
+    { "key": "socialmedia", "tags": ["socialmedia", "social", "سوشال", "شبکه_اجتماعی"], "en": "Social media", "fa": "شبکه‌های اجتماعی" },
+    { "key": "branding", "tags": ["branding", "brandidentity", "identity", "برندینگ", "هویت_بصری"], "en": "Brand identity", "fa": "هویت بصری" },
+    { "key": "poster", "tags": ["poster", "posters", "پوستر"], "en": "Poster", "fa": "پوستر" },
+    { "key": "logo", "tags": ["logo", "logos", "لوگو"], "en": "Logo", "fa": "لوگو" },
+    { "key": "card", "tags": ["card", "cards", "businesscard", "کارت", "کارت_ویزیت"], "en": "Card", "fa": "کارت" },
+    { "key": "bookcover", "tags": ["bookcover", "bookcovers", "جلد_کتاب"], "en": "Book cover", "fa": "جلد کتاب" },
+    { "key": "packaging", "tags": ["packaging", "بسته_بندی"], "en": "Packaging", "fa": "بسته‌بندی" },
+    { "key": "menu", "tags": ["menu", "منو"], "en": "Menu", "fa": "منو" },
+    { "key": "illustration", "tags": ["illustration", "تصویرسازی"], "en": "Illustration", "fa": "تصویرسازی" },
+    { "key": "motion", "tags": ["motion", "motiongraphics", "موشن", "موشن_گرافیک"], "en": "Motion", "fa": "موشن گرافیک" },
+    { "key": "typography", "tags": ["typography", "تایپوگرافی"], "en": "Typography", "fa": "تایپوگرافی" },
+    { "key": "print", "tags": ["print", "چاپ"], "en": "Print", "fa": "چاپ" }
+  ],
+  "fonts": {
+    "note": "Stand-ins until the licensed Shahrzad (Farsi) and Molen Friend (English headings) files are added. See README, section Fonts.",
+    "enDisplay": { "family": "Bricolage Grotesque", "file": "node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2", "weight": "200 800" },
+    "enBody": { "family": "Instrument Sans", "file": "node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2", "weight": "400 700" },
+    "fa": { "family": "Vazirmatn", "file": "node_modules/@fontsource-variable/vazirmatn/files/vazirmatn-arabic-wght-normal.woff2", "weight": "100 900" }
+  },
+  "instagram": {
+    "apiVersion": "v23.0",
+    "maxPosts": 300
+  }
+}

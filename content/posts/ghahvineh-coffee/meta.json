@@ -1,0 +1,21 @@
+{
+  "date": "2025-06-04",
+  "short": { "en": "Ghahvineh", "fa": "قهوینه" },
+  "colors": { "dot": "#2b2a28", "dotInner": "#f58a3a", "bg": "#2b2a28", "fg": "#f3efe6", "accent": "#f58a3a" },
+  "logo": "logo.jpg",
+  "logoHeight": 84,
+  "alts": {
+    "en": [
+      "Product story for an espresso blend on orange",
+      "Address highlight on white with a black shape",
+      "Product story with the coffee box in a white circle",
+      "Address highlight in orange and black"
+    ],
+    "fa": [
+      "استوری محصول برای ترکیب اسپرسو روی زمینه‌ی نارنجی",
+      "هایلایت نشانی روی سفید با یک فرم مشکی",
+      "استوری محصول با جعبه‌ی قهوه درون دایره‌ی سفید",
+      "هایلایت نشانی با نارنجی و مشکی"
+    ]
+  }
+}

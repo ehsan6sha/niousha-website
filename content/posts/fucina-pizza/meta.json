@@ -1,0 +1,20 @@
+{
+  "date": "2025-06-05",
+  "colors": { "dot": "#d81f2a", "bg": "#d81f2a", "fg": "#ffffff", "accent": "#ffffff" },
+  "logo": "logo.jpg",
+  "logoHeight": 52,
+  "alts": {
+    "en": [
+      "Story with a pizza box and a speech bubble",
+      "Phone highlight in red line-work on kraft",
+      "Story with a hand lifting a slice of pizza",
+      "Working hours highlight in red line-work"
+    ],
+    "fa": [
+      "استوری با جعبه‌ی پیتزا و حباب گفت‌وگو",
+      "هایلایت تلفن با خط‌های قرمز روی کرافت",
+      "استوری با دستی که یک برش پیتزا را برمی‌دارد",
+      "هایلایت ساعت کاری با خط‌های قرمز"
+    ]
+  }
+}

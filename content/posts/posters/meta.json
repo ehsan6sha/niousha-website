@@ -1,0 +1,24 @@
+{
+  "date": "2025-06-03",
+  "colors": { "dot": "#3d2a52", "bg": "#3d2a52", "fg": "#f3efe6", "accent": "#d9c8f0" },
+  "alts": {
+    "en": [
+      "Typographic skull poster in yellow and violet",
+      "Film festival poster with floral Persian lettering on pale blue",
+      "A Fistful of Dollars film poster in collage style",
+      "Poster for the 14th international tourism and handicrafts exhibition",
+      "Poster for the 18th international tourism exhibition in Tehran",
+      "Poster with a hamster wearing a Viking helmet",
+      "Red poster of a figure in a dark suit"
+    ],
+    "fa": [
+      "پوستر تایپوگرافی جمجمه با زرد و بنفش",
+      "پوستر جشنواره‌ی فیلم با حروف‌نگاری گل‌دار فارسی روی آبی کم‌رنگ",
+      "پوستر فیلم «به‌خاطر یک مشت دلار» به سبک کلاژ",
+      "پوستر چهاردهمین نمایشگاه بین‌المللی گردشگری و صنایع دستی",
+      "پوستر هجدهمین نمایشگاه بین‌المللی گردشگری تهران",
+      "پوستر با همستری که کلاه‌خود وایکینگی دارد",
+      "پوستر قرمز با پیکره‌ای در کت‌وشلوار تیره"
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "date": "2025-06-02",
+  "colors": { "dot": "#24465f", "bg": "#24465f", "fg": "#f3efe6", "accent": "#bcd6ea" },
+  "alts": {
+    "en": [
+      "Les Quarante-Cinq book cover in cut-paper style",
+      "The Cherry Orchard book cover with a watercolour circle",
+      "Book cover with a calligraphic tree in watercolour",
+      "Book cover with a tractor on a red field",
+      "Book cover with Big Ben in front of the moon"
+    ],
+    "fa": [
+      "جلد کتاب «چهل‌وپنج نفر» به سبک کاغذبری",
+      "جلد کتاب «باغ آلبالو» با دایره‌ای آبرنگی",
+      "جلد کتاب با درختی خوشنویسی‌شده به آبرنگ",
+      "جلد کتاب با تراکتوری در مزرعه‌ای قرمز",
+      "جلد کتاب با بیگ‌بن در برابر ماه"
+    ]
+  }
+}

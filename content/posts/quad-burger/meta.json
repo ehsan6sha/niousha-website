@@ -1,0 +1,20 @@
+{
+  "date": "2025-06-06",
+  "colors": { "dot": "#2e47ad", "bg": "#2e47ad", "fg": "#f1f3ff", "accent": "#ffc3a8" },
+  "logo": "logo.jpg",
+  "logoHeight": 58,
+  "alts": {
+    "en": [
+      "Burger Over story with a horned burger",
+      "Phone highlight with a fries character",
+      "Photo story of a cheeseburger framed by the Quad mark",
+      "Address highlight with a burger character"
+    ],
+    "fa": [
+      "استوری «برگر اُوِر» با یک برگر شاخ‌دار",
+      "هایلایت تلفن با شخصیت سیب‌زمینی سرخ‌کرده",
+      "استوری عکس چیزبرگر در قاب نشان کواد",
+      "هایلایت نشانی با شخصیت برگر"
+    ]
+  }
+}

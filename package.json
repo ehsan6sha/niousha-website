@@ -13,9 +13,19 @@
     "build": "node scripts/build.mjs",
     "all": "node scripts/sync.mjs && node scripts/resume.mjs && node scripts/build.mjs",
     "serve": "node scripts/serve.mjs",
-    "test": "node --test tests/",
+    "test": "node --test \"tests/*.test.mjs\"",
     "test:e2e": "playwright test",
     "check": "node scripts/check-dist.mjs",
     "ig:check": "node scripts/ig-check.mjs"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^6.5.438",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "@fontsource-variable/instrument-sans": "^5.3.0",
+    "@fontsource-variable/vazirmatn": "^5.3.0",
+    "@playwright/test": "^1.65.1"
   }
 }

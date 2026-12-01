@@ -1,0 +1,23 @@
+{
+  "date": "2025-06-01",
+  "colors": { "dot": "#d6006f", "bg": "#d6006f", "fg": "#ffffff", "accent": "#ffffff" },
+  "contain": [2, 3, 5],
+  "alts": {
+    "en": [
+      "Melino Coffee logo on a glass shop door",
+      "Melino Coffee logo",
+      "Nirvana Home Gym logo",
+      "Nirvana Home Gym logo on a lobby wall",
+      "Parastoo Dance Studio logo",
+      "Parastoo Dance Studio business cards"
+    ],
+    "fa": [
+      "لوگوی قهوه ملینو روی درِ شیشه‌ای مغازه",
+      "لوگوی قهوه ملینو",
+      "لوگوی باشگاه خانگی نیروانا",
+      "لوگوی باشگاه خانگی نیروانا روی دیوار لابی",
+      "لوگوی استودیو رقص پرستو",
+      "کارت ویزیت استودیو رقص پرستو"
+    ]
+  }
+}

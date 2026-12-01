@@ -1,0 +1,20 @@
+{
+  "date": "2025-06-07",
+  "colors": { "dot": "#ee5226", "bg": "#ee5226", "fg": "#2a0e03", "accent": "#2a0e03", "title": "#fff6e8" },
+  "logo": "logo.jpg",
+  "logoHeight": 62,
+  "alts": {
+    "en": [
+      "Story with a slice of cake and a price tag",
+      "Opening poster with an illustrated pizza",
+      "Discount card with the Chiako arch",
+      "Phone number highlight inside an arch"
+    ],
+    "fa": [
+      "استوری با یک برش کیک و برچسب قیمت",
+      "پوستر افتتاحیه با تصویرسازی پیتزا",
+      "کارت تخفیف با قوس چیاکو",
+      "هایلایت شماره تماس درون یک قوس"
+    ]
+  }
+}

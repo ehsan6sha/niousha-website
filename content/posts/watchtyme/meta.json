@@ -1,0 +1,22 @@
+{
+  "date": "2025-06-08",
+  "colors": { "dot": "#6a4be6", "bg": "#6a4be6", "fg": "#ffffff", "accent": "#ffffff" },
+  "logo": "logo.jpg",
+  "logoHeight": 50,
+  "alts": {
+    "en": [
+      "Post with a 3D yak character in sunglasses",
+      "Highlight explaining what watchtyme does",
+      "Post with a 3D frog character in a bucket hat",
+      "Contact highlight with a green ribbon",
+      "Post with a 3D fox character in a hoodie"
+    ],
+    "fa": [
+      "پست با شخصیت سه‌بعدی یاک با عینک آفتابی",
+      "هایلایتی که توضیح می‌دهد واچ‌تایم چه می‌کند",
+      "پست با شخصیت سه‌بعدی قورباغه با کلاه باکت",
+      "هایلایت تماس با نوار سبز",
+      "پست با شخصیت سه‌بعدی روباه با هودی"
+    ]
+  }
+}

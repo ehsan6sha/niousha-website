@@ -1,0 +1,19 @@
+{
+  "date": "2025-06-09",
+  "short": { "en": "Dr. Mirmojarabian", "fa": "دکتر میرمجربیان" },
+  "colors": { "dot": "#1f8f8d", "bg": "#1c6a6d", "fg": "#f3fbfa", "accent": "#b7ece7" },
+  "logo": "logo.jpg",
+  "logoHeight": 50,
+  "alts": {
+    "en": [
+      "Story with a portrait cropped by rounded tiles",
+      "Call number highlight with a large letter C",
+      "Working hours highlight with a large letter W"
+    ],
+    "fa": [
+      "استوری با پرتره‌ای که کاشی‌های گرد آن را قاب گرفته‌اند",
+      "هایلایت شماره تماس با حرف بزرگ C",
+      "هایلایت ساعت کاری با حرف بزرگ W"
+    ]
+  }
+}
