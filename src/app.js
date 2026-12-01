@@ -55,6 +55,21 @@
   var saveData = !!conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
   var canHover = false;
   try { canHover = window.matchMedia('(hover: hover)').matches; } catch (err) {}
+  // A few browser builds cannot draw CSS 3D at all. There the laptop would collapse into a thin
+  // strip, so it is shown as a flat screen instead. The check measures a turned square: with
+  // perspective it is not exactly half as wide.
+  var flat = false;
+  try {
+    var probe = document.createElement('div');
+    var probeIn = document.createElement('div');
+    probe.style.cssText = 'position:absolute;left:-9999px;top:0;width:400px;height:300px;perspective:500px;visibility:hidden';
+    probeIn.style.cssText = 'width:200px;height:200px;transform:rotateY(60deg)';
+    probe.appendChild(probeIn);
+    root.appendChild(probe);
+    flat = Math.abs(probeIn.getBoundingClientRect().width - 100) < 1.5;
+    root.removeChild(probe);
+  } catch (err) {}
+  if (flat) root.classList.add('n3-flat');
   var idle = function (fn, ms) {
     if (window.requestIdleCallback) window.requestIdleCallback(fn, { timeout: ms || 2500 });
     else window.setTimeout(fn, ms || 1200);
@@ -71,7 +86,8 @@
     dirty: true, last: 0, suppress: 0,
     idleT: 0, coolT: 0, sraf: 0,
     W: 0, H: 0, dpr: 1, g: 16, gx: [], gy: [], field: null, flood: null,
-    dragB: null
+    dragB: null,
+    vSeq: 0, hb: null, hbFor: null, hbUntil: 0
   };
 
   // ---------------------------------------------------------------- lazy images
@@ -152,6 +168,7 @@
     homes();
     applyScroll();
     S.dirty = true;
+    S.hbUntil = performance.now() + 1200;
     if (S.tilesReady) loadTiles(S.page); // the laptop / phone swap at the breakpoint
     if (S.open && !S.tr) startSim(worlds[S.open]);
   }
@@ -171,6 +188,7 @@
     S.hotEls.forEach(function (el) { el.classList.remove('is-hot'); });
     S.hotEls = [];
     S.hot = k ? String(k) : null;
+    S.hbUntil = performance.now() + 1200;
     if (k) {
       root.setAttribute('data-hot', '1');
       if (hold) root.setAttribute('data-hold', '1'); else root.removeAttribute('data-hold');
@@ -234,8 +252,13 @@
     var e1 = sm(0, 0.45), e2 = sm(0.22, 0.8), e3 = sm(0.66, 1);
     var spin = 156 * (1 - e1), tilt = 50 * e1 + 22 * e2, openA = 108 * e2, sc = 0.8 + 0.3 * e3;
     var ty = lap.offsetHeight * 0.5 * sc * e2;
-    lap.style.transform = 'translate3d(0,' + ty.toFixed(1) + 'px,0) scale(' + sc.toFixed(4) + ') rotateX(' + tilt.toFixed(2) + 'deg) rotateZ(' + spin.toFixed(2) + 'deg)';
-    lid.style.transform = 'translateZ(6px) rotateX(' + openA.toFixed(2) + 'deg)';
+    if (flat) {
+      lap.style.transform = 'scale(' + (0.86 + 0.24 * e3).toFixed(4) + ')';
+      lid.style.transform = 'none';
+    } else {
+      lap.style.transform = 'translate3d(0,' + ty.toFixed(1) + 'px,0) scale(' + sc.toFixed(4) + ') rotateX(' + tilt.toFixed(2) + 'deg) rotateZ(' + spin.toFixed(2) + 'deg)';
+      lid.style.transform = 'translateZ(6px) rotateX(' + openA.toFixed(2) + 'deg)';
+    }
     if (ph) {
       var f1 = sm(0, 0.55), f2 = sm(0.5, 0.8), f3 = sm(0.76, 1);
       ph.style.transform = 'scale(' + (0.7 + 0.3 * f1 + 0.08 * f3).toFixed(4) + ') rotateX(' + (58 * (1 - f1)).toFixed(2) + 'deg) rotateZ(' + (-32 * (1 - f1)).toFixed(2) + 'deg)';
@@ -244,6 +267,7 @@
     }
     if (scr) { scr.style.opacity = sm(0.5, 0.78).toFixed(3); scr.style.pointerEvents = e2 > 0.6 ? 'auto' : 'none'; }
     if (cap) cap.style.opacity = e3.toFixed(3);
+    S.hbUntil = performance.now() + 1200;
     // The screen's pictures are fetched once the laptop section has started to enter the view,
     // well before the lid opens. Measured from scroll position: the section touches the bottom
     // edge of the view from the start, so an observer would fire at page load.
@@ -283,11 +307,19 @@
     if (reduced) { if (da !== 0) { bl.a = bl.t; S.dirty = true; } }
     else if (Math.abs(da) > 0.002) { bl.a += da * Math.min(1, dt * 7); S.dirty = true; }
     else bl.a = bl.t;
+    // The hot dot's preview pushes its neighbours aside. It is measured only while it can
+    // still be moving (after a change of dot, a scroll or a resize); once settled, the last
+    // measurement is reused instead of asking the browser for layout on every frame.
     var hb = null;
     if (S.hot && !S.open) {
-      var hd = S.dotBy[S.hot];
-      var bg = hd ? (hd.big || (hd.big = hd.el.querySelector('.n3-big'))) : null;
-      if (bg) { var bm = metrics(bg); if (bm.r > 3) hb = bm; }
+      if (S.hbFor !== S.hot || performance.now() < S.hbUntil) {
+        var hd = S.dotBy[S.hot];
+        var bg = hd ? (hd.big || (hd.big = hd.el.querySelector('.n3-big'))) : null;
+        var bm = bg ? metrics(bg) : null;
+        S.hb = bm && bm.r > 3 ? bm : null;
+        S.hbFor = S.hot;
+      }
+      hb = S.hb;
     }
     for (i = 0; i < S.dots.length; i++) {
       d = S.dots[i];
@@ -398,6 +430,15 @@
     }
   }
 
+  /** If a transition step ever throws, jump to its end state so the page is never left locked. */
+  function finishBrokenTransition() {
+    var tr = S.tr;
+    S.tr = null;
+    if (!tr) return;
+    try { tr.w.style.clipPath = tr.mode === 'open' ? 'none' : ''; drawRing(-1, tr.m, tr.color); } catch (err) {}
+    try { tr.done(); } catch (err) { S.busy = false; }
+  }
+
   // ---------------------------------------------------------------- opening and closing a world
   function setAddress(k) {
     try {
@@ -437,6 +478,7 @@
     S.z += 1;
     w.style.zIndex = String(20 + S.z);
     w.scrollTop = 0;
+    if (home) home.setAttribute('inert', ''); // out of reach of keyboard and screen readers while it is being covered
     var finish = function () {
       w.style.clipPath = 'none';
       if (prev && prev !== w) { prev.classList.remove('n3-open'); prev.style.clipPath = ''; }
@@ -450,7 +492,7 @@
       root.setAttribute('data-open', '1');
       finish();
       startSim(w);
-      if (!instant) focusEl(closeBtn);
+      focusEl(closeBtn);
       return;
     }
     var m = metrics(origin);
@@ -480,6 +522,7 @@
       if (w) { w.classList.remove('n3-open'); w.style.clipPath = ''; }
       if (home) home.style.transform = 'none';
       S.sim = null;
+      S.dragB = null;
       S.open = null;
       S.busy = false;
       S.dirty = true;
@@ -502,7 +545,7 @@
   }
 
   function stepW(dir) {
-    if (!S.open || order.length < 2) return;
+    if (!S.open || S.busy || order.length < 2) return;
     var i = order.indexOf(S.open);
     var next = order[(i + dir + order.length) % order.length];
     updateDock(next);
@@ -643,7 +686,8 @@
     var logo = img.classList.contains('n3-lt');
     var set = img.getAttribute('data-fullset');
     if (set) vimg.srcset = set; else vimg.removeAttribute('srcset');
-    vimg.src = img.getAttribute('data-full') || img.getAttribute('data-src') || '';
+    var full = img.getAttribute('data-full') || img.getAttribute('data-src');
+    if (full) vimg.src = full;
     vimg.alt = img.getAttribute('alt') || '';
     var w = img.getAttribute('data-w'), h = img.getAttribute('data-h');
     if (w && h) { vimg.width = +w; vimg.height = +h; }
@@ -657,7 +701,9 @@
     var w = worlds[S.open];
     if (!w || !view) return;
     var list = qa('[data-b]', w);
-    S.pv = { list: list, idx: 0 };
+    var seq = ++S.vSeq;
+    S.pv = { list: list, idx: 0, world: w };
+    w.setAttribute('inert', ''); // the project behind the picture is out of reach while it is open
     setPiece(parseInt(el.getAttribute('data-b'), 10) || 0);
     view.style.backgroundColor = w.getAttribute('data-bg') || INK;
     view.style.color = w.getAttribute('data-fg') || '#ffffff';
@@ -670,15 +716,16 @@
     void view.offsetWidth;
     view.style.transition = 'clip-path .6s cubic-bezier(.7,0,.2,1)';
     view.style.clipPath = circle(cover(m), m);
-    window.setTimeout(function () { if (S.pv) { view.style.transition = 'none'; view.style.clipPath = 'none'; focusEl(vcloseBtn); } }, 640);
+    window.setTimeout(function () { if (S.pv && seq === S.vSeq) { view.style.transition = 'none'; view.style.clipPath = 'none'; focusEl(vcloseBtn); } }, 640);
   }
   function vStep(dir) {
     var pv = S.pv;
     if (!pv) return;
     var n = pv.list.length, i = (pv.idx + dir + n) % n;
     if (!vimg || reduced) { setPiece(i); return; }
+    var seq = S.vSeq;
     vimg.style.opacity = '0';
-    window.setTimeout(function () { if (S.pv) { setPiece(i); vimg.style.opacity = '1'; } }, 160);
+    window.setTimeout(function () { if (S.pv && seq === S.vSeq) setPiece(i); vimg.style.opacity = '1'; }, 160);
   }
   function vClose() {
     var pv = S.pv;
@@ -686,8 +733,11 @@
     var el = pv.list[pv.idx];
     if (el.hidden) el = pv.list[0]; // a piece beyond the shown bubbles: return to the first
     S.pv = null;
+    var seq = ++S.vSeq;
+    if (pv.world) pv.world.removeAttribute('inert');
     root.removeAttribute('data-view');
-    var done = function () { view.classList.remove('n3-open'); view.style.transition = 'none'; view.style.clipPath = ''; focusEl(el); };
+    // If another picture was opened while this one was closing, leave the viewer to it.
+    var done = function () { if (seq !== S.vSeq) return; view.classList.remove('n3-open'); view.style.transition = 'none'; view.style.clipPath = ''; focusEl(el); };
     if (reduced) { done(); return; }
     var m = metrics(el);
     view.style.transition = 'none';
@@ -741,7 +791,7 @@
     S.dirty = true;
   });
   on(root, 'pointerleave', function () { S.ptr.on = false; S.dirty = true; });
-  on(root, 'keydown', function (e) {
+  on(document, 'keydown', function (e) {
     if (e.key === 'Escape') { if (S.pv) vClose(); else if (S.open) close(); return; }
     if (S.pv && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       var forward = (e.key === 'ArrowRight') !== rtl;
@@ -757,6 +807,7 @@
     S.hot = first.k; S.hotEls = [first.el];
     if (indexBy[first.k]) S.hotEls.push(indexBy[first.k]);
     S.bl.k = first.k; S.bl.color = first.color; S.bl.rad = 190; S.bl.t = 1;
+    S.hbUntil = performance.now() + 3600; // its preview pops in about two seconds after load
   }
   resize();
   try { new ResizeObserver(resize).observe(root); } catch (err) { on(window, 'resize', resize); }
@@ -783,8 +834,8 @@
     window.requestAnimationFrame(tick);
     var dt = S.last ? Math.min(0.05, (t - S.last) / 1000) : 0.016;
     S.last = t;
+    try { if (S.tr) stepTr(t); } catch (err) { finishBrokenTransition(); }
     try {
-      if (S.tr) stepTr(t);
       if (!S.open || S.tr) stepHome(dt);
       if (S.sim) stepSim(dt, t);
     } catch (err) {}

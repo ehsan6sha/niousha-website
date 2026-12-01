@@ -345,7 +345,7 @@ export function mergeLevels(parsed, previous) {
  */
 export async function refreshResume({ root, log = console.log }) {
   const dataFile = path.join(root, 'data', 'resume.json');
-  const data = JSON.parse((await readFile(dataFile, 'utf8')).replace(/^﻿/, ''));
+  const data = JSON.parse((await readFile(dataFile, 'utf8')).replace(/^\ufeff/, ''));
   const bytes = await readFile(path.join(root, 'content', 'resume.pdf'));
   const sha = createHash('sha256').update(bytes).digest('hex');
   if (data.source && data.source.pdfSha256 === sha && data.source.parsedFromPdf) {

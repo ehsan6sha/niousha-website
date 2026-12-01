@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeItem, faDigits, escapeHtml } from '../scripts/lib/item.mjs';
+import { describeItem, faDigits, escapeHtml, validateItems } from '../scripts/lib/item.mjs';
 import { parseCaption } from '../scripts/lib/parse.mjs';
 import { contrast } from '../scripts/lib/palette.mjs';
 
@@ -100,6 +100,48 @@ test('a post that is not tagged for the portfolio produces no item', () => {
 
 test('a post with no images produces no item', () => {
   assert.equal(build(raw({ images: [] })), null);
+});
+
+// ---- checking finished items before a build ----
+
+const good = () => ({
+  id: 'a', en: { title: 'A', short: 'A', description: '', details: [] }, fa: { title: 'الف', short: 'الف', description: '', details: [] },
+  colors: { dot: '#000000', bg: '#000000', fg: '#ffffff', accent: '#ffffff' }, chips: [],
+  images: [{ contain: false, alt: { en: 'x', fa: 'x' }, w: 10, h: 10, sq: { 160: 'media/a-s160.webp', 320: 'media/a-s320.webp', 640: 'media/a-s640.webp' }, view: [{ w: 10, h: 10, src: 'media/a-v900.webp' }] }],
+});
+
+test('a well-formed list of items has no problems', () => {
+  assert.deepEqual(validateItems([good()]), []);
+});
+
+test('an item with no pictures is reported by its id', () => {
+  const bad = good();
+  bad.images = [];
+  assert.ok(validateItems([bad]).some((p) => /"a"/.test(p) && /picture/i.test(p)));
+});
+
+test('a picture with no full-size file, or a missing small size, is reported', () => {
+  const noView = good();
+  noView.images[0].view = [];
+  const noSize = good();
+  delete noSize.images[0].sq[320];
+  assert.ok(validateItems([noView]).length > 0);
+  assert.ok(validateItems([noSize]).length > 0);
+});
+
+test('two items with the same id are reported', () => {
+  assert.ok(validateItems([good(), good()]).some((p) => /twice/i.test(p)));
+});
+
+test('an item missing its text or colours is reported instead of crashing the build', () => {
+  const noText = good();
+  delete noText.fa;
+  const noColours = good();
+  delete noColours.colors;
+  assert.ok(validateItems([noText]).length > 0);
+  assert.ok(validateItems([noColours]).length > 0);
+  assert.ok(validateItems([null]).length > 0);
+  assert.ok(validateItems('nonsense').length > 0);
 });
 
 test('digits become Persian digits for Farsi text', () => {

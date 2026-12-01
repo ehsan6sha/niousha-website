@@ -9,7 +9,12 @@ const SOON_BLOOM = '#a39f93'; // the background bloom behind an empty dot: neutr
 const COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 const color = (value, fallback = INK) => (typeof value === 'string' && COLOR.test(value) ? value : fallback);
 const webUrl = (value) => (typeof value === 'string' && /^https?:\/\/[^\s"'<>]+$/i.test(value) ? value : null);
-const fill = (text, vars) => String(text).replace(/\{(\w+)\}/g, (_, k) => (k in vars ? vars[k] : ''));
+const fill = (text, vars) => String(text).replace(/\{(\w+)\}/g, (_, k) => (Object.hasOwn(vars, k) ? vars[k] : ''));
+// Font settings are written into a <style> block, where HTML escaping does not apply, so they
+// are checked against a strict shape instead.
+const FONT_FAMILY = /^[\p{L}\p{N} _-]{1,60}$/u;
+const FONT_WEIGHT = /^\d{3}(?: \d{3})?$/;
+const FONT_FILE = /^[\w./-]+\.woff2$/;
 const pad2 = (n) => String(n).padStart(2, '0');
 
 const LATIN_RANGE = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
@@ -58,6 +63,9 @@ export function renderPage({ lang, config, items, resume, strings: t, slots, loc
 
   // ---- head -------------------------------------------------------------------------
   const fontFaces = (assets.fonts || []).map((f) => {
+    if (!FONT_FAMILY.test(f.family) || !FONT_WEIGHT.test(f.weight) || !FONT_FILE.test(f.src)) {
+      throw new Error(`Font setting for "${f.role}" is not valid: the family must be a plain name, the weight like "400" or "400 700", and the file a .woff2 path.`);
+    }
     const range = f.role === 'fa' ? ARABIC_RANGE : LATIN_RANGE;
     return `@font-face{font-family:"${e(f.family)}";src:url("${p}${e(f.src)}") format("woff2");font-weight:${e(f.weight)};font-style:normal;font-display:swap;unicode-range:${range}}`;
   }).join('');
@@ -116,7 +124,7 @@ ${siteUrl ? `<link rel="canonical" href="${e(siteUrl + (fa ? 'fa/' : ''))}">
       ? `<img class="n3-pv" draggable="false" alt="" width="320" height="320" sizes="${sizes}" src="${p}${e(pick(main, 320))}" srcset="${e(srcset(squares(main)))}">`
       : `<img class="n3-pv" draggable="false" alt="" width="320" height="320" sizes="${sizes}" data-src="${p}${e(pick(main, 320))}" data-srcset="${e(srcset(squares(main)))}">`;
     const label = categoryLabel(it.category);
-    return `<button type="button" class="n3-dot${first ? ' is-hot' : ''}" data-dot="${n}" data-k="${e(it.id)}" data-c="${c}" style="${place}" aria-label="${e(it[lang].title + (label ? ', ' + label : ''))}"><span class="n3-fill" style="background:${c};${delays}">${inner}</span><span class="n3-big" style="background:${c}">${img}</span><span class="n3-tag">${num(pad2(n))} · ${e(it[lang].short)}</span></button>`;
+    return `<button type="button" class="n3-dot${first ? ' is-hot' : ''}" data-dot="${n}" data-k="${e(it.id)}" data-c="${c}" style="${place}" aria-label="${e(it[lang].title + (label ? ', ' + label : ''))}"><span class="n3-fill" style="background:${c};${delays}">${inner}</span><span class="n3-big" style="background:${c}">${img}</span><span class="n3-tag" dir="auto">${num(pad2(n))} · ${e(it[lang].short)}</span></button>`;
   };
   const wordHtml = (id) => {
     const w = lockup.words.find((x) => x.id === id);
@@ -127,7 +135,7 @@ ${siteUrl ? `<link rel="canonical" href="${e(siteUrl + (fa ? 'fa/' : ''))}">
   const indexHtml = top.map((it, i) => {
     const n = i + 1;
     if (!it) return `<button type="button" class="n3-it n3-it-soon" data-k="soon-${n}"><span aria-hidden="true" class="n3-chip" style="background:${INK}"></span><span class="n3-num">${num(pad2(n))}</span><span class="n3-itt">${e(t.comingSoon)}</span></button>`;
-    return `<button type="button" class="n3-it${it.id === firstReal ? ' is-hot' : ''}" data-k="${e(it.id)}"><span aria-hidden="true" class="n3-chip" style="background:${color(it.colors.dot)}"></span><span class="n3-num">${num(pad2(n))}</span><span class="n3-itt">${e(it[lang].short)}</span></button>`;
+    return `<button type="button" class="n3-it${it.id === firstReal ? ' is-hot' : ''}" data-k="${e(it.id)}"><span aria-hidden="true" class="n3-chip" style="background:${color(it.colors.dot)}"></span><span class="n3-num">${num(pad2(n))}</span><span class="n3-itt" dir="auto">${e(it[lang].short)}</span></button>`;
   }).join('');
 
   const hero = `<div class="n3-hero">
@@ -158,7 +166,7 @@ ${fa ? `<p class="n3-blurb">${e(t.blurb)}</p>` : `<p class="n3-tagfa" lang="fa" 
   const tilesHtml = (layout, sizes) => pages.map((list, pageNo) => list.map((it, i) => {
     const s = layout[i % layout.length];
     const hidden = pageNo > 0 ? ' hidden' : '';
-    return `<button type="button" class="n3-tile" data-tile="1" data-k="${e(it.id)}" data-page="${pageNo}" style="--x:${s.x}%;--y:${s.y}%;--w:${s.w}%" aria-label="${e(fill(t.open, { title: it[lang].title }))}"${hidden}><span class="n3-tc" style="animation-delay:${s.delay}s;animation-duration:${s.dur}s;background:${color(it.colors.dot)}">${lazyImg(it.images[0], 320, sizes)}</span><span class="n3-tl">${e(it[lang].short)}</span></button>`;
+    return `<button type="button" class="n3-tile" data-tile="1" data-k="${e(it.id)}" data-page="${pageNo}" style="--x:${s.x}%;--y:${s.y}%;--w:${s.w}%" aria-label="${e(fill(t.open, { title: it[lang].title }))}"${hidden}><span class="n3-tc" style="animation-delay:${s.delay}s;animation-duration:${s.dur}s;background:${color(it.colors.dot)}">${lazyImg(it.images[0], 320, sizes)}</span><span class="n3-tl" dir="auto">${e(it[lang].short)}</span></button>`;
   }).join('')).join('');
   const pager = `<div class="n3-pager" data-n3="pager"${pages.length > 1 ? '' : ' hidden'}><button type="button" class="n3-pg n3-flip" data-pg="-1" aria-label="${e(t.pagePrev)}" disabled>${ARROW_BACK}</button><span class="n3-pgc" data-n3="pgcount" aria-live="polite">${num(1)} / ${num(Math.max(1, pages.length))}</span><button type="button" class="n3-pg n3-flip" data-pg="1" aria-label="${e(t.pageNext)}">${ARROW_NEXT}</button></div>`;
   let caption = t.captionNone;
@@ -264,10 +272,10 @@ ${r.skills.map((x) => `<div class="n3-row n3-row-s"><span class="n3-role" dir="l
     const hint = count === 1 ? t.worldHintOne : fill(t.worldHint, { n: num(count) });
     const link = webUrl(it.permalink);
     const details = (tx.details || []).length
-      ? `<dl class="n3-up n3-details" style="animation-delay:.55s">${tx.details.map((d) => `<div><dt>${e(d.key)}</dt><dd>${e(d.value).replace(/\n/g, '<br>')}</dd></div>`).join('')}</dl>`
+      ? `<dl class="n3-up n3-details" style="animation-delay:.55s">${tx.details.map((d) => `<div><dt dir="auto">${e(d.key)}</dt><dd dir="auto">${e(d.value).replace(/\n/g, '<br>')}</dd></div>`).join('')}</dl>`
       : '';
     const chips = (it.chips || []).length
-      ? `<ul class="n3-up n3-hide-n n3-chips" style="animation-delay:.58s">${it.chips.map((c) => `<li>${e(c)}</li>`).join('')}</ul>`
+      ? `<ul class="n3-up n3-hide-n n3-chips" style="animation-delay:.58s">${it.chips.map((c) => `<li dir="auto">${e(c)}</li>`).join('')}</ul>`
       : '';
     const logo = it.logo
       ? `<div class="n3-up n3-hide-n n3-logo" style="animation-delay:.36s"><img alt="${e(fill(t.logoAlt, { title: tx.title }))}" width="${Number(it.logo.w) || 100}" height="${Number(it.logo.h) || 50}" data-src="${p}${e(it.logo.src)}"></div>`
@@ -281,8 +289,8 @@ ${r.skills.map((x) => `<div class="n3-row n3-row-s"><span class="n3-role" dir="l
     return `<section class="n3-world" data-world="${e(it.id)}" data-bg="${bg}" data-fg="${fg}" aria-label="${e(tx.title)}" style="background:${bg};color:${fg}">
 <div class="n3-info">
 ${logo}<p class="n3-up n3-eyebrow" style="color:${color(it.colors.accent, fg)};animation-delay:.4s">${num(pad2(n))}${label ? ' — ' + e(label) : ''}</p>
-<h2 class="n3-up n3-wtitle" style="animation-delay:.46s${it.colors.title ? ';color:' + color(it.colors.title, fg) : ''}">${e(tx.title)}</h2>
-${tx.description ? `<p class="n3-up n3-wdesc" style="animation-delay:.52s">${e(tx.description).replace(/\n/g, '<br>')}</p>` : ''}
+<h2 class="n3-up n3-wtitle" dir="auto" style="animation-delay:.46s${it.colors.title ? ';color:' + color(it.colors.title, fg) : ''}">${e(tx.title)}</h2>
+${tx.description ? `<p class="n3-up n3-wdesc" dir="auto" style="animation-delay:.52s">${e(tx.description).replace(/\n/g, '<br>')}</p>` : ''}
 ${details}${chips}
 <p class="n3-up n3-hint" style="animation-delay:.64s">${e(hint)}</p>
 ${link ? `<a class="n3-up n3-post" style="animation-delay:.7s" href="${e(link)}" target="_blank" rel="noopener noreferrer">${e(t.viewOn)}</a>` : ''}
@@ -297,7 +305,7 @@ ${link ? `<a class="n3-up n3-post" style="animation-delay:.7s" href="${e(link)}"
 <div class="n3-view" data-n3="view" role="group" aria-label="${e(t.viewerAria)}">
 <div class="n3-vstage"><img class="n3-vimg" data-n3="vimg" draggable="false" alt="" sizes="100vw"></div>
 <div class="n3-vbar">
-<p class="n3-vcap" data-n3="vcap"></p>
+<p class="n3-vcap" data-n3="vcap" dir="auto"></p>
 <div class="n3-vnav">
 <button type="button" class="n3-arrow n3-flip" data-n3="vprev" aria-label="${e(t.prevPiece)}">${ARROW_BACK}</button>
 <span class="n3-vcount" data-n3="vcount"></span>

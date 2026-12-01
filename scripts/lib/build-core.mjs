@@ -4,9 +4,10 @@ import { copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises
 import path from 'node:path';
 import sharp from 'sharp';
 import { renderPage } from '../../src/template.mjs';
+import { validateItems } from './item.mjs';
 
 const exists = (p) => stat(p).then(() => true, () => false);
-const readJson = async (file) => JSON.parse((await readFile(file, 'utf8')).replace(/^﻿/, ''));
+const readJson = async (file) => JSON.parse((await readFile(file, 'utf8')).replace(/^\ufeff/, ''));
 const short = (buffer) => createHash('sha1').update(buffer).digest('hex').slice(0, 10);
 
 const FAVICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#efede7"/><circle cx="32" cy="32" r="17" fill="#ee5226"/></svg>\n';
@@ -33,8 +34,8 @@ export async function build({ root, outDir, contentRoot, log = console.log, year
   const missing = Object.keys(en).filter((k) => !(k in fa)).concat(Object.keys(fa).filter((k) => !(k in en)));
   if (missing.length) throw new Error(`src/i18n: these texts exist in only one language: ${missing.join(', ')}`);
   if (slots.dots.length !== (config.topCount || 10)) throw new Error(`src/slots.json has ${slots.dots.length} dots but site.config.json asks for ${config.topCount}`);
-  const ids = portfolio.items.map((i) => i.id);
-  if (new Set(ids).size !== ids.length) throw new Error('data/portfolio.json contains the same id twice');
+  const itemProblems = validateItems(portfolio.items);
+  if (itemProblems.length) throw new Error('data/portfolio.json cannot be used:\n  - ' + itemProblems.join('\n  - ') + '\nRun "npm run sync" to rebuild it.');
 
   // Farsi resume: the editable file wins; a Farsi part inside data/resume.json is used if present.
   let resumeFa = resumeData.fa || null;

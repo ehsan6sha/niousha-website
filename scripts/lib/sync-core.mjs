@@ -18,7 +18,7 @@ const exists = (p) => access(p).then(() => true, () => false);
 async function readJson(file, fallback) {
   let text;
   try { text = await readFile(file, 'utf8'); } catch { return fallback; }
-  try { return JSON.parse(text.replace(/^﻿/, '')); } catch (err) {
+  try { return JSON.parse(text.replace(/^\ufeff/, '')); } catch (err) {
     throw new Error(`${file} is not valid JSON: ${err.message}`);
   }
 }
@@ -52,7 +52,7 @@ export async function runSync({ root, config, fetchInstagram, download, force = 
     portfolioTags: config.hashtags && config.hashtags.portfolio,
     topTags: config.hashtags && config.hashtags.top,
   };
-  const report = { instagram: 'not requested', skipped: [], formatIssues: [], noCategory: [], prunedMedia: [] };
+  const report = { instagram: 'not requested', skipped: [], formatIssues: [], noCategory: [], undated: [], prunedMedia: [] };
 
   // 1. Collect raw posts and decide which ones qualify, before touching any image.
   const folderRaw = await readFolderPosts(path.join(root, 'content', 'posts'));
@@ -113,6 +113,7 @@ export async function runSync({ root, config, fetchInstagram, download, force = 
     item.logo = null;
     const logoFile = raw.logoFile;
     if (logoFile) item.logo = await processLogo(await readFile(logoFile), { mediaDir, height: meta.logoHeight || 50 });
+    if (raw.undated) report.undated.push(raw.id);
     if (!parsed.formatOk) report.formatIssues.push(raw.id);
     if (!item.category) report.noCategory.push({ id: raw.id, tags: parsed.unknownTags });
     items.push(item);
@@ -138,6 +139,7 @@ export async function runSync({ root, config, fetchInstagram, download, force = 
 
   log(`Sync: ${sorted.length} item(s) published, ${report.skipped.length} skipped. Instagram: ${report.instagram}.`);
   for (const s of report.skipped) log(`  skipped ${s.id}: ${s.reason}`);
+  for (const id of report.undated) log(`  date: ${id} has no "date" in its meta.json, so it is placed after every dated project`);
   for (const id of report.formatIssues) log(`  format: ${id} does not follow the caption format (first line used as title)`);
   for (const n of report.noCategory) log(`  category: ${n.id} has no recognised category hashtag (tags: ${n.tags.join(', ') || 'none'})`);
   if (report.prunedMedia.length) log(`  removed ${report.prunedMedia.length} unused image file(s)`);

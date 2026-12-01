@@ -6,6 +6,7 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
 const IMAGE = /\.(jpe?g|png|webp|avif)$/i;
+const UNDATED = '1970-01-01T00:00:00.000Z';
 
 export async function readFolderPosts(postsDir) {
   let names = [];
@@ -23,12 +24,16 @@ export async function readFolderPosts(postsDir) {
     const files = (await readdir(dir)).filter((f) => IMAGE.test(f)).sort();
     const logoFile = meta.logo && files.includes(meta.logo) ? meta.logo : null;
     const images = files.filter((f) => f !== logoFile && !/^logo\./i.test(f)).map((f) => ({ file: path.join(dir, f), alt: '' }));
-    const fallbackDate = (await stat(path.join(dir, 'post.md'))).mtime.toISOString();
+    // A post with no date gets one fixed, very old date, so it always sorts after dated posts
+    // and never moves. The file's own timestamp would not do: on the build server every file
+    // carries the time of the checkout, which changes on each run.
+    const dated = Boolean(meta.date) && !Number.isNaN(Date.parse(meta.date));
     posts.push({
       id: name,
       source: 'folder',
-      caption: caption.replace(/^﻿/, ''),
-      date: meta.date ? new Date(meta.date).toISOString() : fallbackDate,
+      undated: !dated,
+      caption: caption.replace(/^\ufeff/, ''),
+      date: dated ? new Date(meta.date).toISOString() : UNDATED,
       permalink: meta.permalink || null,
       images,
       logoFile: logoFile ? path.join(dir, logoFile) : null,

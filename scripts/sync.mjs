@@ -34,6 +34,7 @@ try {
       `- Changed: ${result.changed ? 'yes' : 'no'}`,
     ];
     if (r.skipped.length) lines.push('', '### Skipped', ...r.skipped.map((s) => `- \`${s.id}\`: ${s.reason}`));
+    if (r.undated.length) lines.push('', '### No date (placed after every dated project; add "date" to meta.json)', ...r.undated.map((id) => `- \`${id}\``));
     if (r.formatIssues.length) lines.push('', '### Caption format not followed (still published)', ...r.formatIssues.map((id) => `- \`${id}\``));
     if (r.noCategory.length) lines.push('', '### No recognised category hashtag', ...r.noCategory.map((n) => `- \`${n.id}\` (tags: ${n.tags.join(', ') || 'none'})`));
     await appendFile(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');

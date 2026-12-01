@@ -222,6 +222,29 @@ test('a skill with a level shows five rating dots, a skill without one shows non
   assert.ok(html.includes('Unrated'));
 });
 
+test('text that came from a post takes its direction from its own letters, in either page', () => {
+  const html = page('en', [item(1, { en: { title: 'پوستر جشنواره', short: 'پوستر', description: 'متن فارسی.', details: [{ key: 'مشتری', value: 'کافه' }] }, chips: ['چاپ'] })]);
+  assert.ok(/class="n3-up n3-wtitle" dir="auto"/.test(html), 'title');
+  assert.ok(/class="n3-up n3-wdesc" dir="auto"/.test(html), 'description');
+  assert.ok(/<dd dir="auto">/.test(html), 'detail value');
+  assert.ok(/<li dir="auto">چاپ<\/li>/.test(html), 'chip');
+  assert.ok(/class="n3-itt" dir="auto"/.test(html), 'index label');
+  assert.ok(/class="n3-tl" dir="auto"/.test(html), 'tile label');
+});
+
+test('a placeholder that is not one of the values given is left empty, even if it names something built in', () => {
+  const html = renderPage({ lang: 'en', config, items: items(1), resume, strings: { ...en, footer: '© {year} {constructor} {toString}' }, slots, lockup, assets, year: 2026 });
+  assert.ok(!html.includes('function'));
+  assert.ok(!html.includes('native code'));
+});
+
+test('a font setting that is not a plain name and weight is refused', () => {
+  const bad = (font) => () => renderPage({ lang: 'en', config, items: items(1), resume, strings: en, slots, lockup, assets: { ...assets, fonts: [font] }, year: 2026 });
+  assert.throws(bad({ family: 'Test Sans', src: 'assets/fonts/t.woff2', weight: '400; } body{display:none}', role: 'enBody' }), /font/i);
+  assert.throws(bad({ family: 'Test"; } body{display:none} .x{font-family:"', src: 'assets/fonts/t.woff2', weight: '400', role: 'enBody' }), /font/i);
+  assert.throws(bad({ family: 'Test Sans', src: 'assets/fonts/t.woff2") format("x"); } body{display:none} .y{src:url("', weight: '400', role: 'enBody' }), /font/i);
+});
+
 test('a line break in a description is kept as a line break', () => {
   const html = page('en', [item(1, { en: { title: 'T', short: 'T', description: 'first\nsecond', details: [] } })]);
   assert.ok(html.includes('first<br>second'));

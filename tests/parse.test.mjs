@@ -174,6 +174,77 @@ test('an empty or missing caption yields empty text and is not a portfolio post'
   }
 });
 
+test('a very long line of spaces after a star does not stall the parser', () => {
+  const started = performance.now();
+  parseCaption('*a' + ' '.repeat(6000) + '\n#portfolio', opts);
+  assert.ok(performance.now() - started < 300, `took ${Math.round(performance.now() - started)} ms`);
+});
+
+test('a # inside a web address is not a hashtag', () => {
+  const r = parseCaption('*Title: T\n*Description: See https://example.test/page#top for more.\n#portfolio', opts);
+  assert.deepEqual(r.chips, []);
+  assert.equal(r.en.description, 'See https://example.test/page#top for more.');
+});
+
+test('a number after # is not a hashtag', () => {
+  const r = parseCaption('*Title: T\n*Description: Poster No. #1 of the series.\n#portfolio', opts);
+  assert.deepEqual(r.chips, []);
+  assert.equal(r.en.description, 'Poster No. #1 of the series.');
+});
+
+test('a hashtag made only of underscores yields no empty chip', () => {
+  const r = parseCaption('*Title: T\n#portfolio #_ #__ #real', opts);
+  assert.deepEqual(r.chips, ['Real']);
+});
+
+test('a Persian hashtag with a vowel mark is kept whole', () => {
+  const r = parseCaption('*تیتر: الف\n#portfolio #خانهٔ_هنر', opts);
+  assert.deepEqual(r.chips, ['خانهٔ هنر']);
+});
+
+test('invisible characters that reverse text direction are removed', () => {
+  const r = parseCaption('*Title: Safe‮ title⁦⁩\n#portfolio', opts);
+  assert.equal(r.en.title, 'Safe title');
+});
+
+test('a field name that merely resembles "description" stays a detail row', () => {
+  const r = parseCaption('*Title: T\n*Inscription: Kufic\n#portfolio', opts);
+  assert.equal(r.en.description, '');
+  assert.deepEqual(r.en.details, [{ key: 'Inscription', value: 'Kufic' }]);
+});
+
+test('a line that is just the hashtag #english is a hashtag, not the English marker', () => {
+  const r = parseCaption('*تیتر: الف\n*توضیحات: متن\n#english\n#portfolio #poster', opts);
+  assert.equal(r.fa.title, 'الف');
+  assert.equal(r.fa.description, 'متن');
+  assert.equal(r.isPortfolio, true);
+  assert.deepEqual(r.chips, ['English']);
+});
+
+test('hashtags written without spaces between them are all read', () => {
+  const r = parseCaption('*Title: T\n#portfolio#poster#festival', opts);
+  assert.equal(r.isPortfolio, true);
+  assert.equal(r.category, 'poster');
+  assert.deepEqual(r.chips, ['Festival']);
+});
+
+test('a # in the middle of a word is left alone', () => {
+  const r = parseCaption('*Title: T\n*Description: Colour code abc#def and C# both stay.\n#portfolio', opts);
+  assert.equal(r.en.description, 'Colour code abc#def and C# both stay.');
+  assert.deepEqual(r.chips, []);
+});
+
+test('a chip typed with Arabic letter forms is shown with Persian ones', () => {
+  // "#كتاب" below is typed with the Arabic kaf (U+0643).
+  const r = parseCaption('*تیتر: الف\n#portfolio #كتاب', opts);
+  assert.deepEqual(r.chips, ['کتاب']);
+});
+
+test('"tile" and "titel" are read as the title, as small slips of "title"', () => {
+  assert.equal(parseCaption('*Tile: One\n#portfolio', opts).en.title, 'One');
+  assert.equal(parseCaption('*Titel: Two\n#portfolio', opts).en.title, 'Two');
+});
+
 test('the list of hashtags that are neither control tags nor a category is reported', () => {
   const r = parseCaption('*Title: T\n#portfolio #brochure', opts);
   assert.deepEqual(r.unknownTags, ['brochure']);

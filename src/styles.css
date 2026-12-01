@@ -106,6 +106,11 @@ a{color:inherit}
 .n3-phoff{position:absolute;inset:0;background:#050506;pointer-events:none}
 .n3-isl{position:absolute;left:50%;top:2.2%;width:30%;height:3.6%;translate:-50% 0;border-radius:999px;background:#050506}
 
+/* a browser that cannot draw 3D gets the screen alone, flat, instead of a collapsed laptop */
+.n3-flat .n3-base,.n3-flat .n3-out{display:none}
+.n3-flat .n3-lap{transform:scale(.86)}
+.n3-flat .n3-lid,.n3-flat .n3-in{transform:none}
+
 /* page arrows inside the screen (only shown when there is more than one page) */
 .n3-pager{display:contents}
 .n3-pager[hidden]{display:none}

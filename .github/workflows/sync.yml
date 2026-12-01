@@ -63,7 +63,8 @@ jobs:
         run: |
           git config user.name "portfolio-sync"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data media
+          mkdir -p media   # the folder is absent from a checkout when no picture is tracked yet
+          git add -A data media
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             # A scheduled workflow is switched off after 60 days without any commit in the
@@ -88,7 +89,8 @@ jobs:
         run: |
           title="Portfolio sync failed"
           url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          if [ -z "$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$title in:title" --json number --jq '.[0].number')" ]; then
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$title in:title" --json number --jq 'length')
+          if [ "${open:-0}" = "0" ]; then
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "The daily sync could not finish, so the site was left as it was. Details: $url"
           fi
 

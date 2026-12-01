@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, readdir, rm, stat } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, readdir, rm, stat, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -193,6 +193,59 @@ test('an Instagram post removed at the source disappears on the next successful 
   await runSync({ root, config: CONFIG, fetchInstagram: async () => [igPost(1), igPost(2), igPost(3)], download: fakeDownload, ...quiet });
   const result = await runSync({ root, config: CONFIG, fetchInstagram: async () => [igPost(1), igPost(3)], download: fakeDownload, ...quiet });
   assert.deepEqual(result.items.map((i) => i.id), ['ig-3', 'ig-1']);
+});
+
+test('a folder post with no date keeps the same place on every run, whenever its files were touched', async (t) => {
+  const root = await site();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await folderPost(root, 'dated', { caption: '*Title: Dated\n#portfolio', date: '2026-01-02' });
+  const dir = path.join(root, 'content', 'posts', 'undated');
+  await mkdir(dir, { recursive: true });
+  await writeFile(path.join(dir, 'post.md'), '*Title: Undated\n#portfolio');
+  await writeFile(path.join(dir, '01.jpg'), await picture([10, 120, 60]));
+  const first = await runSync({ root, config: CONFIG, ...quiet });
+  // A fresh checkout on the build server gives every file today's date.
+  const later = new Date(Date.now() + 5 * 86400000);
+  await utimes(path.join(dir, 'post.md'), later, later);
+  const second = await runSync({ root, config: CONFIG, ...quiet });
+  assert.equal(second.changed, false);
+  assert.deepEqual(first.items.map((i) => i.id), ['dated', 'undated']);
+});
+
+test('a folder post with no date is listed in the report', async (t) => {
+  const root = await site();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const dir = path.join(root, 'content', 'posts', 'undated');
+  await mkdir(dir, { recursive: true });
+  await writeFile(path.join(dir, 'post.md'), '*Title: Undated\n#portfolio');
+  await writeFile(path.join(dir, '01.jpg'), await picture([10, 120, 60]));
+  const result = await runSync({ root, config: CONFIG, ...quiet });
+  assert.deepEqual(result.report.undated, ['undated']);
+});
+
+test('an Instagram picture saved by an earlier sync is not downloaded again', async (t) => {
+  const root = await site();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const post = () => igPost(1, { images: [{ url: 'https://cdn.example.test/1.jpg', key: 'media-1', alt: '' }] });
+  await runSync({ root, config: CONFIG, fetchInstagram: async () => [post()], download: fakeDownload, ...quiet });
+  let downloads = 0;
+  const counting = async () => { downloads++; return picture([46, 71, 173]); };
+  const second = await runSync({ root, config: CONFIG, fetchInstagram: async () => [post()], download: counting, ...quiet });
+  assert.equal(downloads, 0);
+  assert.equal(second.changed, false);
+});
+
+test('an Instagram picture whose saved files have gone missing is downloaded again', async (t) => {
+  const root = await site();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const post = () => igPost(1, { images: [{ url: 'https://cdn.example.test/1.jpg', key: 'media-1', alt: '' }] });
+  const first = await runSync({ root, config: CONFIG, fetchInstagram: async () => [post()], download: fakeDownload, ...quiet });
+  await rm(path.join(root, first.items[0].images[0].sq[320]));
+  let downloads = 0;
+  const counting = async () => { downloads++; return picture([46, 71, 173]); };
+  const second = await runSync({ root, config: CONFIG, fetchInstagram: async () => [post()], download: counting, ...quiet });
+  assert.equal(downloads, 1);
+  assert.ok(await fileExists(path.join(root, second.items[0].images[0].sq[320])));
 });
 
 test('an override file can hide one post', async (t) => {

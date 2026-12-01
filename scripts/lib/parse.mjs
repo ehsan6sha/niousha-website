@@ -11,12 +11,19 @@
 //
 // The parser is forgiving on purpose: a slip in a caption should never drop a post.
 
-const ZERO_WIDTH = /[​‍⁠﻿]/g; // keeps ZWNJ (u200c), which Persian needs
-const ARABIC_SCRIPT = /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/;
+// Invisible characters removed before anything else: zero-width space and joiner, word joiner,
+// byte-order mark, and the marks that force or override text direction. ZWNJ (u200c) is kept,
+// because Persian spelling needs it.
+const INVISIBLE = /[\u200b\u200d\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
+const ARABIC_SCRIPT = /[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]/;
 const LATIN = /[A-Za-z]/;
-const HASHTAG = /#([\p{L}\p{N}_‌]+)/gu;
+const HASHTAG = /#([\p{L}\p{N}\p{M}_\u200c]+)/gu;
+const WORD_CHAR = /[\p{L}\p{N}\p{M}_&\/]/u; // a # straight after one of these is not a hashtag
+const BARE_TAG = /^\s*#[^\s#*]+\s*$/u; // "#english" alone on a line is a hashtag, not the marker
 const MARKER = /^[\s#*＊\-–—=_~·•|:>]*(english|انگلیسی)[\s#*＊\-–—=_~·•|:<]*$/iu;
-const FIELD = /^\s*[*＊]+\s*([^:：*＊\n]{1,40}?)\s*[*＊]*\s*[:：]\s*[*＊]*\s*(.*)$/u;
+// One character class between the name and the colon, so a long run of spaces cannot make the
+// pattern try the same split over and over.
+const FIELD = /^\s*[*＊]+\s*([^:：*＊\n]{1,40}?)[\s*＊]*[:：][\s*＊]*(.*)$/u;
 const MAX_CHIPS = 6;
 
 const TITLE_KEYS = ['title', 'تیتر', 'عنوان'];
@@ -28,31 +35,32 @@ function persianLetters(s) {
 }
 
 function keyForm(s) {
-  return persianLetters(String(s).toLowerCase()).replace(/[\s_\-‌]/g, '');
+  return persianLetters(String(s).toLowerCase()).replace(/[\s_\-\u200c]/g, '');
 }
 
-function editDistance(a, b) {
-  const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+/** How many slips apart two words are: a missing, extra or wrong letter, or two letters swapped, each count one. */
+function slips(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
   for (let i = 1; i <= a.length; i++) {
-    let last = prev[0];
-    prev[0] = i;
     for (let j = 1; j <= b.length; j++) {
-      const keep = prev[j];
-      prev[j] = Math.min(prev[j] + 1, prev[j - 1] + 1, last + (a[i - 1] === b[j - 1] ? 0 : 1));
-      last = keep;
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
     }
   }
-  return prev[b.length];
+  return d[a.length][b.length];
 }
 
 function fieldKind(rawKey) {
   const k = keyForm(rawKey);
   if (TITLE_KEYS.includes(k)) return 'title';
   if (DESC_KEYS.includes(k)) return 'description';
-  // Small typos: "tile", "titel", "descripiton", "discription", "توضیحت".
-  if (k.length >= 4 && editDistance(k, 'title') <= 1) return 'title';
-  if (k.length >= 8 && editDistance(k, 'description') <= 3) return 'description';
-  if (k.length >= 6 && editDistance(k, 'توضیحات') <= 1) return 'description';
+  // One slip is forgiven: "tile", "titel", "descripiton", "discription", "توضیحت".
+  // More than one is a different word ("inscription", "descriptive") and stays a detail row.
+  if (k.length >= 4 && slips(k, 'title') <= 1) return 'title';
+  if (k.length >= 8 && slips(k, 'description') <= 1) return 'description';
+  if (k.length >= 6 && slips(k, 'توضیحات') <= 1) return 'description';
   return 'detail';
 }
 
@@ -66,12 +74,39 @@ function scriptOf(s) {
   return fa > en ? 'fa' : 'en';
 }
 
+/**
+ * The hashtags in a line, as { tag, at, end }. A # counts only at the start of a word (or straight
+ * after another hashtag, as in "#one#two"), and the tag needs at least one letter. So the # in a web
+ * address, in "No. #1" or in "C#" is left alone.
+ */
+function scanHashtags(line) {
+  const found = [];
+  let chainEnd = -1;
+  for (const m of line.matchAll(HASHTAG)) {
+    const before = m.index > 0 ? line[m.index - 1] : '';
+    const startsWord = !before || !WORD_CHAR.test(before);
+    if (!(startsWord || m.index === chainEnd)) continue;
+    if (!/\p{L}/u.test(m[1])) continue;
+    found.push({ tag: m[1], at: m.index, end: m.index + m[0].length });
+    chainEnd = m.index + m[0].length;
+  }
+  return found;
+}
+
+/** Rewrites each hashtag in a line with what `swap` returns for it. */
+function replaceHashtags(line, swap) {
+  let out = '';
+  let from = 0;
+  for (const h of scanHashtags(line)) { out += line.slice(from, h.at) + swap(h.tag); from = h.end; }
+  return out + line.slice(from);
+}
+
 function isHashtagOnly(line) {
-  return /#/.test(line) && line.replace(HASHTAG, '').replace(/[\s.,،؛;|·•\-]/g, '') === '';
+  return scanHashtags(line).length > 0 && replaceHashtags(line, () => '').replace(/[\s.,،؛;|·•\-]/g, '') === '';
 }
 
 function tidy(lines) {
-  const out = lines.map((l) => l.replace(HASHTAG, '$1').replace(/[ \t]+$/g, ''));
+  const out = lines.map((l) => replaceHashtags(l, (tag) => tag).replace(/[ \t]+$/g, ''));
   while (out.length && out[0].trim() === '') out.shift();
   while (out.length && out[out.length - 1].trim() === '') out.pop();
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
@@ -109,7 +144,7 @@ function buildBlock(fields, looseLines) {
   if (!block.title && loose[0] && loose[0].trim()) block.title = loose.shift().trim();
   if (!block.description) {
     const rest = tidy(loose);
-    if (rest && !(fields.length && block.title === '')) block.description = rest;
+    if (rest) block.description = rest;
   }
   return block;
 }
@@ -118,7 +153,7 @@ const isEmpty = (b) => !b.title && !b.description && b.details.length === 0;
 const copyBlock = (b) => ({ title: b.title, description: b.description, details: b.details.map((d) => ({ ...d })) });
 
 function chipLabel(tag) {
-  const label = tag.replace(/_+/g, ' ').replace(/‌+$/g, '').trim();
+  const label = persianLetters(tag).replace(/_+/g, ' ').replace(/\u200c+$/g, '').trim();
   if (/[A-Z]/.test(label) || !/^[a-z]/.test(label)) return label;
   return label[0].toUpperCase() + label.slice(1);
 }
@@ -132,15 +167,15 @@ export function parseCaption(caption, options = {}) {
   const portfolioTags = (options.portfolioTags || ['portfolio']).map(keyForm);
   const topTags = (options.topTags || ['topportfolio']).map(keyForm);
 
-  const text = String(caption ?? '').replace(/\r\n?/g, '\n').replace(ZERO_WIDTH, '');
+  const text = String(caption ?? '').replace(/\r\n?/g, '\n').replace(INVISIBLE, '');
   const lines = text.split('\n');
-  const markerAt = lines.findIndex((l) => MARKER.test(l) && /[^\sA-Za-z؀-ۿ]/.test(l));
+  const markerAt = lines.findIndex((l) => MARKER.test(l) && !BARE_TAG.test(l) &&/[^\sA-Za-z\u0600-\u06ff]/.test(l));
 
   // Hashtags are read from everything except the marker line (##English## is not a tag).
   const hashtags = [];
   lines.forEach((line, i) => {
     if (i === markerAt) return;
-    for (const m of line.matchAll(HASHTAG)) hashtags.push(m[1]);
+    for (const h of scanHashtags(line)) hashtags.push(h.tag);
   });
 
   let fa;
@@ -182,10 +217,11 @@ export function parseCaption(caption, options = {}) {
   hashtags.forEach((tag, i) => {
     const form = forms[i];
     if (portfolioTags.includes(form) || topTags.includes(form) || form === categoryForm) return;
-    if (seen.has(form)) return;
+    const label = chipLabel(tag);
+    if (!form || !label || seen.has(form)) return; // "#_" and the like leave nothing to show
     seen.add(form);
     unknownTags.push(persianLetters(tag.toLowerCase()));
-    if (chips.length < MAX_CHIPS) chips.push(chipLabel(tag));
+    if (chips.length < MAX_CHIPS) chips.push(label);
   });
 
   return { fa, en, category, chips, unknownTags, hashtags, isPortfolio, isTop, formatOk: fieldCount > 0, fallback };

@@ -2,7 +2,7 @@
 // GitHub project site is, so an address that only works at the site root fails here.
 import { test, expect } from '@playwright/test';
 
-const isPhone = (info) => info.project.name === 'phone';
+const isPhone = (info) => info.project.name.endsWith('phone');
 /** The device shown at this width: the laptop on wide screens, the phone on narrow ones. */
 const screenOf = (info) => (isPhone(info) ? '[data-n3="scr2"]' : '[data-n3="scr"]');
 const hiddenScreenOf = (info) => (isPhone(info) ? '[data-n3="scr"]' : '[data-n3="scr2"]');
@@ -178,6 +178,61 @@ test.describe('opening a project', () => {
     await expect(page.locator('.n3-world.n3-open')).toHaveCount(0);
   });
 
+  test('closing a picture and opening another straight away leaves the second one open', async ({ page }) => {
+    await page.goto('n9/#fx-8');
+    await worldOpen(page, 'fx-8');
+    const press = (n) => page.evaluate((i) => document.querySelector(`.n3-world.n3-open [data-b="${i}"]`).click(), n);
+    const view = page.locator('[data-n3="view"]');
+    await press(1);
+    await expect(view).toHaveClass(/n3-open/);
+    await page.waitForTimeout(900);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(120); // the first picture is still closing
+    await press(2);
+    await page.waitForTimeout(1400);
+    await expect(view).toHaveClass(/n3-open/);
+    await expect(page.locator('[data-n3="vcount"]')).toHaveText('3 / 7');
+    await expect(page.locator('[data-n3="vclose"]')).toBeVisible();
+  });
+
+  test('Escape closes a project opened from a direct link, before anything has been clicked', async ({ page }) => {
+    await page.goto('n9/#fx-4');
+    await worldOpen(page, 'fx-4');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.n3-world.n3-open')).toHaveCount(0);
+    await expect(homeInert(page)).not.toHaveAttribute('inert', '');
+  });
+
+  test('the page behind is out of reach from the moment a project starts to open', async ({ page }) => {
+    await page.goto('n9/');
+    await page.waitForTimeout(600);
+    await page.locator('.n3-it[data-k="fx-3"]').click();
+    await expect(homeInert(page)).toHaveAttribute('inert', '', { timeout: 400 });
+  });
+
+  test('while a picture is open full size, the project behind it is out of reach of the keyboard', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('n9/#fx-8');
+    await worldOpen(page, 'fx-8');
+    const world = page.locator('.n3-world.n3-open');
+    await world.locator('.n3-b[data-b="0"]').click();
+    await expect(world).toHaveAttribute('inert', '');
+    await page.keyboard.press('Escape');
+    await expect(world).not.toHaveAttribute('inert', '');
+    await expect(world.locator('.n3-b[data-b="0"]')).toBeFocused();
+  });
+
+  test('pressing next and then previous in a hurry leaves the dock pointing at the project that is open', async ({ page }, info) => {
+    test.skip(isPhone(info), 'the dock arrows are hidden on a phone');
+    await page.goto('n23/#fx-1');
+    await worldOpen(page, 'fx-1');
+    await page.evaluate(() => { document.querySelector('[data-n3="nextw"]').click(); document.querySelector('[data-n3="prevw"]').click(); });
+    await page.waitForTimeout(1600);
+    const open = await page.evaluate(() => decodeURIComponent(location.hash.slice(1)));
+    await worldOpen(page, open);
+    await expect(page.locator('.n3-mini.is-current')).toHaveAttribute('data-k', open);
+  });
+
   test('every one of 23 projects can be reached with the dock arrows, each exactly once', async ({ page }, info) => {
     test.skip(isPhone(info), 'the dock arrows are hidden on a phone; the dock buttons are tested separately');
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -226,6 +281,18 @@ test.describe('the laptop or phone screen', () => {
     await expect(page.locator(`${shown} .n3-tile[data-page="0"] img[data-done]`)).toHaveCount(10);
     await expect(page.locator(`${shown} .n3-tile[data-page="2"] img[data-done]`)).toHaveCount(0);
     await expect(page.locator(`${hiddenScreenOf(info)} .n3-tile img[data-done]`)).toHaveCount(0);
+  });
+
+  test('once open, the screen is big enough to use, whether or not the browser can draw 3D', async ({ page }, info) => {
+    await page.goto('n9/');
+    await scrollTo(page, 1);
+    const box = await page.locator(screenOf(info)).boundingBox();
+    const view = page.viewportSize();
+    expect(box.height).toBeGreaterThan(200);
+    expect(box.width).toBeGreaterThan(view.width * 0.4);
+    if (!isPhone(info)) expect(box.width / box.height).toBeLessThan(2.3); // a screen, not a thin strip
+    const tile = await page.locator(`${screenOf(info)} .n3-tile:not([hidden])`).first().boundingBox();
+    expect(Math.abs(tile.width - tile.height)).toBeLessThan(tile.width * 0.12); // a circle, not a squashed one
   });
 
   test('23 projects are shown ten to a page, and the arrows walk through all three pages', async ({ page }, info) => {
@@ -362,7 +429,8 @@ test.describe('reduced motion', () => {
       expect(Number(await page.locator('[data-n3="phoff"]').evaluate((el) => getComputedStyle(el).opacity))).toBe(0);
     } else {
       expect(Number(await page.locator('[data-n3="scr"]').evaluate((el) => getComputedStyle(el).opacity))).toBe(1);
-      expect(await page.locator('[data-n3="lap"]').evaluate((el) => el.style.transform)).toMatch(/rotateZ\(0(\.00)?deg\)/);
+      // No spin left: either the laptop stands at zero rotation, or (no 3D) it is the flat screen.
+      expect(await page.locator('[data-n3="lap"]').evaluate((el) => el.style.transform)).not.toMatch(/rotateZ\((?!0(\.00)?deg\))/);
     }
     await expect(page.locator(`${screenOf(info)} .n3-tile:not([hidden])`).first()).toBeVisible();
   });
