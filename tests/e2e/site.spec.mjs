@@ -121,6 +121,19 @@ test.describe('the ten dots', () => {
     await expect(homeInert(page)).not.toHaveAttribute('inert', '');
   });
 
+  test('the middle of every dot belongs to that dot, even where dots sit close together', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // dots at rest, not bobbing
+    await page.goto('n9/');
+    await page.waitForTimeout(600);
+    const owners = await page.evaluate(() => [...document.querySelectorAll('.n3-dot')].map((d) => {
+      const r = d.querySelector('.n3-fill').getBoundingClientRect();
+      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      const owner = hit && hit.closest('.n3-dot');
+      return owner ? owner.getAttribute('data-dot') : null;
+    }));
+    expect(owners).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+  });
+
   test('with more than ten projects the dots carry the latest ten tagged top', async ({ page }) => {
     await page.goto('n23/');
     const ids = await page.locator('.n3-dot').evaluateAll((els) => els.map((e) => e.getAttribute('data-k')));
@@ -301,6 +314,44 @@ test.describe('the laptop or phone screen', () => {
     await expect(page.locator(`${shown} .n3-tile[data-page="0"] img[data-done]`)).toHaveCount(10);
     await expect(page.locator(`${shown} .n3-tile[data-page="2"] img[data-done]`)).toHaveCount(0);
     await expect(page.locator(`${hiddenScreenOf(info)} .n3-tile img[data-done]`)).toHaveCount(0);
+  });
+
+  test('the lid and the table top are fetched only once the laptop comes near, and never on a phone', async ({ page }, info) => {
+    const scenery = [];
+    page.on('request', (r) => { if (/\/assets\/(lid|table)\.webp$/.test(r.url())) scenery.push(r.url().split('/').pop()); });
+    await page.goto('n9/');
+    await page.waitForTimeout(1500);
+    expect(scenery).toEqual([]);
+    await scrollTo(page, 0.2);
+    await page.waitForTimeout(800);
+    if (isPhone(info)) expect(scenery).toEqual([]);
+    else expect(scenery.sort()).toEqual(['lid.webp', 'table.webp']);
+  });
+
+  test('at the end of the scroll the open screen nearly fills the view and the keyboard runs off the bottom', async ({ page }, info) => {
+    test.skip(isPhone(info), 'the phone has no keyboard');
+    await page.goto('n9/');
+    await scrollTo(page, 1);
+    const flat = await page.locator('.n3-root').evaluate((el) => el.classList.contains('n3-flat'));
+    const view = page.viewportSize();
+    const screen = await page.locator('[data-n3="scr"]').boundingBox();
+    expect(screen.width).toBeGreaterThan(view.width * 0.6);
+    expect(screen.y).toBeGreaterThan(0); // the top of the screen is not cut off
+    expect(screen.y + screen.height).toBeLessThan(view.height);
+    // On a landscape screen the keyboard runs off the bottom; on a tall one (the tablet) it stays in view.
+    if (!flat && info.project.name.endsWith('desktop')) {
+      const keys = await page.locator('.n3-keys').boundingBox();
+      expect(keys.y + keys.height).toBeGreaterThan(view.height);
+    }
+  });
+
+  test('the table carries the stickers, the notebook and the cup, and the sticker sheet has the project colours', async ({ page }, info) => {
+    test.skip(isPhone(info), 'the table is only shown with the laptop');
+    await page.goto('n3/');
+    await scrollTo(page, 0);
+    for (const sel of ['.n3-nb', '.n3-pen', '.n3-sheet']) await expect(page.locator(sel)).toBeVisible();
+    await expect(page.locator('.n3-sheet i:not(.n3-off)')).toHaveCount(3);
+    await expect(page.locator('[data-n3="table"]')).toHaveCSS('background-image', /table\.webp/);
   });
 
   test('once open, the screen is big enough to use, whether or not the browser can draw 3D', async ({ page }, info) => {

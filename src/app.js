@@ -23,6 +23,11 @@
   var track = q('[data-n3="track"]');
   var lap = q('[data-n3="lap"]');
   var lid = q('[data-n3="lid"]');
+  var scene = q('[data-n3="scene"]');
+  var zoom = q('[data-n3="zoom"]');
+  var table = q('[data-n3="table"]');
+  var tlight = q('[data-n3="tlight"]');
+  var lsh = q('[data-n3="lsh"]');
   var ph = q('[data-n3="ph"]');
   var phoff = q('[data-n3="phoff"]');
   var scr = q('[data-n3="scr"]');
@@ -104,19 +109,27 @@
   }
   function hydrateAll(scope) { qa('img[data-src]', scope).forEach(hydrate); }
   function deviceScreen() {
+    // On narrow screens the whole table scene is hidden (not the laptop itself), so ask the scene.
     var lapShown = false;
-    try { lapShown = !!lap && window.getComputedStyle(lap).display !== 'none'; } catch (err) {}
+    try { lapShown = !!scene && window.getComputedStyle(scene).display !== 'none'; } catch (err) {}
     return lapShown ? scr : scr2;
   }
   function loadTiles(page) {
     var s = deviceScreen();
     if (s) qa('.n3-tile[data-page="' + page + '"] img', s).forEach(hydrate);
   }
+  /** The lid picture and the wood of the table, fetched only where the laptop is shown (not on a phone). */
+  function dressTable() {
+    if (deviceScreen() !== scr) return;
+    qa('img[data-lazy]', track).forEach(hydrate);
+    var bg = table && table.getAttribute('data-bg');
+    if (bg && !table.style.backgroundImage) table.style.backgroundImage = 'url("' + bg.replace(/["\\]/g, '') + '")';
+  }
   function tilesNear() {
     if (S.tilesReady) return;
     S.tilesReady = true;
     loadTiles(S.page);
-    qa('img[data-lazy]', track).forEach(hydrate);
+    dressTable();
     if (pageCount > 1 && !saveData) idle(function () { loadTiles(S.page + 1); });
   }
 
@@ -171,7 +184,7 @@
     applyScroll();
     S.dirty = true;
     S.hbUntil = performance.now() + 1200;
-    if (S.tilesReady) loadTiles(S.page); // the laptop / phone swap at the breakpoint
+    if (S.tilesReady) { loadTiles(S.page); dressTable(); } // the laptop / phone swap at the breakpoint
     if (S.open && !S.tr) startSim(worlds[S.open]);
   }
 
@@ -245,21 +258,48 @@
     S.sraf = window.requestAnimationFrame(function () { S.sraf = 0; applyScroll(); });
   }
   function applyScroll() {
-    if (!home || !track || !lap || !lid) return;
+    if (!home || !track || !lap || !lid || !scene) return;
     var H = home.clientHeight, span = track.offsetHeight - H;
     var p = span > 0 ? (home.scrollTop - track.offsetTop) / span : 0;
     p = clamp(p, 0, 1);
     if (reduced) p = 1; // no spin: the screen is simply there
     var sm = function (a, b) { var t = clamp((p - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-    var e1 = sm(0, 0.45), e2 = sm(0.22, 0.8), e3 = sm(0.66, 1);
-    var spin = 156 * (1 - e1), tilt = 50 * e1 + 22 * e2, openA = 108 * e2, sc = 0.8 + 0.3 * e3;
-    var ty = lap.offsetHeight * 0.5 * sc * e2;
+    // 1 the closed laptop turns on the table  2 the camera drops and the lid opens  3 the whole table comes closer
+    var e1 = sm(0, 0.4), e2 = sm(0.24, 0.78), e3 = sm(0.42, 1);
+    var spin = 156 * (1 - e1), tilt = 72 * e2, openA = 108 * e2;
+    var stage = scene.parentNode, SW = stage.clientWidth, SH = stage.clientHeight;
+    var W0 = Math.min(0.58 * root.clientWidth, 0.92 * root.clientHeight), RATIO = 892 / 1434;
+    if (SW > 0 && SH > 0 && W0 > 0 && zoom && scene.offsetWidth > 0) {
+      var topPad = 62, rad = Math.PI / 180;
+      // At the end the open screen nearly fills the view and the keyboard runs off the bottom edge.
+      var endW = Math.min(0.86 * SW, (0.9 * SH - topPad) / RATIO);
+      var s0 = 0.8, s1 = Math.max(s0, endW / W0), sc = s0 + (s1 - s0) * e3;
+      // The laptop and the objects grow by a real change of size (--w), not a scale, so the screen
+      // stays sharp; the table top is only scaled, which costs nothing.
+      var LW = W0 * sc, LH = LW * RATIO, wpx = LW.toFixed(1) + 'px';
+      if (S.wpx !== wpx) { S.wpx = wpx; zoom.style.setProperty('--w', wpx); }
+      var tsc = 'scale(' + sc.toFixed(4) + ')';
+      if (table) table.style.transform = tsc;
+      if (tlight) tlight.style.transform = tsc;
+      var ty;
+      if (flat) {
+        ty = (W0 * RATIO - LH) / 2; // seen from above: the screen stays centred while it grows
+      } else {
+        // keep lid and keyboard centred while the camera drops, then settle with the screen filling the view
+        var up = Math.min(0, Math.cos((openA + tilt) * rad)), down = Math.cos(tilt * rad);
+        var hingeC = SH / 2 - LH * (up + down) / 2, hinge1 = topPad + W0 * s1 * RATIO;
+        var lift = 0.019 * LW * Math.sin(tilt * rad); // the lid sits a little above the table plane
+        ty = hingeC + (hinge1 - hingeC) * e3 + lift - (SH - W0 * RATIO) / 2;
+      }
+      scene.style.transform = 'translate3d(0,' + ty.toFixed(1) + 'px,0)' + (flat ? '' : ' rotateX(' + tilt.toFixed(2) + 'deg)');
+    }
     if (flat) {
-      lap.style.transform = 'scale(' + (0.86 + 0.24 * e3).toFixed(4) + ')';
+      lap.style.transform = 'none';
       lid.style.transform = 'none';
     } else {
-      lap.style.transform = 'translate3d(0,' + ty.toFixed(1) + 'px,0) scale(' + sc.toFixed(4) + ') rotateX(' + tilt.toFixed(2) + 'deg) rotateZ(' + spin.toFixed(2) + 'deg)';
-      lid.style.transform = 'translateZ(6px) rotateX(' + openA.toFixed(2) + 'deg)';
+      lap.style.transform = 'translateZ(var(--t)) rotateZ(' + spin.toFixed(2) + 'deg)';
+      if (lsh) lsh.style.transform = 'translate3d(calc(var(--w)*.018),calc(var(--w)*.03),1px) rotateZ(' + spin.toFixed(2) + 'deg)';
+      lid.style.transform = 'translateZ(calc(var(--w)*.006)) rotateX(' + openA.toFixed(2) + 'deg)';
     }
     if (ph) {
       var f1 = sm(0, 0.55), f2 = sm(0.5, 0.8), f3 = sm(0.76, 1);
@@ -268,7 +308,7 @@
       if (scr2) scr2.style.pointerEvents = f2 > 0.6 ? 'auto' : 'none';
     }
     if (scr) { scr.style.opacity = sm(0.5, 0.78).toFixed(3); scr.style.pointerEvents = e2 > 0.6 ? 'auto' : 'none'; }
-    if (cap) cap.style.opacity = e3.toFixed(3);
+    if (cap) cap.style.opacity = sm(0.84, 1).toFixed(3);
     S.hbUntil = performance.now() + 1200;
     // The screen's pictures are fetched once the laptop section has started to enter the view,
     // well before the lid opens. Measured from scroll position: the section touches the bottom
@@ -815,15 +855,17 @@
   try { new ResizeObserver(resize).observe(root); } catch (err) { on(window, 'resize', resize); }
   setPage(0);
 
-  // Single images further down (the laptop lid, the portrait) load when they come within
-  // half a screen of the view.
+  // Single images further down (the portrait) load when they come within half a screen of the
+  // view. The laptop lid is not watched here: the laptop section touches the view from the start,
+  // so it is loaded with the table and the screen once the visitor starts scrolling (tilesNear).
+  var farImages = qa('img[data-lazy]').filter(function (img) { return !track || !track.contains(img); });
   if ('IntersectionObserver' in window) {
     var lazy = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) { if (en.isIntersecting) { hydrate(en.target); lazy.unobserve(en.target); } });
     }, { root: home, rootMargin: '50% 0px' });
-    qa('img[data-lazy]').forEach(function (img) { lazy.observe(img); });
+    farImages.forEach(function (img) { lazy.observe(img); });
   } else {
-    qa('img[data-lazy]').forEach(hydrate);
+    farImages.forEach(hydrate);
   }
   // On devices with a mouse and a normal connection, warm the hover previews once the page is quiet.
   if (canHover && !saveData) {

@@ -101,14 +101,16 @@ LANGUAGE.
 - **Farsi resume:** edit `content/resume.fa.json`. It is a draft translation and should be read
   through; the Farsi spellings of the company names in particular are guesses. To offer a Farsi
   PDF on the Farsi page, add `content/resume.fa.pdf`; it is used for the download button only.
-- The portrait is `content/assets/portrait.jpg`; the laptop lid is `content/assets/lid.jpg`.
+- The portrait is `content/assets/portrait.jpg`; the laptop lid is `content/assets/lid.jpg`; the
+  wood of the table under the laptop is `content/assets/table.jpg` (a square picture that repeats).
 
 ## First-time setup on GitHub
 
 1. Create a repository and push this folder to its `main` branch. A free GitHub Pages site needs
    a **public** repository, so everything committed here is public (including the resume PDF, the
-   email address and the phone number in it). The 37 MB portfolio PDF, the video and the font
-   screenshots are listed in `.gitignore` and are not committed.
+   email address and the phone number in it). The 37 MB portfolio PDF, the video, the font
+   screenshots and the supplied `.ttf` files are listed in `.gitignore` and are not committed (the
+   site uses the compressed copy of Cinema Dots in `content/fonts/`, which is committed).
 2. In the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 3. Push (or run **Actions → Deploy site → Run workflow**). The first run publishes the site and
    shows its address.
@@ -165,28 +167,35 @@ What protects the site if something goes wrong:
 
 ## Fonts
 
-The site currently uses three open-licence stand-ins, installed with `npm` and served from the
-site itself: Bricolage Grotesque (English headings), Instrument Sans (English text) and Vazirmatn
-(Farsi).
+**Farsi: Cinema Dots** (MaryamSoft), from the supplied `CinemaDots.ttf`, compressed to
+`content/fonts/CinemaDots.woff2` (19 KB). It is used for all Farsi text, on both pages. It has one
+weight, so it is declared for every weight (`"weight": "100 900"`): bold headings use the same
+letters instead of an artificially thickened copy. Its letters are drawn about a quarter smaller
+than usual for their size, so it is shown 25% larger (`"sizeAdjust": "125%"`); that keeps Farsi
+lines about as wide as they were with the previous face. It has no Latin letters; English text in
+a Farsi line falls through to the English face.
 
-The intended faces are **Shahrzad** for Farsi and **Molen Friend** for English headings. Only
-screenshots of them were supplied. Before adding them, check the licence covers use on a public
-website: the Molen Friend file that is free to download is a demo marked for personal use only.
+**Licence:** the font file says "Copyright (c) 2015 by MaryamSoft.com. All rights reserved." and
+carries no licence text. Serving it on a public website (and from a public repository) needs a
+web licence from MaryamSoft; please confirm one is held.
 
-To switch, put the `.woff2` files in `content/fonts/` and point `site.config.json` at them:
+**English:** open-licence stand-ins, installed with `npm` and served from the site itself:
+Bricolage Grotesque (headings) and Instrument Sans (text). The intended heading face is **Molen
+Friend**; only a screenshot was supplied, and the file that is free to download is a demo marked
+for personal use only. To switch, put the `.woff2` file in `content/fonts/` and change
+`site.config.json`:
 
 ```json
-"fonts": {
-  "enDisplay": { "family": "Molen Friend", "file": "content/fonts/MolenFriend.woff2", "weight": "400" },
-  "enBody":    { "family": "Instrument Sans", "file": "node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2", "weight": "400 700" },
-  "fa":        { "family": "Shahrzad", "file": "content/fonts/Shahrzad-VF.woff2", "weight": "300 700" }
-}
+"enDisplay": { "family": "Molen Friend", "file": "content/fonts/MolenFriend.woff2", "weight": "400" }
 ```
 
-A font with separate files per weight needs one entry per file; ask for that to be added when the
-files arrive. The big Persian lettering at the top is a drawing (outlines in `src/lockup.json`),
-not live text, so it does not change with the font setting. Redrawing it in Shahrzad needs the
-font file and moves the ten dots, so it is a separate job.
+To use a different Farsi text face for long text, change `fonts.fa` the same way (remove
+`sizeAdjust` unless the new face also needs it). The font files must be `.woff2`; a font with
+separate files per weight needs one entry per file, which is a small code change.
+
+The big Persian lettering at the top is a drawing (outlines in `src/lockup.json`, taken from the
+design, where it is drawn in Cinema Dots without its dots), not live text, so it does not change
+with the font setting. The ten dots are placed by `src/slots.json`.
 
 ## Working on it locally
 
@@ -255,17 +264,19 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
 ```
 
 - **Speed.** Each page is one HTML file with its text in it, one stylesheet and one script: about
-  33 KB compressed together with nine projects (measured: 16 + 6 + 11), not counting the three
-  font files (about 116 KB, shown with a fallback until they arrive). When the page opens it
+  36 KB compressed together with nine projects (measured: 16 + 7.5 + 12), not counting the three
+  font files (about 90 KB, shown with a fallback until they arrive). When the page opens it
   requests exactly one project picture (3 to 8 KB). Hover previews load on hover; the screen's
-  pictures load as the laptop scrolls into view, one page of ten at a time; a project's pictures
+  pictures, the laptop lid and the table top (24 and 22 KB; never on a phone, which shows no
+  table) load once the visitor starts scrolling towards the laptop, one page of ten at a time; a project's pictures
   load when it is opened; full-size pictures load in the viewer. On a mouse device with a normal
   connection the hover previews are also fetched quietly once the page is idle; that is skipped
   when the browser reports a 2G or 3G class connection or data saving. The browser tests check
   these counts.
   Measured locally with an emulated slow connection in Chromium (compressed as GitHub Pages
-  does): first paint after about 1.5 s at 400 kbit/s with 400 ms delay, and about 2.6 s at
-  150 kbit/s with 800 ms delay; a phone fetched 7 files, 152 KB in all, 116 KB of it fonts.
+  does), before the table scene and the Cinema Dots font were added: first paint after about
+  1.5 s at 400 kbit/s with 400 ms delay, and about 2.6 s at 150 kbit/s with 800 ms delay; a phone
+  fetched 7 files, 152 KB in all, 116 KB of it fonts (now about 90 KB).
 - **Languages.** `/` is English, `/fa/` is Farsi and right-to-left. The lettering, the dots and
   the laptop are identical in both.
 - **Motion.** Visitors who ask their device for reduced motion get the open laptop without the
@@ -275,7 +286,13 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
   size (`E2E_BROWSERS=chromium,webkit,firefox npm run test:e2e`). **Real Safari has not been
   checked:** the WebKit build that runs on Windows cannot draw CSS 3D at all, so there the laptop
   was tested only in its flat form. Please open the site once on an iPhone or a Mac and scroll to
-  the laptop. A browser that cannot draw 3D gets the screen alone, flat, instead of the laptop.
+  the laptop. A browser that cannot draw 3D gets the screen alone, flat on the table seen from
+  above, instead of the laptop.
+- **The laptop scene** (from the design): the closed laptop turns on a wooden table with a
+  notebook, a pencil, a sticker sheet and a cup of coffee; then the camera drops, the lid opens,
+  and the whole table comes closer until the screen nearly fills the view and the keyboard runs
+  off the bottom (on a landscape screen). The sticker sheet carries the colours of the projects
+  on the dots. The laptop grows by a real change of size, not by scaling, so the screen stays sharp.
 
 ## Open points
 
@@ -289,8 +306,10 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
   draft for the designer to correct, as are the Farsi spellings of client names.
 - **Starter pictures are small** (about 460 to 600 pixels wide), taken from the design mock-up.
   They are replaced by full-size pictures as the real posts are tagged.
-- **Fonts** are stand-ins until licensed files arrive (see [Fonts](#fonts)).
-- On a phone, dots 9 and 10 of the lettering sit so close that their touch areas overlap; the
-  index below the lettering is the reliable way to open those two on a small screen.
+- **Fonts:** a web licence for Cinema Dots needs confirming; the English heading face is a
+  stand-in until a licensed Molen Friend file arrives (see [Fonts](#fonts)).
+- On a phone, some dots of the lettering (2 and 3, 4 to 6, 9 and 10) sit close, so their slightly
+  enlarged touch areas meet between them. The middle of every dot opens that dot (a browser test
+  checks it); the index below the lettering is the easiest way on a small screen.
 - The versions of the GitHub actions in `.github/workflows/` were current as far as known when
   written. If a run warns that an action is outdated, raise its version number.

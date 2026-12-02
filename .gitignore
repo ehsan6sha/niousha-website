@@ -5,6 +5,10 @@
 /fonts/
 /5796135413830324813.jpg
 /private/
+# Font source files as supplied; the site uses the compressed copy in content/fonts/.
+/*.ttf
+/*.TTF
+/*.otf
 
 # Build output and tooling
 /node_modules/
@@ -13,6 +17,7 @@
 /test-results/
 /playwright-report/
 /.superpowers/
+/.netlify/
 .env
 .env.*
 *.log

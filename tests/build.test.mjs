@@ -40,6 +40,22 @@ test('fonts, stylesheet and script are copied next to the pages', async () => {
   assert.ok((await readdir(path.join(out, 'assets', 'fonts'))).some((f) => f.endsWith('.woff2')));
 });
 
+test('the laptop lid and the table top are published as small web pictures', async () => {
+  for (const name of ['lid.webp', 'table.webp']) {
+    const file = path.join(out, 'assets', name);
+    assert.ok(await exists(file), name);
+    assert.ok((await stat(file)).size < 160 * 1024, `${name} is ${(await stat(file)).size} bytes`);
+  }
+});
+
+test('the Farsi font named in the settings is published', async () => {
+  const config = JSON.parse(await readFile(path.join(root, 'site.config.json'), 'utf8'));
+  assert.ok(await exists(path.join(out, 'assets', 'fonts', path.basename(config.fonts.fa.file))));
+  const fa = await readFile(path.join(out, 'fa', 'index.html'), 'utf8');
+  assert.ok(fa.includes(`font-family:"${config.fonts.fa.family}"`));
+  if (config.fonts.fa.sizeAdjust) assert.ok(fa.includes(`size-adjust:${config.fonts.fa.sizeAdjust}`));
+});
+
 test('nothing private or oversized ends up in the published folder', async () => {
   const names = [];
   const walk = async (dir) => {

@@ -15,7 +15,19 @@ const fill = (text, vars) => String(text).replace(/\{(\w+)\}/g, (_, k) => (Objec
 const FONT_FAMILY = /^[\p{L}\p{N} _-]{1,60}$/u;
 const FONT_WEIGHT = /^\d{3}(?: \d{3})?$/;
 const FONT_FILE = /^[\w./-]+\.woff2$/;
+const FONT_SIZE_ADJUST = /^\d{2,3}(?:\.\d+)?%$/;
 const pad2 = (n) => String(n).padStart(2, '0');
+
+// Objects on the table, from the Version 4 design. Sticker sheet: twelve stickers, two already used.
+const SHEET_GAPS = [2, 6];
+// The coffee cup: its wall is 22 thin strips stood upright in a ring; each is lit by its angle to the
+// lamp (lightness at the foot of the strip; the rim is 12 points lighter, at most 98).
+const CUP_LIGHT = [80.5, 83, 85.1, 86.5, 87.1, 86.9, 85.9, 84.2, 81.9, 79.2, 76.3, 73.5, 71, 68.9, 67.5, 66.9, 67.1, 68.1, 69.8, 72.1, 74.8, 77.7];
+const CUP = `<div class="n3-cup" style="left:calc(var(--w)*1.33);top:calc(var(--w)*.47)"><i class="n3-cup-sh"></i><i class="n3-saucer"></i>${CUP_LIGHT.map((low, i) => {
+  const angle = ((i * 360) / CUP_LIGHT.length).toFixed(2);
+  const high = Math.min(98, low + 12).toFixed(1);
+  return `<i class="n3-cs" style="transform:rotateZ(${angle}deg) translateY(calc(var(--r)*.99)) rotateX(-90deg);background:linear-gradient(hsl(40 26% ${high}%),hsl(36 22% ${low.toFixed(1)}%))"></i>`;
+}).join('')}<i class="n3-coffee"></i><i class="n3-rim"></i><i class="n3-ch"></i><i class="n3-cht"></i></div>`;
 
 const LATIN_RANGE = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
 const ARABIC_RANGE = 'U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC';
@@ -63,11 +75,13 @@ export function renderPage({ lang, config, items, resume, strings: t, slots, loc
 
   // ---- head -------------------------------------------------------------------------
   const fontFaces = (assets.fonts || []).map((f) => {
-    if (!FONT_FAMILY.test(f.family) || !FONT_WEIGHT.test(f.weight) || !FONT_FILE.test(f.src)) {
-      throw new Error(`Font setting for "${f.role}" is not valid: the family must be a plain name, the weight like "400" or "400 700", and the file a .woff2 path.`);
+    if (!FONT_FAMILY.test(f.family) || !FONT_WEIGHT.test(f.weight) || !FONT_FILE.test(f.src) || (f.sizeAdjust !== undefined && !FONT_SIZE_ADJUST.test(f.sizeAdjust))) {
+      throw new Error(`Font setting for "${f.role}" is not valid: the family must be a plain name, the weight like "400" or "400 700", the file a .woff2 path, and a size adjustment like "125%".`);
     }
     const range = f.role === 'fa' ? ARABIC_RANGE : LATIN_RANGE;
-    return `@font-face{font-family:"${e(f.family)}";src:url("${p}${e(f.src)}") format("woff2");font-weight:${e(f.weight)};font-style:normal;font-display:swap;unicode-range:${range}}`;
+    // A face drawn smaller or larger than usual for its size is brought in line with the others.
+    const adjust = f.sizeAdjust ? `;size-adjust:${f.sizeAdjust}` : '';
+    return `@font-face{font-family:"${e(f.family)}";src:url("${p}${e(f.src)}") format("woff2");font-weight:${e(f.weight)};font-style:normal;font-display:swap;unicode-range:${range}${adjust}}`;
   }).join('');
   const family = (role, fallback) => {
     const f = (assets.fonts || []).find((x) => x.role === role);
@@ -131,7 +145,7 @@ ${siteUrl ? `<link rel="canonical" href="${e(siteUrl + (fa ? 'fa/' : ''))}">
     const dots = slots.dots.map((s, i) => (s.word === id ? dotHtml(s, i) : '')).join('');
     return `<div class="n3-wb" style="flex:${w.flex} 1 0px;aspect-ratio:${w.w} / ${w.h}"><svg class="n3-ink" aria-hidden="true" viewBox="${e(w.viewBox)}" preserveAspectRatio="none" style="animation-delay:${w.delay}s"><path fill="currentColor" d="${e(w.d)}"></path></svg>${dots}</div>`;
   };
-  const spacer = `<span class="n3-sp" aria-hidden="true" style="flex:${lockup.gap} 1 0px"></span>`;
+  const spacer = (line) => `<span class="n3-sp" aria-hidden="true" style="flex:${Number(lockup.gaps[line])} 1 0px"></span>`;
   const indexHtml = top.map((it, i) => {
     const n = i + 1;
     if (!it) return `<button type="button" class="n3-it n3-it-soon" data-k="soon-${n}"><span aria-hidden="true" class="n3-chip" style="background:${INK}"></span><span class="n3-num">${num(pad2(n))}</span><span class="n3-itt">${e(t.comingSoon)}</span></button>`;
@@ -149,8 +163,8 @@ ${siteUrl ? `<link rel="canonical" href="${e(siteUrl + (fa ? 'fa/' : ''))}">
 </header>
 <div class="n3-lw">
 <div class="n3-lock" dir="rtl" role="group" aria-label="${e(t.lockAria)}">
-<div class="n3-line n3-lineA">${wordHtml('A1')}${spacer}${wordHtml('A2')}</div>
-<div class="n3-line n3-lineB">${wordHtml('B1')}${spacer}${wordHtml('B2')}</div>
+<div class="n3-line n3-lineA">${wordHtml('A1')}${spacer('A')}${wordHtml('A2')}</div>
+<div class="n3-line n3-lineB">${wordHtml('B1')}${spacer('B')}${wordHtml('B2')}</div>
 </div>
 </div>
 <div class="n3-bottom">
@@ -166,7 +180,7 @@ ${fa ? `<p class="n3-blurb">${e(t.blurb)}</p>` : `<p class="n3-tagfa" lang="fa" 
   const tilesHtml = (layout, sizes) => pages.map((list, pageNo) => list.map((it, i) => {
     const s = layout[i % layout.length];
     const hidden = pageNo > 0 ? ' hidden' : '';
-    return `<button type="button" class="n3-tile" data-tile="1" data-k="${e(it.id)}" data-page="${pageNo}" style="--x:${s.x}%;--y:${s.y}%;--w:${s.w}%" aria-label="${e(fill(t.open, { title: it[lang].title }))}"${hidden}><span class="n3-tc" style="animation-delay:${s.delay}s;animation-duration:${s.dur}s;background:${color(it.colors.dot)}">${lazyImg(it.images[0], 320, sizes)}</span><span class="n3-tl" dir="auto">${e(it[lang].short)}</span></button>`;
+    return `<button type="button" class="n3-tile" data-tile="1" data-k="${e(it.id)}" data-page="${pageNo}" style="--tx:${s.x}%;--ty:${s.y}%;--tw:${s.w}%" aria-label="${e(fill(t.open, { title: it[lang].title }))}"${hidden}><span class="n3-tc" style="animation-delay:${s.delay}s;animation-duration:${s.dur}s;background:${color(it.colors.dot)}">${lazyImg(it.images[0], 320, sizes)}</span><span class="n3-tl" dir="auto">${e(it[lang].short)}</span></button>`;
   }).join('')).join('');
   const pager = `<div class="n3-pager" data-n3="pager"${pages.length > 1 ? '' : ' hidden'}><button type="button" class="n3-pg n3-flip" data-pg="-1" aria-label="${e(t.pagePrev)}" disabled>${ARROW_BACK}</button><span class="n3-pgc" data-n3="pgcount" aria-live="polite">${num(1)} / ${num(Math.max(1, pages.length))}</span><button type="button" class="n3-pg n3-flip" data-pg="1" aria-label="${e(t.pageNext)}">${ARROW_NEXT}</button></div>`;
   let caption = t.captionNone;
@@ -174,14 +188,42 @@ ${fa ? `<p class="n3-blurb">${e(t.blurb)}</p>` : `<p class="n3-tagfa" lang="fa" 
   else if (pages.length > 1) caption = fill(t.captionPaged, { n: num(all.length), per: num(perPage) });
   else if (all.length > 1) caption = fill(t.captionMany, { n: num(all.length) });
 
+  // The table the laptop stands on, with a few of her things around it. The sticker sheet carries
+  // the colours of the projects on the dots; a slot with no project yet is an empty sticker.
+  const sheetCells = [];
+  for (let i = 0, k = 0; i < 12; i++) {
+    if (SHEET_GAPS.includes(i)) { sheetCells.push('<i class="n3-off"></i>'); continue; }
+    const it = top[k++];
+    sheetCells.push(it ? `<i style="background:${color(it.colors.dot)}"></i>` : '<i class="n3-off"></i>');
+  }
+  const sticker = (it, fallback) => (it ? color(it.colors.dot, fallback) : fallback);
+  const objects = `<div class="n3-objs" aria-hidden="true">
+<div class="n3-nb" style="left:calc(var(--w)*-.52);top:calc(var(--w)*.1);width:calc(var(--w)*.37);height:calc(var(--w)*.5);transform:translateZ(1px) rotate(-9deg)"><b></b><u></u></div>
+<div class="n3-pen" style="left:calc(var(--w)*-.5);top:calc(var(--w)*.33);width:calc(var(--w)*.36);height:calc(var(--w)*.017);transform:translateZ(calc(var(--w)*.012)) rotate(-57deg)"><s></s><b></b></div>
+<div class="n3-sheet" style="left:calc(var(--w)*1.2);top:calc(var(--w)*-.27);width:calc(var(--w)*.25);height:calc(var(--w)*.31);transform:translateZ(1px) rotate(11deg)">${sheetCells.join('')}</div>
+<div class="n3-st" style="left:calc(var(--w)*1.07);top:calc(var(--w)*-.24);background:${sticker(top[4], '#ee5226')}"></div>
+<div class="n3-st" style="left:calc(var(--w)*-.14);top:calc(var(--w)*.74);background:${sticker(top[0], '#1f8f8d')}"></div>
+${CUP}
+</div>`;
+
   const track = `<section class="n3-track" data-n3="track" aria-label="${e(t.trackAria)}">
 <div class="n3-stage">
 <p class="n3-cap" data-n3="cap">${e(caption)}</p>
+<div class="n3-cam">
+<div class="n3-scene" data-n3="scene">
+<div class="n3-table" data-n3="table" aria-hidden="true" data-bg="${p}${e(assets.table)}"></div>
+<div class="n3-tlight" data-n3="tlight" aria-hidden="true"></div>
+<div class="n3-zoom" data-n3="zoom">
+${objects}
+<div class="n3-lsh" data-n3="lsh" aria-hidden="true"></div>
 <div class="n3-lap" data-n3="lap">
 <div class="n3-base" aria-hidden="true"><div class="n3-keys"></div><div class="n3-pad"></div></div>
+<i class="n3-bf" aria-hidden="true"></i><i class="n3-bl" aria-hidden="true"></i><i class="n3-br" aria-hidden="true"></i>
 <div class="n3-lid" data-n3="lid">
 <div class="n3-face n3-out"><img draggable="false" data-lazy data-src="${p}${e(assets.lid)}" alt="${e(t.lidAlt)}"></div>
 <div class="n3-face n3-in"><div class="n3-scr" data-n3="scr">${tilesHtml(slots.laptop, '(max-width: 860px) 1px, 13vw')}${pager}</div></div>
+</div>
+</div>
 </div>
 </div>
 <div class="n3-ph" data-n3="ph">
@@ -189,6 +231,7 @@ ${fa ? `<p class="n3-blurb">${e(t.blurb)}</p>` : `<p class="n3-tagfa" lang="fa" 
 <div class="n3-scr2" data-n3="scr2">${tilesHtml(slots.phone, '(max-width: 860px) 26vw, 1px')}${pager}</div>
 <div class="n3-phoff" data-n3="phoff" aria-hidden="true"></div>
 <span class="n3-isl" aria-hidden="true"></span>
+</div>
 </div>
 </div>
 </div>

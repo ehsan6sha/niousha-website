@@ -67,12 +67,14 @@ export async function build({ root, outDir, contentRoot, log = console.log, year
     if (!(await exists(source))) throw new Error(`Font file not found: ${f.file} (site.config.json, fonts.${role})`);
     const name = path.basename(f.file);
     await copyFile(source, path.join(out, 'assets', 'fonts', name));
-    fonts.push({ role, family: f.family, weight: f.weight || '400 700', src: `assets/fonts/${name}` });
+    fonts.push({ role, family: f.family, weight: f.weight || '400 700', src: `assets/fonts/${name}`, ...(f.sizeAdjust ? { sizeAdjust: f.sizeAdjust } : {}) });
   }
 
-  // Laptop lid and portrait.
+  // Laptop lid, the table top it stands on (a repeating wood texture), and the portrait.
   const lidSource = await readFile(path.join(from, 'content', 'assets', 'lid.jpg'));
   await writeFile(path.join(out, 'assets', 'lid.webp'), await sharp(lidSource).rotate().resize({ width: 1200, withoutEnlargement: true }).webp({ quality: 74, effort: 5 }).toBuffer());
+  const tableSource = await readFile(path.join(from, 'content', 'assets', 'table.jpg'));
+  await writeFile(path.join(out, 'assets', 'table.webp'), await sharp(tableSource).rotate().resize({ width: 1024, withoutEnlargement: true }).webp({ quality: 68, effort: 5 }).toBuffer());
   const portraitSource = await readFile(path.join(from, 'content', 'assets', 'portrait.jpg'));
   const portraitMeta = await sharp(portraitSource).metadata();
   const portraitSet = [];
@@ -108,7 +110,7 @@ export async function build({ root, outDir, contentRoot, log = console.log, year
   }
 
   const assets = {
-    css: cssName, js: jsName, lid: 'assets/lid.webp', favicon: 'assets/favicon.svg', fonts, resumePdf,
+    css: cssName, js: jsName, lid: 'assets/lid.webp', table: 'assets/table.webp', favicon: 'assets/favicon.svg', fonts, resumePdf,
     portrait: { src: portraitSet[portraitSet.length - 1].src, srcset: portraitSet.map((x) => `${x.src} ${x.w}w`).join(', ') },
   };
   const pages = [];

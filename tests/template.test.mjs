@@ -9,7 +9,7 @@ const [config, slots, lockup, en, fa, resumeData, resumeFa] = await Promise.all(
 ]);
 const resume = { en: resumeData.en, fa: resumeFa };
 const assets = {
-  css: 'assets/styles.css', js: 'assets/app.js', lid: 'assets/lid.webp', favicon: 'assets/favicon.svg',
+  css: 'assets/styles.css', js: 'assets/app.js', lid: 'assets/lid.webp', table: 'assets/table.webp', favicon: 'assets/favicon.svg',
   portrait: { src: 'assets/portrait-480.webp', srcset: 'assets/portrait-240.webp 240w, assets/portrait-480.webp 480w' },
   fonts: [{ family: 'Test Sans', src: 'assets/fonts/test.woff2', weight: '400 700', role: 'enBody' }],
   resumePdf: { en: 'resume/Niousha-Fatemi-Resume.pdf', fa: 'resume/Niousha-Fatemi-Resume.pdf' },
@@ -245,7 +245,50 @@ test('a font setting that is not a plain name and weight is refused', () => {
   assert.throws(bad({ family: 'Test Sans', src: 'assets/fonts/t.woff2") format("x"); } body{display:none} .y{src:url("', weight: '400', role: 'enBody' }), /font/i);
 });
 
+test("a font's size adjustment from the settings is written into its font face, and nothing else is accepted there", () => {
+  const withFont = (font) => renderPage({ lang: 'fa', config, items: items(1), resume, strings: fa, slots, lockup, assets: { ...assets, fonts: [font] }, year: 2026 });
+  const face = /@font-face\{[^}]*\}/.exec(withFont({ family: 'Cinema Dots', src: 'assets/fonts/c.woff2', weight: '100 900', role: 'fa', sizeAdjust: '125%' }))[0];
+  assert.ok(face.includes('size-adjust:125%'));
+  assert.ok(!/size-adjust/.test(/@font-face\{[^}]*\}/.exec(withFont({ family: 'Cinema Dots', src: 'assets/fonts/c.woff2', weight: '400', role: 'fa' }))[0]));
+  assert.throws(() => withFont({ family: 'Cinema Dots', src: 'assets/fonts/c.woff2', weight: '400', role: 'fa', sizeAdjust: '125%} body{display:none' }), /font/i);
+});
+
 test('a line break in a description is kept as a line break', () => {
   const html = page('en', [item(1, { en: { title: 'T', short: 'T', description: 'first\nsecond', details: [] } })]);
   assert.ok(html.includes('first<br>second'));
+});
+
+test('each line of the lettering keeps its own space between its two words', () => {
+  const html = page('en', items(9));
+  const spacers = [...html.matchAll(/<span class="n3-sp" aria-hidden="true" style="flex:(\d+) 1 0px">/g)].map((m) => Number(m[1]));
+  assert.deepEqual(spacers, [lockup.gaps.A, lockup.gaps.B]);
+});
+
+test("a tile's place and size do not reuse the laptop's width variable", () => {
+  // The laptop sets --w to its own width in pixels for everything inside it; a tile that set its
+  // own --w would hand its label a percentage instead.
+  const html = page('en', items(3));
+  const styles = [...html.matchAll(/class="n3-tile"[^>]*style="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(styles.length, 6);
+  for (const s of styles) {
+    assert.match(s, /--tw:/);
+    assert.doesNotMatch(s, /(^|;)--w:/);
+  }
+});
+
+test('the table under the laptop holds its picture back until the laptop comes near', () => {
+  for (const [lang, prefix] of [['en', ''], ['fa', '../']]) {
+    const table = /<div class="n3-table"[^>]*>/.exec(page(lang, items(3)))[0];
+    assert.ok(table.includes(`data-bg="${prefix}assets/table.webp"`), lang);
+    assert.ok(!table.includes('url('), lang);
+  }
+});
+
+test('the sticker sheet on the table carries the colours of the projects on the dots', () => {
+  const list = [item(1, { colors: { dot: '#111111', bg: '#111111', fg: '#ffffff', accent: '#ffffff' } }), item(2, { colors: { dot: '#222222', bg: '#222222', fg: '#ffffff', accent: '#ffffff' } })];
+  const sheet = /<div class="n3-sheet"[^>]*>([\s\S]*?)<\/div>/.exec(page('en', list))[1];
+  const cells = [...sheet.matchAll(/<i([^>]*)><\/i>/g)].map((m) => m[1]);
+  assert.equal(cells.length, 12);
+  const colours = cells.map((c) => (/background:(#[0-9a-f]{6})/i.exec(c) || [])[1]).filter(Boolean);
+  assert.deepEqual(colours, ['#111111', '#222222']); // the other ten cells are empty: stickers already used, or projects still to come
 });
