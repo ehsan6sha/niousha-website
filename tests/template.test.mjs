@@ -264,6 +264,17 @@ test('each line of the lettering keeps its own space between its two words', () 
   assert.deepEqual(spacers, [lockup.gaps.A, lockup.gaps.B]);
 });
 
+test('each word of the lettering has its own ink-push filter, sized to its outline, for a dragged dot', () => {
+  const html = page('en', items(9));
+  for (const w of lockup.words) {
+    const [x, y, width, height] = w.viewBox.split(/\s+/);
+    const f = new RegExp(`<filter id="n3-push-${w.id}"[^>]*x="${x}" y="${y}" width="${width}" height="${height}"`);
+    assert.match(html, f, w.id);
+    assert.ok(html.includes(`data-ink="${w.id}"`), w.id);
+  }
+  assert.equal(count(html, /<feDisplacementMap /g), 4);
+});
+
 test("a tile's place and size do not reuse the laptop's width variable", () => {
   // The laptop sets --w to its own width in pixels for everything inside it; a tile that set its
   // own --w would hand its label a percentage instead.

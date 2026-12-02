@@ -230,6 +230,65 @@ test.describe('the ten dots', () => {
     await worldOpen(page, await dot.getAttribute('data-k'));
   });
 
+  const boxCentre = (page, n) => page.locator(`.n3-dot[data-dot="${n}"]`).evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  test('holding a dot with the mouse and moving it drags it, pushing its neighbour and the ink aside; let go, it springs home', async ({ page }, info) => {
+    test.skip(isPhone(info), 'this one uses a mouse');
+    await page.goto('n9/');
+    await page.waitForTimeout(2500);
+    const home5 = await boxCentre(page, 5), home4 = await boxCentre(page, 4);
+    await page.mouse.move(home5.x, home5.y);
+    await page.mouse.down();
+    await page.waitForTimeout(600);
+    await page.mouse.move(home5.x - 60, home5.y + 120, { steps: 4 }); // a quick, long move: the pointer runs ahead of the dot
+    await page.waitForTimeout(400);
+    // the dot itself is carried, not its big preview (which a mouse over a dot would normally show)
+    await expect(page.locator('.n3-dot[data-dot="5"]')).not.toHaveClass(/is-hot/);
+    await expect(page.locator('.n3-dot[data-dot="5"] .n3-big')).toHaveCSS('opacity', '0');
+    await page.mouse.move(home4.x, home4.y, { steps: 12 }); // onto its neighbour's place
+    await page.waitForTimeout(600);
+    expect(gap(await boxCentre(page, 5), home4)).toBeLessThan(6); // it follows the mouse
+    await expect(page.locator('.n3-dot[data-dot="5"]')).not.toHaveClass(/is-hot/);
+    expect(gap(await boxCentre(page, 4), home4)).toBeGreaterThan(10); // the neighbour made way
+    expect(await page.locator('.n3-ink path[filter]').count()).toBeGreaterThan(0); // the ink is pushed aside
+    await page.mouse.up();
+    await page.mouse.move(5, 5); // away, so no dot is hovered (a hovered dot's preview pushes its neighbours)
+    await page.waitForTimeout(2200);
+    expect(gap(await boxCentre(page, 5), home5)).toBeLessThan(1.5); // back home
+    expect(gap(await boxCentre(page, 4), home4)).toBeLessThan(1.5);
+    await expect(page.locator('.n3-world.n3-open')).toHaveCount(0); // letting go opened nothing
+    expect(await page.locator('.n3-ink path[filter]').count()).toBe(0);
+  });
+
+  test('on a touch screen a dot can be held and dragged too, without scrolling the page, and the turns carry on', async ({ page, browserName }, info) => {
+    test.skip(!isPhone(info) || browserName !== 'chromium', 'real touch input is sent through Chromium on the phone size');
+    await page.goto('n9/');
+    await page.waitForTimeout(1300);
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: Math.round(p.x), y: Math.round(p.y) }] });
+    // Dot 7 has no close neighbours, so no other dot's turn can push it while this runs.
+    const home7 = await boxCentre(page, 7);
+    const target = { x: home7.x - 90, y: home7.y + 50 };
+    await touch('touchStart', home7);
+    await page.waitForTimeout(600);
+    for (let i = 1; i <= 10; i++) {
+      await touch('touchMove', { x: home7.x + (target.x - home7.x) * i / 10, y: home7.y + (target.y - home7.y) * i / 10 });
+      await page.waitForTimeout(30);
+    }
+    await page.waitForTimeout(500);
+    expect(gap(await boxCentre(page, 7), target)).toBeLessThan(8);
+    expect(await page.locator('[data-n3="home"]').evaluate((el) => el.scrollTop)).toBe(0); // the page did not scroll
+    await touch('touchEnd', target);
+    await page.waitForTimeout(2000);
+    expect(gap(await boxCentre(page, 7), home7)).toBeLessThan(1.5); // back home
+    await expect(page.locator('.n3-world.n3-open')).toHaveCount(0);
+    await page.waitForTimeout(2500);
+    const [s] = await sampleHot(page, 1, 0);
+    expect(s.hot).toHaveLength(1); // a dot has its turn again: dragging did not stop the turns
+    expect(s.small).toBe(true);
+  });
+
   test('the middle of every dot belongs to that dot, even where dots sit close together', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' }); // dots at rest, not bobbing
     await page.goto('n9/');

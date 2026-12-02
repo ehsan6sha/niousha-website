@@ -40,6 +40,11 @@ a{color:inherit}
 .n3-dot{position:absolute;aspect-ratio:1/1;transform:translate(-50%,-50%);border:0;padding:0;margin:0;background:none;border-radius:50%;cursor:pointer;z-index:2}
 .n3-dot::after{content:"";position:absolute;inset:-7px;border-radius:50%}
 .n3-dot,.n3-dot *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* a dot being dragged: above the others, and no text selection while the mouse is down */
+.n3-dot.is-held{z-index:7;cursor:grabbing}
+.n3-root .n3-dot.is-held .n3-big,.n3-root .n3-dot.is-held .n3-tag{scale:0;opacity:0}
+.n3-root.n3-dragging,.n3-root.n3-dragging *{-webkit-user-select:none;user-select:none;cursor:grabbing}
+.n3-fx{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
 .n3-fill{position:absolute;inset:0;display:block;border-radius:50%;overflow:hidden;animation:n3-drop .9s cubic-bezier(.3,.7,.3,1) both,n3-bob 2.6s ease-in-out infinite}
 .n3-fill-in{position:absolute;inset:30%;border-radius:50%}
 .n3-big{position:absolute;left:50%;top:50%;display:block;width:clamp(120px,15cqw,230px);aspect-ratio:1/1;translate:-50% -50%;border-radius:50%;overflow:hidden;scale:0;opacity:0;pointer-events:none;box-shadow:0 18px 40px -16px rgba(0,0,0,.55);transition:scale .45s cubic-bezier(.3,1.5,.5,1),opacity .2s ease;animation:n3-reveal .5s cubic-bezier(.3,1.5,.5,1) 2s backwards}

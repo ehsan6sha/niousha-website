@@ -281,8 +281,15 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
   fetched 7 files, 152 KB in all, 116 KB of it fonts (now about 90 KB).
 - **Languages.** `/` is English, `/fa/` is Farsi and right-to-left. The lettering, the dots and
   the laptop are identical in both.
+- **The dots.** Until a visitor points at, clicks, taps or holds a dot (or its entry in the
+  index), a random dot with a project takes the small preview every three seconds and the one
+  before it closes; the first such touch stops this for good. Holding a dot (mouse or finger,
+  0.4 s) and moving drags it: the other dots, the background dots and the ink of the lettering
+  make way, and it springs home when let go. Dragging opens nothing and does not stop the turns
+  (with a mouse, the hover before it already has). On a touch screen, holding without moving is
+  the hover; a quick tap opens the project.
 - **Motion.** Visitors who ask their device for reduced motion get the open laptop without the
-  spin, still dots and instant transitions.
+  spin, still dots, no turns and instant transitions.
 - **Browsers.** The layout needs container queries, so: Chrome and Edge 105+, Firefox 110+,
   Safari 16+. The browser tests pass in Chromium, Firefox and WebKit at desktop, tablet and phone
   size (`E2E_BROWSERS=chromium,webkit,firefox npm run test:e2e`). **Real Safari has not been

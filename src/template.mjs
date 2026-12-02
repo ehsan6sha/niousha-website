@@ -143,8 +143,16 @@ ${siteUrl ? `<link rel="canonical" href="${e(siteUrl + (fa ? 'fa/' : ''))}">
   const wordHtml = (id) => {
     const w = lockup.words.find((x) => x.id === id);
     const dots = slots.dots.map((s, i) => (s.word === id ? dotHtml(s, i) : '')).join('');
-    return `<div class="n3-wb" style="flex:${w.flex} 1 0px;aspect-ratio:${w.w} / ${w.h}"><svg class="n3-ink" aria-hidden="true" viewBox="${e(w.viewBox)}" preserveAspectRatio="none" style="animation-delay:${w.delay}s"><path fill="currentColor" d="${e(w.d)}"></path></svg>${dots}</div>`;
+    return `<div class="n3-wb" style="flex:${w.flex} 1 0px;aspect-ratio:${w.w} / ${w.h}"><svg class="n3-ink" data-ink="${e(w.id)}" aria-hidden="true" viewBox="${e(w.viewBox)}" preserveAspectRatio="none" style="animation-delay:${w.delay}s"><path fill="currentColor" d="${e(w.d)}"></path></svg>${dots}</div>`;
   };
+  // A dragged dot pushes the ink of the lettering aside. Each word gets a filter in its own
+  // outline units; the script places the push (a small displacement picture) and switches the
+  // filter on only while a dot is held or springing back. The picture's blue channel cuts the
+  // hole the dot sits in; outside it the flood colour means "no change".
+  const pushFilters = `<svg class="n3-fx" width="0" height="0" aria-hidden="true" focusable="false"><defs>${lockup.words.map((w) => {
+    const [x, y, width, height] = String(w.viewBox).split(/\s+/).map(Number);
+    return `<filter id="n3-push-${e(w.id)}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB" x="${x}" y="${y}" width="${width}" height="${height}"><feFlood flood-color="#8080ff" result="calm"></feFlood><feImage x="0" y="0" width="0" height="0" preserveAspectRatio="none" result="spot"></feImage><feMerge result="map"><feMergeNode in="calm"></feMergeNode><feMergeNode in="spot"></feMergeNode></feMerge><feDisplacementMap in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G" result="moved"></feDisplacementMap><feColorMatrix in="map" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0" result="keep"></feColorMatrix><feComposite in="moved" in2="keep" operator="in"></feComposite></filter>`;
+  }).join('')}</defs></svg>`;
   const spacer = (line) => `<span class="n3-sp" aria-hidden="true" style="flex:${Number(lockup.gaps[line])} 1 0px"></span>`;
   const indexHtml = top.map((it, i) => {
     const n = i + 1;
@@ -166,6 +174,7 @@ ${siteUrl ? `<link rel="canonical" href="${e(siteUrl + (fa ? 'fa/' : ''))}">
 <div class="n3-line n3-lineA">${wordHtml('A1')}${spacer('A')}${wordHtml('A2')}</div>
 <div class="n3-line n3-lineB">${wordHtml('B1')}${spacer('B')}${wordHtml('B2')}</div>
 </div>
+${pushFilters}
 </div>
 <div class="n3-bottom">
 <div class="n3-say">

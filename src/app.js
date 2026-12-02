@@ -95,7 +95,7 @@
     W: 0, H: 0, dpr: 1, g: 16, gx: [], gy: [], field: null, flood: null,
     dragB: null,
     vSeq: 0, hb: null, hbFor: null, hbUntil: 0,
-    press: null, pressUntil: 0,
+    press: null, pressUntil: 0, drag: null, carry: null,
     auto: false, autoT: 0, autoNext: null
   };
 
@@ -215,7 +215,9 @@
       var d = S.dotBy[S.hot];
       if (d) {
         d.el.classList.add('is-hot'); S.hotEls.push(d.el);
-        d.restX = hold ? 0 : d.ox; d.restY = hold ? 0 : d.oy;
+        // a hovered dot rests where it is; one coming back from being dragged rests at home
+        var home = hold || S.carry === d;
+        d.restX = home ? 0 : d.ox; d.restY = home ? 0 : d.oy;
         hydrate(d.el.querySelector('.n3-pv'));
       }
       if (indexBy[S.hot]) { indexBy[S.hot].classList.add('is-hot'); S.hotEls.push(indexBy[S.hot]); }
@@ -255,29 +257,122 @@
     if (S.coolT) window.clearTimeout(S.coolT);
     S.coolT = window.setTimeout(function () { S.coolT = 0; if (S.hot === k) setHot(null); }, 2400);
   }
-  // A screen without a mouse has no hover, so holding a finger on a dot expands it the same way.
-  // The preview stays a moment after the finger lifts (it was partly under the finger), and the
-  // click some browsers send after a long press opens nothing. A quick tap still opens the project.
+  // Holding a dot (mouse or finger, 0.4 s):
+  // - On a touch screen, which has no hover, the held dot expands the way a mouse hover expands
+  //   it. The preview stays a moment after the finger lifts (it was partly under the finger), the
+  //   click some browsers send after a long press opens nothing, and the turns stop.
+  // - Moving while held drags the dot: it follows the pointer, pushes the other dots, the
+  //   background dots and the ink of the lettering aside, and springs home when let go. Dragging
+  //   does not stop the turns (with a mouse, the hover before it already has), and opens nothing.
+  // A quick tap or click still opens the project; a held mouse let go without moving is a click.
   var LONG_PRESS = 400;
   function pressStart(e) {
-    if (e.pointerType === 'mouse' || S.open || S.busy) return;
-    autoStop();
-    var k = e.currentTarget.getAttribute('data-k');
+    if ((e.pointerType === 'mouse' && e.button !== 0) || S.open || S.busy) return;
+    var el = e.currentTarget, k = el.getAttribute('data-k'), touch = e.pointerType !== 'mouse';
     pressEnd();
-    var pr = { k: k, fired: false };
-    pr.t = window.setTimeout(function () { if (S.press === pr) { pr.fired = true; setHot(k); } }, LONG_PRESS);
+    var p0 = loc(e);
+    var pr = { k: k, el: el, id: e.pointerId, touch: touch, fired: false, dragging: false, x0: p0.x, y0: p0.y };
+    pr.t = window.setTimeout(function () {
+      if (S.press !== pr) return;
+      pr.fired = true;
+      if (touch) setHot(k);
+      try { el.setPointerCapture(pr.id); } catch (err) {}
+    }, LONG_PRESS);
     S.press = pr;
   }
-  /** Finger lifted, or the browser took the touch over for scrolling. */
-  function pressEnd() {
+  function pressMove(e) {
     var pr = S.press;
-    if (!pr) return;
+    if (!pr || e.pointerId !== pr.id || !pr.fired) return; // before the hold, a move is a scroll or an ordinary mouse move
+    var p = loc(e);
+    if (!pr.dragging) {
+      if (Math.abs(p.x - pr.x0) + Math.abs(p.y - pr.y0) < 6) return;
+      startDrag(pr, p);
+    }
+    S.drag.x = p.x; S.drag.y = p.y;
+    S.dirty = true;
+    if (e.cancelable) e.preventDefault();
+  }
+  /** Finger lifted or mouse let go, or the browser took the touch over for scrolling. */
+  function pressEnd(e) {
+    var pr = S.press;
+    if (!pr || (e && e.pointerId !== undefined && e.pointerId !== pr.id)) return;
     window.clearTimeout(pr.t);
     S.press = null;
-    if (!pr.fired) return;
+    try { pr.el.releasePointerCapture(pr.id); } catch (err) {}
+    if (pr.dragging) { endDrag(); S.pressUntil = performance.now() + 700; return; }
+    if (!pr.fired || !pr.touch) return;
+    autoStop();
     S.pressUntil = performance.now() + 700;
     if (S.coolT) window.clearTimeout(S.coolT);
     S.coolT = window.setTimeout(function () { S.coolT = 0; if (S.hot === pr.k && !S.open) setHot(null); }, 2400);
+  }
+  function startDrag(pr, p) {
+    var d = S.dotBy[pr.k];
+    if (!d) return;
+    pr.dragging = true;
+    if (S.hot === pr.k) setHot(null); // the dot itself is carried, not its preview
+    // held at the point where the press began, so the dot stays exactly under the pointer
+    S.drag = { d: d, gx: pr.x0 - (d.hx + d.ox), gy: pr.y0 - (d.hy + d.oy), x: p.x, y: p.y };
+    S.carry = d;
+    d.el.classList.add('is-held');
+    root.classList.add('n3-dragging');
+  }
+  function endDrag() {
+    if (S.drag) S.drag.d.el.classList.remove('is-held');
+    S.drag = null; // the dot springs home; S.carry keeps the push going until it has settled
+    root.classList.remove('n3-dragging');
+    S.dirty = true;
+  }
+
+  // The ink push: one displacement picture per hole size, drawn once and reused. Inside the hole
+  // (blue 0) the ink is cut away; between the hole and the rim, ink from the whole circle is
+  // squeezed outwards into the ring, so the letters look shoved aside rather than erased.
+  var inks = qa('.n3-ink').map(function (svg) {
+    var f = document.getElementById('n3-push-' + svg.getAttribute('data-ink'));
+    var vb = String(svg.getAttribute('viewBox') || '').split(/\s+/).map(Number);
+    return { svg: svg, path: svg.querySelector('path'), f: f, img: f && f.querySelector('feImage'), disp: f && f.querySelector('feDisplacementMap'), vb: vb, on: false, map: null };
+  }).filter(function (k) { return k.path && k.img && k.disp && k.vb.length === 4 && k.vb.every(isFinite); });
+  var pushMaps = {};
+  function pushMap(h) {
+    var key = h.toFixed(2);
+    if (pushMaps[key]) return pushMaps[key];
+    var N = 96, c = document.createElement('canvas');
+    c.width = N; c.height = N;
+    var g = c.getContext('2d'), im = g.createImageData(N, N), a = im.data;
+    for (var j = 0; j < N; j++) {
+      for (var i = 0; i < N; i++) {
+        var u = (i + 0.5) / (N / 2) - 1, v = (j + 0.5) / (N / 2) - 1, r = Math.sqrt(u * u + v * v), o = (j * N + i) * 4;
+        var R = 128, G = 128, B = 255;
+        if (r < h) B = 0;
+        else if (r < 1) {
+          var m = -(1 - r) / (1 - h); // -1 at the hole's edge, 0 at the rim: sample from nearer the centre
+          R = Math.round(128 + 127 * m * u / r); G = Math.round(128 + 127 * m * v / r);
+        }
+        a[o] = R; a[o + 1] = G; a[o + 2] = B; a[o + 3] = 255;
+      }
+    }
+    g.putImageData(im, 0, 0);
+    return (pushMaps[key] = c.toDataURL('image/png'));
+  }
+  /** Pushes the ink away from a circle at (cx, cy) in page units; R 0 takes the push away. */
+  function pushInk(cx, cy, R, hole) {
+    var rr = R > 0 ? root.getBoundingClientRect() : null, s = rr ? rr.width / (root.offsetWidth || rr.width) || 1 : 1;
+    for (var i = 0; i < inks.length; i++) {
+      var k = inks[i], b = rr ? k.svg.getBoundingClientRect() : null;
+      var L = b ? (b.left - rr.left) / s : 0, T = b ? (b.top - rr.top) / s : 0, W = b ? b.width / s : 0, H = b ? b.height / s : 0;
+      if (!b || !W || !H || cx + R < L || cx - R > L + W || cy + R < T || cy - R > T + H) {
+        if (k.on) { k.path.removeAttribute('filter'); k.on = false; }
+        continue;
+      }
+      var ux = k.vb[2] / W, uy = k.vb[3] / H, h = Math.min(0.9, hole / R), map = pushMap(h);
+      if (k.map !== map) { k.img.setAttribute('href', map); k.img.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', map); k.map = map; }
+      k.img.setAttribute('x', (k.vb[0] + (cx - R - L) * ux).toFixed(1));
+      k.img.setAttribute('y', (k.vb[1] + (cy - R - T) * uy).toFixed(1));
+      k.img.setAttribute('width', (2 * R * ux).toFixed(1));
+      k.img.setAttribute('height', (2 * R * uy).toFixed(1));
+      k.disp.setAttribute('scale', (2 * R * ux * h).toFixed(1));
+      if (!k.on) { k.path.setAttribute('filter', 'url(#' + k.f.id + ')'); k.on = true; }
+    }
   }
   // ---------------------------------------------------------------- the dots take turns
   // Until a visitor points at, clicks, taps or holds a dot (or its entry in the index), a random
@@ -448,10 +543,15 @@
       }
       hb = S.hb;
     }
+    // A dot being dragged, or springing home after it, pushes the others away from where it is now.
+    var cd = S.carry, cx = 0, cy = 0, cr = 0;
+    if (cd) { cx = cd.hx + cd.ox; cy = cd.hy + cd.oy; cr = cd.r || 20; }
     for (i = 0; i < S.dots.length; i++) {
       d = S.dots[i];
-      var tx = 0, ty = 0, pushed = false;
-      if (d.k === S.hot) {
+      var tx = 0, ty = 0, pushed = false, held = S.drag && S.drag.d === d;
+      if (held) {
+        tx = S.drag.x - S.drag.gx - d.hx; ty = S.drag.y - S.drag.gy - d.hy;
+      } else if (d.k === S.hot) {
         tx = d.restX || 0; ty = d.restY || 0;
       } else {
         if (hb) {
@@ -462,6 +562,13 @@
             tx = qx / qd * (need - qd); ty = qy / qd * (need - qd); pushed = true;
           }
         }
+        if (cd && cd !== d) {
+          var wx = d.hx + tx - cx, wy = d.hy + ty - cy, wd = Math.sqrt(wx * wx + wy * wy), wneed = cr + (d.r || 20) + 10;
+          if (wd < wneed) {
+            if (wd < 0.5) { wx = 0; wy = -1; wd = 1; }
+            tx += wx / wd * (wneed - wd); ty += wy / wd * (wneed - wd); pushed = true;
+          }
+        }
         if (!pushed && p.on && p.mouse && !S.open && !reduced) {
           var dx = p.x - d.hx, dy = p.y - d.hy, dist = Math.sqrt(dx * dx + dy * dy);
           if (dist < 150) { var f = 1 - dist / 150; tx = dx * 0.3 * f; ty = dy * 0.3 * f; }
@@ -469,7 +576,15 @@
       }
       var nx, ny;
       if (reduced) { nx = tx; ny = ty; d.vx = 0; d.vy = 0; }
-      else {
+      else if (held) {
+        // held: eased towards the pointer each frame (no spring, so it cannot overshoot however
+        // long a frame takes); its speed is kept so it swings when let go, within reason
+        var ease = Math.min(1, dt * 30);
+        nx = d.ox + (tx - d.ox) * ease; ny = d.oy + (ty - d.oy) * ease;
+        d.vx = dt > 0 ? clamp((nx - d.ox) / dt, -2500, 2500) : 0;
+        d.vy = dt > 0 ? clamp((ny - d.oy) / dt, -2500, 2500) : 0;
+      } else {
+        // let go (or never held): the usual bouncy spring brings it home
         var ax = (tx - d.ox) * 170 - d.vx * 13, ay = (ty - d.oy) * 170 - d.vy * 13;
         d.vx += ax * dt; d.vy += ay * dt;
         nx = d.ox + d.vx * dt; ny = d.oy + d.vy * dt;
@@ -479,6 +594,16 @@
         d.ox = nx; d.oy = ny;
         d.el.style.translate = nx.toFixed(1) + 'px ' + ny.toFixed(1) + 'px';
         if (d.k === bl.k && bl.a > 0.01) S.dirty = true;
+        if (d === cd) S.dirty = true;
+      }
+    }
+    if (cd) {
+      if (!S.drag && cd.vx === 0 && cd.vy === 0) {
+        S.carry = null; // home and still: the ink and the background close up again
+        pushInk(0, 0, 0, 0);
+        S.dirty = true;
+      } else {
+        pushInk(cd.hx + cd.ox, cd.hy + cd.oy, cr * 2.4 + 18, cr + 4);
       }
     }
     if (S.dirty) { S.dirty = false; drawField(); }
@@ -492,6 +617,9 @@
     var px = p.on && !reduced ? p.x : -1e5, py = p.on && !reduced ? p.y : -1e5;
     var bx = 0, by = 0, br = 0, bd = bl.k ? S.dotBy[bl.k] : null;
     if (bd && bl.a > 0.01) { bx = bd.hx + bd.ox; by = bd.hy + bd.oy; br = bl.rad * bl.a; }
+    // a dragged dot shoves the background dots outwards, into a ring around it
+    var cd = S.carry, qx = 0, qy = 0, qr = 0;
+    if (cd) { qx = cd.hx + cd.ox; qy = cd.hy + cd.oy; qr = (cd.r || 20) * 2.6 + 30; }
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.clearRect(0, 0, W, H);
     var col = [];
@@ -499,6 +627,13 @@
     c.beginPath();
     for (var i = 0; i < n; i++) {
       var x = xs[i], y = ys[i], r = 1.15;
+      if (qr) {
+        var sx = x - qx, sy = y - qy, s2 = sx * sx + sy * sy;
+        if (s2 < qr * qr) {
+          var sd = Math.sqrt(s2) || 0.001, shove = (qr - sd) * 0.6;
+          x += sx / sd * shove; y += sy / sd * shove;
+        }
+      }
       var dx = x - px, dy = y - py, d2 = dx * dx + dy * dy;
       if (d2 < 22500) { var f = 1 - Math.sqrt(d2) / 150; r += 2.6 * f * f; }
       if (br > 0) {
@@ -886,8 +1021,12 @@
     // A finger "leaves" the dot as it lifts; only a mouse leaving ends the hover.
     on(el, 'pointerleave', function (e) { if (e.pointerType === 'mouse') cool(); });
     on(el, 'pointerdown', pressStart);
+    on(el, 'pointermove', pressMove);
     on(el, 'pointerup', pressEnd);
     on(el, 'pointercancel', pressEnd);
+    // once a finger has held a dot, moving it drags the dot instead of scrolling the page
+    on(el, 'touchmove', function (e) { if (S.press && S.press.fired && e.cancelable) e.preventDefault(); }, { passive: false });
+    on(el, 'dragstart', function (e) { e.preventDefault(); });
     // no copy/share menu or text selection while a finger is held on a dot
     on(el, 'contextmenu', function (e) { if (S.press || performance.now() < S.pressUntil) e.preventDefault(); });
     on(el, 'focus', onFocus);
