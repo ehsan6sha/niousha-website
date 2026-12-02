@@ -118,12 +118,15 @@
     var s = deviceScreen();
     if (s) qa('.n3-tile[data-page="' + page + '"] img', s).forEach(hydrate);
   }
-  /** The lid picture and the wood of the table, fetched only where the laptop is shown (not on a phone). */
+  /**
+   * The lid picture and the wood of the table, fetched only where the laptop is shown (not on a
+   * phone). A browser that cannot draw 3D never shows the closed lid, so it skips that picture.
+   */
   function dressTable() {
     if (deviceScreen() !== scr) return;
-    qa('img[data-lazy]', track).forEach(hydrate);
+    if (!flat) qa('img[data-lazy]', track).forEach(hydrate);
     var bg = table && table.getAttribute('data-bg');
-    if (bg && !table.style.backgroundImage) table.style.backgroundImage = 'url("' + bg.replace(/["\\]/g, '') + '")';
+    if (bg && !table.style.backgroundImage) table.style.backgroundImage = 'url("' + bg.replace(/["\\\r\n\f]/g, '') + '")';
   }
   function tilesNear() {
     if (S.tilesReady) return;
@@ -274,10 +277,12 @@
       // At the end the open screen nearly fills the view and the keyboard runs off the bottom edge.
       var endW = Math.min(0.86 * SW, (0.9 * SH - topPad) / RATIO);
       var s0 = 0.8, s1 = Math.max(s0, endW / W0), sc = s0 + (s1 - s0) * e3;
-      // The laptop and the objects grow by a real change of size (--w), not a scale, so the screen
-      // stays sharp; the table top is only scaled, which costs nothing.
-      var LW = W0 * sc, LH = LW * RATIO, wpx = LW.toFixed(1) + 'px';
+      // The laptop and the objects are laid out once at their final size (--w) and shrunk with a
+      // transform until the end of the scroll, where the scale is exactly 1: the screen is sharp
+      // when it fills the view, and the zoom costs no layout on each frame.
+      var LW = W0 * sc, LH = LW * RATIO, wpx = (W0 * s1).toFixed(1) + 'px', k = (sc / s1).toFixed(4);
       if (S.wpx !== wpx) { S.wpx = wpx; zoom.style.setProperty('--w', wpx); }
+      zoom.style.transform = k === '1.0000' ? 'none' : 'scale3d(' + k + ',' + k + ',' + k + ')';
       var tsc = 'scale(' + sc.toFixed(4) + ')';
       if (table) table.style.transform = tsc;
       if (tlight) tlight.style.transform = tsc;

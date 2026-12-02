@@ -87,7 +87,7 @@ a{color:inherit}
 .n3-table,.n3-tlight{position:absolute;left:50%;top:calc(var(--w0)*-1.617);width:calc(var(--w0)*4.4);height:calc(var(--w0)*3.048);margin-left:calc(var(--w0)*-2.2);transform-origin:50% calc(var(--w0)*1.617);transform:scale(.8);pointer-events:none;will-change:transform}
 .n3-table{background-color:#c2925f;background-size:calc(var(--w0)*1.25) calc(var(--w0)*1.25)}
 .n3-tlight{background-image:radial-gradient(ellipse 30% 26% at 47% 60%,rgba(255,240,210,.34),rgba(255,240,210,0) 100%),radial-gradient(ellipse 62% 58% at 50% 62%,rgba(40,22,6,0) 40%,rgba(40,22,6,.36) 100%),linear-gradient(rgba(60,35,10,.3),rgba(60,35,10,0) 2.2%)}
-.n3-zoom{--w:calc(var(--w0)*.8);position:absolute;top:0;left:50%;width:var(--w);margin-left:calc(var(--w)/-2);aspect-ratio:1434/892;transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
+.n3-zoom{--w:calc(var(--w0)*.8);position:absolute;top:0;left:50%;width:var(--w);margin-left:calc(var(--w)/-2);aspect-ratio:1434/892;transform-origin:50% 0;transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
 .n3-objs{position:absolute;inset:0;pointer-events:none;transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
 .n3-objs>*{position:absolute}
 .n3-nb{border-radius:calc(var(--w)*.012);background:linear-gradient(135deg,#2f6b62,#224d47);box-shadow:calc(var(--w)*.004) calc(var(--w)*.004) 0 #ece6d8,calc(var(--w)*.008) calc(var(--w)*.008) 0 #1c403b,calc(var(--w)*.024) calc(var(--w)*.032) calc(var(--w)*.04) rgba(45,24,6,.45)}
@@ -142,7 +142,7 @@ a{color:inherit}
 /* a browser that cannot draw 3D gets the screen alone, flat on the table seen from above, instead
    of a collapsed laptop; the cup (built in 3D) and the laptop's shadow and sides are left out */
 .n3-flat .n3-base,.n3-flat .n3-out,.n3-flat .n3-bf,.n3-flat .n3-bl,.n3-flat .n3-br,.n3-flat .n3-lsh,.n3-flat .n3-cup{display:none}
-.n3-flat .n3-scene,.n3-flat .n3-lap,.n3-flat .n3-lid,.n3-flat .n3-in{transform:none}
+.n3-flat .n3-lap,.n3-flat .n3-lid,.n3-flat .n3-in{transform:none}
 
 /* page arrows inside the screen (only shown when there is more than one page) */
 .n3-pager{display:contents}
