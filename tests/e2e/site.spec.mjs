@@ -54,12 +54,15 @@ test.describe('loading', () => {
     expect(media).toHaveLength(1);
   });
 
-  test('on a touch device no further images load while the page sits idle', async ({ page }, info) => {
+  test('on a touch device, while the page sits idle, only the previews of the dots taking turns are fetched', async ({ page }, info) => {
     test.skip(!isPhone(info), 'the idle warm-up of hover previews only exists on devices with a mouse');
     const media = watchMedia(page);
     await page.goto('n23/');
     await page.waitForTimeout(8000);
-    expect(media).toHaveLength(1);
+    // the first dot, the dot whose turn came at about 5 s, and the one fetched ahead for about 8 s
+    expect(media.length).toBeLessThanOrEqual(4);
+    const previews = await page.locator('.n3-dot .n3-pv').evaluateAll((els) => els.map((e) => e.getAttribute('srcset') || e.getAttribute('data-srcset')).join(' '));
+    for (const url of media) expect(previews).toContain(url.split('/site/n23/')[1]);
   });
 
   test('on a connection the browser reports as slow, hover previews are not fetched ahead of time', async ({ page }, info) => {
@@ -119,6 +122,81 @@ test.describe('the ten dots', () => {
     await expect(dot.locator('.n3-soon')).toBeVisible();
     await expect(page.locator('.n3-world.n3-open')).toHaveCount(0);
     await expect(homeInert(page)).not.toHaveAttribute('inert', '');
+  });
+
+  /** Which dot shows its preview, and whether at the small size; sampled `times` times, `gap` ms apart. */
+  const sampleHot = async (page, times, gap) => {
+    const seen = [];
+    for (let i = 0; i < times; i++) {
+      seen.push(await page.evaluate(() => {
+        const hot = [...document.querySelectorAll('.n3-dot.is-hot')].map((d) => d.getAttribute('data-dot'));
+        return { hot, small: document.querySelector('.n3-root').hasAttribute('data-hold') };
+      }));
+      if (i < times - 1) await page.waitForTimeout(gap);
+    }
+    return seen;
+  };
+
+  test('left alone, a different dot takes the small preview every three seconds, one at a time', async ({ page }) => {
+    await page.goto('n9/');
+    await page.waitForTimeout(3500);
+    const seen = await sampleHot(page, 4, 3000); // about 3.5, 6.5, 9.5 and 12.5 s after opening
+    for (const s of seen) {
+      expect(s.hot).toHaveLength(1); // the dot before it has closed
+      expect(s.small).toBe(true); // the small size the first dot shows, not the full one
+    }
+    for (let i = 1; i < seen.length; i++) expect(seen[i].hot[0]).not.toBe(seen[i - 1].hot[0]);
+    const real = await page.locator('.n3-dot:not([data-soon])').evaluateAll((els) => els.map((e) => e.getAttribute('data-dot')));
+    for (const s of seen) expect(real).toContain(s.hot[0]); // only dots with a project take turns
+  });
+
+  test('pointing at a dot stops the turns for good', async ({ page }, info) => {
+    test.skip(isPhone(info), 'pointing needs a mouse');
+    await page.goto('n9/');
+    await page.waitForTimeout(6000);
+    await page.locator('.n3-dot[data-dot="7"]').hover();
+    await page.waitForTimeout(400);
+    await page.mouse.move(5, 5); // away, onto the header
+    await page.waitForTimeout(1200);
+    const seen = await sampleHot(page, 4, 2000);
+    for (const s of seen) expect(s.hot).toEqual([]);
+  });
+
+  test('pointing at the dot whose turn it is gives it the full preview, which closes when the mouse leaves', async ({ page }, info) => {
+    test.skip(isPhone(info), 'pointing needs a mouse');
+    await page.goto('n9/');
+    await page.waitForTimeout(5800); // the second dot has had its turn
+    const [now] = (await sampleHot(page, 1, 0))[0].hot;
+    await page.locator(`.n3-dot[data-dot="${now}"]`).hover({ force: true });
+    await page.waitForTimeout(300);
+    const during = (await sampleHot(page, 1, 0))[0];
+    expect(during).toEqual({ hot: [now], small: false });
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(1200);
+    expect((await sampleHot(page, 1, 0))[0].hot).toEqual([]);
+  });
+
+  test('holding a finger on a dot stops the turns for good', async ({ page, browserName }, info) => {
+    test.skip(!isPhone(info) || browserName !== 'chromium', 'real touch input is sent through Chromium on the phone size');
+    await page.goto('n9/');
+    await page.waitForTimeout(2500);
+    const cdp = await page.context().newCDPSession(page);
+    const r = await page.locator('.n3-dot[data-dot="7"] .n3-fill').boundingBox();
+    const p = { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) };
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] });
+    await page.waitForTimeout(700);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(3000); // the held preview closes 2.4 s after the finger lifts
+    const seen = await sampleHot(page, 4, 2000);
+    for (const s of seen) expect(s.hot).toEqual([]);
+  });
+
+  test('visitors who ask for less motion get no turns: the first dot keeps its preview', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('n9/');
+    await page.waitForTimeout(1000);
+    const seen = await sampleHot(page, 3, 3500);
+    for (const s of seen) expect(s.hot).toEqual(['1']);
   });
 
   test('on a touch screen a long press expands a dot like a mouse hover, without opening it; a quick tap still opens it', async ({ page, browserName }, info) => {

@@ -95,7 +95,8 @@
     W: 0, H: 0, dpr: 1, g: 16, gx: [], gy: [], field: null, flood: null,
     dragB: null,
     vSeq: 0, hb: null, hbFor: null, hbUntil: 0,
-    press: null, pressUntil: 0
+    press: null, pressUntil: 0,
+    auto: false, autoT: 0, autoNext: null
   };
 
   // ---------------------------------------------------------------- lazy images
@@ -222,9 +223,11 @@
     } else {
       root.removeAttribute('data-hot'); root.removeAttribute('data-hold');
       S.bl.t = 0;
+      // While the dots are still taking turns, the first dot comes back; once a visitor has
+      // touched a dot, nothing opens by itself any more.
       S.idleT = window.setTimeout(function () {
         S.idleT = 0;
-        if (!S.hot && !S.open && !S.busy && S.firstKey) setHot(S.firstKey, true);
+        if (S.auto && !S.hot && !S.open && !S.busy && S.firstKey) setHot(S.firstKey, true);
       }, 1400);
     }
     S.dirty = true;
@@ -236,14 +239,15 @@
   }
   function onEnter(e) {
     if (e.pointerType !== 'mouse') return;
-    var k = e.currentTarget.getAttribute('data-k');
-    if (S.hot === k && root.hasAttribute('data-hold')) return;
-    setHot(k);
+    autoStop();
+    // Also the dot whose turn it is: its small preview becomes the full hover preview, and it
+    // closes when the mouse leaves, like any other dot.
+    setHot(e.currentTarget.getAttribute('data-k'));
   }
   function onFocus(e) {
     var ok = false;
     try { ok = e.currentTarget.matches(':focus-visible'); } catch (err) {}
-    if (ok) setHot(e.currentTarget.getAttribute('data-k'));
+    if (ok) { autoStop(); setHot(e.currentTarget.getAttribute('data-k')); }
   }
   /** A dot with no project yet: show its "coming soon" preview for a moment. */
   function peekSoon(k) {
@@ -257,6 +261,7 @@
   var LONG_PRESS = 400;
   function pressStart(e) {
     if (e.pointerType === 'mouse' || S.open || S.busy) return;
+    autoStop();
     var k = e.currentTarget.getAttribute('data-k');
     pressEnd();
     var pr = { k: k, fired: false };
@@ -274,7 +279,58 @@
     if (S.coolT) window.clearTimeout(S.coolT);
     S.coolT = window.setTimeout(function () { S.coolT = 0; if (S.hot === pr.k && !S.open) setHot(null); }, 2400);
   }
+  // ---------------------------------------------------------------- the dots take turns
+  // Until a visitor points at, clicks, taps or holds a dot (or its entry in the index), a random
+  // dot with a project takes the small preview every three seconds (the size the first dot shows
+  // at load) and the one before it closes. The first touch of a dot stops this for good. The next
+  // dot's picture is fetched one turn ahead, so it is ready when its turn comes. On a slow or
+  // data-saving connection only pictures already fetched take part, so the turns fetch nothing.
+  // Turns pause while a project is open, the lettering is scrolled out of view or the tab is hidden.
+  var AUTO_EVERY = 3000;
+  var lockEl = q('.n3-lock');
+  function previewOf(d) { return d && (d.pv || (d.pv = d.el.querySelector('.n3-pv'))); }
+  function autoPool(except) {
+    return S.dots.filter(function (d) {
+      if (d.k === except || d.k.indexOf('soon-') === 0) return false;
+      var img = previewOf(d);
+      return !saveData || !!(img && img.getAttribute('src'));
+    });
+  }
+  function autoPick(except) {
+    var pool = autoPool(except);
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)].k : null;
+  }
+  function autoStop() {
+    S.auto = false;
+    if (S.autoT) { window.clearTimeout(S.autoT); S.autoT = 0; }
+  }
+  function lockInView() {
+    if (!lockEl) return false;
+    var b = lockEl.getBoundingClientRect(), r = root.getBoundingClientRect();
+    return b.bottom > r.top && b.top < r.bottom;
+  }
+  function autoStep() {
+    S.autoT = window.setTimeout(autoStep, AUTO_EVERY);
+    if (!S.auto || document.hidden || S.open || S.busy || !lockInView()) return;
+    if (S.hot && !root.hasAttribute('data-hold')) return; // a full preview someone asked for is showing
+    var k = S.autoNext && S.autoNext !== S.hot ? S.autoNext : autoPick(S.hot);
+    if (!k) return;
+    setHot(k, true);
+    S.autoNext = autoPick(k);
+    if (S.autoNext && !saveData) hydrate(previewOf(S.dotBy[S.autoNext]));
+  }
+  function autoStart() {
+    S.auto = !reduced && autoPool(null).length >= 2;
+    if (!S.auto) return;
+    S.autoNext = autoPick(S.firstKey);
+    // The first dot's preview pops in about two seconds after load; the first turn comes three
+    // seconds later, and its picture is fetched two seconds ahead of it.
+    window.setTimeout(function () { if (S.auto && S.autoNext && !saveData) hydrate(previewOf(S.dotBy[S.autoNext])); }, 3000);
+    S.autoT = window.setTimeout(autoStep, 2000 + AUTO_EVERY);
+  }
+
   function activate(k) {
+    autoStop();
     if (k.indexOf('soon-') === 0) { peekSoon(k); return; }
     open(k, originOf(k), false);
   }
@@ -886,6 +942,7 @@
     S.bl.k = first.k; S.bl.color = first.color; S.bl.rad = 190; S.bl.t = 1;
     S.hbUntil = performance.now() + 3600; // its preview pops in about two seconds after load
   }
+  autoStart();
   resize();
   try { new ResizeObserver(resize).observe(root); } catch (err) { on(window, 'resize', resize); }
   setPage(0);
