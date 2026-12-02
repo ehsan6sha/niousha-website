@@ -94,7 +94,8 @@
     idleT: 0, coolT: 0, sraf: 0,
     W: 0, H: 0, dpr: 1, g: 16, gx: [], gy: [], field: null, flood: null,
     dragB: null,
-    vSeq: 0, hb: null, hbFor: null, hbUntil: 0
+    vSeq: 0, hb: null, hbFor: null, hbUntil: 0,
+    press: null, pressUntil: 0
   };
 
   // ---------------------------------------------------------------- lazy images
@@ -249,6 +250,29 @@
     setHot(k);
     if (S.coolT) window.clearTimeout(S.coolT);
     S.coolT = window.setTimeout(function () { S.coolT = 0; if (S.hot === k) setHot(null); }, 2400);
+  }
+  // A screen without a mouse has no hover, so holding a finger on a dot expands it the same way.
+  // The preview stays a moment after the finger lifts (it was partly under the finger), and the
+  // click some browsers send after a long press opens nothing. A quick tap still opens the project.
+  var LONG_PRESS = 400;
+  function pressStart(e) {
+    if (e.pointerType === 'mouse' || S.open || S.busy) return;
+    var k = e.currentTarget.getAttribute('data-k');
+    pressEnd();
+    var pr = { k: k, fired: false };
+    pr.t = window.setTimeout(function () { if (S.press === pr) { pr.fired = true; setHot(k); } }, LONG_PRESS);
+    S.press = pr;
+  }
+  /** Finger lifted, or the browser took the touch over for scrolling. */
+  function pressEnd() {
+    var pr = S.press;
+    if (!pr) return;
+    window.clearTimeout(pr.t);
+    S.press = null;
+    if (!pr.fired) return;
+    S.pressUntil = performance.now() + 700;
+    if (S.coolT) window.clearTimeout(S.coolT);
+    S.coolT = window.setTimeout(function () { S.coolT = 0; if (S.hot === pr.k && !S.open) setHot(null); }, 2400);
   }
   function activate(k) {
     if (k.indexOf('soon-') === 0) { peekSoon(k); return; }
@@ -801,9 +825,15 @@
   qa('[data-dot]').forEach(function (el) {
     var d = { el: el, k: el.getAttribute('data-k'), color: el.getAttribute('data-c') || INK, hx: 0, hy: 0, ox: 0, oy: 0, vx: 0, vy: 0, r: 0 };
     S.dots.push(d); S.dotBy[d.k] = d;
-    on(el, 'click', function () { activate(d.k); });
+    on(el, 'click', function () { if (performance.now() < S.pressUntil) return; activate(d.k); });
     on(el, 'pointerenter', onEnter);
-    on(el, 'pointerleave', cool);
+    // A finger "leaves" the dot as it lifts; only a mouse leaving ends the hover.
+    on(el, 'pointerleave', function (e) { if (e.pointerType === 'mouse') cool(); });
+    on(el, 'pointerdown', pressStart);
+    on(el, 'pointerup', pressEnd);
+    on(el, 'pointercancel', pressEnd);
+    // no copy/share menu or text selection while a finger is held on a dot
+    on(el, 'contextmenu', function (e) { if (S.press || performance.now() < S.pressUntil) e.preventDefault(); });
     on(el, 'focus', onFocus);
     on(el, 'blur', cool);
   });

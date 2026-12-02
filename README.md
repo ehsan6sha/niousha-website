@@ -266,7 +266,9 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
 - **Speed.** Each page is one HTML file with its text in it, one stylesheet and one script: about
   36 KB compressed together with nine projects (measured: 16 + 7.5 + 12), not counting the three
   font files (about 90 KB, shown with a fallback until they arrive). When the page opens it
-  requests exactly one project picture (3 to 8 KB). Hover previews load on hover; the screen's
+  requests exactly one project picture (3 to 8 KB). Hover previews load on hover (on a touch
+  screen, a long press on a dot is the hover: it expands the dot without opening it; a quick tap
+  opens the project); the screen's
   pictures, the laptop lid and the table top (24 and 22 KB; never on a phone, which shows no
   table) load once the visitor starts scrolling towards the laptop, one page of ten at a time; a project's pictures
   load when it is opened; full-size pictures load in the viewer. On a mouse device with a normal

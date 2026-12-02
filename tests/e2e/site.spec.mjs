@@ -121,6 +121,37 @@ test.describe('the ten dots', () => {
     await expect(homeInert(page)).not.toHaveAttribute('inert', '');
   });
 
+  test('on a touch screen a long press expands a dot like a mouse hover, without opening it; a quick tap still opens it', async ({ page, browserName }, info) => {
+    test.skip(!isPhone(info) || browserName !== 'chromium', 'real touch input is sent through Chromium on the phone size');
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // dots at rest, so the finger lands where measured
+    await page.goto('n9/');
+    await page.waitForTimeout(800);
+    const cdp = await page.context().newCDPSession(page);
+    const centre = async (n) => {
+      const r = await page.locator(`.n3-dot[data-dot="${n}"] .n3-fill`).boundingBox();
+      return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) };
+    };
+    const touch = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: p.x, y: p.y }] });
+    const dot = page.locator('.n3-dot[data-dot="7"]');
+
+    const p = await centre(7);
+    await touch('touchStart', p);
+    await page.waitForTimeout(800);
+    await expect(dot).toHaveClass(/is-hot/); // expanded while the finger is down
+    await touch('touchEnd', p);
+    await page.waitForTimeout(600);
+    await expect(page.locator('.n3-world.n3-open')).toHaveCount(0); // lifting the finger opens nothing
+    await expect(dot).toHaveClass(/is-hot/); // and the preview stays a moment, no longer under the finger
+    await page.waitForTimeout(3000);
+    await expect(dot).not.toHaveClass(/is-hot/);
+
+    const q = await centre(7);
+    await touch('touchStart', q);
+    await page.waitForTimeout(60);
+    await touch('touchEnd', q);
+    await worldOpen(page, await dot.getAttribute('data-k'));
+  });
+
   test('the middle of every dot belongs to that dot, even where dots sit close together', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' }); // dots at rest, not bobbing
     await page.goto('n9/');
