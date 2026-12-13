@@ -540,7 +540,7 @@
       el.appendChild(img);
       // each dot sets off between 0.40 and 0.56 of the way and lands 0.26 later (0.66 to 0.82)
       var a = FALL_ORDER[i % FALL_ORDER.length] / 9;
-      flyers.push({ d: d, el: el, img: img, fill: d.el.querySelector('.n3-fill'), ps: 0.4 + 0.16 * a, pl: 0.66 + 0.16 * a, on: false, caught: false, off: null, rx: 0, tf: '', src: '', tiles: {} });
+      flyers.push({ d: d, el: el, img: img, fill: d.el.querySelector('.n3-fill'), ps: 0.4 + 0.16 * a, pl: 0.66 + 0.16 * a, on: false, caught: false, rx: 0, tf: '', src: '', tiles: {} });
     });
     if (!flyers.length) return;
     var layer = document.createElement('div');
@@ -593,8 +593,8 @@
   /** The line the dots are caught on: the top of a caught dot, this far below the top edge. */
   function lineY() { return (root.offsetWidth || 0) < 700 ? 8 : 12; }
   /**
-   * A dot reached by keyboard while it waits at the top (unseen in the name): the name comes back
-   * down far enough to show it in its place, so the focus is never on a dot nobody can see.
+   * A dot reached with the Tab key while it waits at the top (unseen in the name): the name comes
+   * back down far enough to show it in its place, so the focus is never on a dot nobody can see.
    */
   function bringBack(d) {
     if (!home || !isCaught(d)) return;
@@ -603,7 +603,6 @@
   }
   function catchDot(f, caught) {
     f.caught = caught;
-    f.off = null; // where it was drawn when caught: noted afresh each time
     f.d.el.classList.toggle('is-caught', caught);
     // a preview showing on a dot that is caught closes: the dot it belongs to has left the name
     if (caught && S.hot === f.d.k) setHot(null);
@@ -628,15 +627,20 @@
       if (show !== f.on) { f.on = show; f.el.classList.toggle('is-on', show); }
       if (show) shown.push({ f: f, t: t, u: u, c: clamp(past / roll, 0, 1), b: null });
     }
-    // Where each circle is drawn right now (the screen is still turning and coming closer), and
-    // where each dot caught this moment was drawn: all read first, then all the flying dots
+    // Where each circle, or each dot not yet settled on the line, is drawn right now (the screen
+    // is still turning and coming closer; the dot bobs): all read first, then all the flying dots
     // written, so the browser works out the page once.
     var rr = shown.length ? root.getBoundingClientRect() : null, s = rr ? rr.width / (root.offsetWidth || rr.width) || 1 : 1;
+    var rolling = false;
     for (i = 0; i < shown.length; i++) {
       var it = shown[i];
       if (it.u > 0) it.b = it.t.tc.getBoundingClientRect();
-      else if (!it.f.off && it.c < 1 && it.f.fill) it.b = it.f.fill.getBoundingClientRect();
+      else if (it.c < 1 && it.f.fill) { it.b = it.f.fill.getBoundingClientRect(); rolling = true; }
     }
+    // While a caught dot is still settling, it is drawn again on every frame, not only when the
+    // page scrolls: it keeps up with its dot (which goes on bobbing, or being pushed), so it never
+    // twitches when the scroll stops and starts again.
+    S.rolling = rolling; S.rollP = p;
     for (i = 0; i < shown.length; i++) {
       f = shown[i].f; t = shown[i].t; u = shown[i].u;
       var b = shown[i].b, c = shown[i].c, e = c * c * (3 - 2 * c);
@@ -652,22 +656,17 @@
         var ew = b.width / s, eh = b.height / s, g = u * u;
         x = lx + (ex - lx) * u * u * (3 - 2 * u); y = ly + (ey - ly) * g;
         w = 2 * r0 + (ew - 2 * r0) * g; h = 2 * r0 + (eh - 2 * r0) * g;
-      } else {
-        // Just caught: it takes over exactly where the dot was drawn (mid-bob, pushed aside by a
-        // preview, or pulled towards the pointer), and that is noted once; from there it settles
-        // onto the line with the scroll alone, whatever the hidden dot in the name does meanwhile.
-        // A disc drawn far from its own button is still dropping into the name at load; it is
-        // not followed.
-        if (b) {
-          var bx = (b.left + b.width / 2 - rr.left) / s, by = (b.top + b.height / 2 - rr.top) / s;
-          var near = Math.abs(bx - (f.d.hx + f.d.ox)) < 2 * r0 + 24 && Math.abs(by - (f.d.hy + f.d.oy)) < 2 * r0 + 24;
-          f.off = near ? { x: bx - f.d.hx, y: by - f.d.hy, w: b.width / s, h: b.height / s } : { x: 0, y: 0, w: w, h: h };
-        }
-        var o = f.off;
-        if (o) {
+      } else if (b) {
+        // Just caught: it is exactly where its dot is drawn (mid-bob, pushed aside by a preview,
+        // or pulled towards the pointer), and it settles onto the line as the scroll goes on,
+        // keeping that share of its dot's offset that is not yet settled. So it takes over without
+        // a jump on the way down, and hands back without one on the way up. A disc drawn far from
+        // its own button is still dropping into the name at load; it is not followed.
+        var bx = (b.left + b.width / 2 - rr.left) / s, by = (b.top + b.height / 2 - rr.top) / s;
+        if (Math.abs(bx - (f.d.hx + f.d.ox)) < 2 * r0 + 24 && Math.abs(by - (f.d.hy + f.d.oy)) < 2 * r0 + 24) {
           var k = 1 - e;
-          x += o.x * k; y += o.y * k;
-          w += (o.w - w) * k; h += (o.h - h) * k;
+          x += (bx - f.d.hx) * k; y += (by - f.d.hy) * k;
+          w += (b.width / s - w) * k; h += (b.height / s - h) * k;
         }
       }
       // a 2D transform without a layer hint: the browser redraws it sharp at each size
@@ -1204,11 +1203,15 @@
   // ---------------------------------------------------------------- wiring
   function on(el, type, fn, opts) { if (el) el.addEventListener(type, fn, opts || false); }
 
+  S.tabAt = -1e9;
+  on(document, 'keydown', function (e) { if (e.key === 'Tab') S.tabAt = performance.now(); }, true);
   qa('[data-dot]').forEach(function (el) {
     var d = { el: el, k: el.getAttribute('data-k'), color: el.getAttribute('data-c') || INK, hx: 0, hy: 0, ox: 0, oy: 0, vx: 0, vy: 0, r: 0 };
     S.dots.push(d); S.dotBy[d.k] = d;
     on(el, 'click', function () { if (performance.now() < S.pressUntil) return; activate(d.k); });
-    on(el, 'focus', function () { bringBack(d); });
+    // Only a visitor moving through the page with the Tab key: focus the page hands back (closing
+    // a project) or the window regains (switching back to this tab) leaves the page where it is.
+    on(el, 'focus', function () { if (performance.now() - S.tabAt < 500) bringBack(d); });
     on(el, 'pointerenter', onEnter);
     // A finger "leaves" the dot as it lifts; only a mouse leaving ends the hover.
     on(el, 'pointerleave', function (e) { if (e.pointerType === 'mouse') cool(); });
@@ -1307,6 +1310,8 @@
     try { if (S.tr) stepTr(t); } catch (err) { finishBrokenTransition(); }
     try {
       if (!S.open || S.tr) stepHome(dt);
+      // a caught dot still settling onto the line keeps up with its dot (unless a scroll is about to draw it anyway)
+      if (S.rolling && !S.sraf && !S.open) dropDots(S.rollP);
       if (S.sim) stepSim(dt, t);
     } catch (err) {}
   };

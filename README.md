@@ -322,7 +322,7 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
   back up runs it backwards and the dots return to the name. Coming-soon dots stay in the name, and
   a dot held in the hand is caught only once it is let go.
   The screen takes clicks once every dot has landed. The line and the gap between the dots are
-  `lineY` and `ROW_EDGE`/`ROW_GAP` in `src/app.js`. A dot reached with the keyboard while it waits at the top brings the name back down, so it is seen in its place.
+  `lineY` and `ROW_EDGE`/`ROW_GAP` in `src/app.js`. A dot reached with the Tab key while it waits at the top brings the name back down, so it is seen in its place.
 - **The pause before the resume.** Once the screen is fully open, it stays in view for one more
   screen-height of scrolling before the resume comes up. The length is `--hold` on `.n3-track`
   in `src/styles.css` (`100cqh` = one screen); the script reads it from there.

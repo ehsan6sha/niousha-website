@@ -791,32 +791,97 @@ test.describe('the dots fall into the screen', () => {
     }
   });
 
-  test('a caught dot settles onto the line with the scroll alone, whatever its dot in the name does meanwhile', async ({ page }) => {
+  /** Holds every dot's bob at this point of its swing (0 at rest, 0.35 lifted and grown). */
+  const bobAt = (page, phase) => page.evaluate((ph) => document.getAnimations().filter((a) => a.animationName === 'n3-bob').forEach((a) => { a.currentTime = (a.effect.getTiming().delay || 0) + ph * 2600; }), phase);
+  /** The project dot highest in the name (the first to be caught), with its top at rest. */
+  const highest = (page) => page.locator('.n3-dot:not([data-soon])').evaluateAll((els) => els.map((e) => {
+    const oy = parseFloat((e.style.translate || '').split(' ')[1]) || 0;
+    return { k: e.getAttribute('data-k'), top: e.getBoundingClientRect().top - oy };
+  }).sort((a, b) => a.top - b.top)[0]);
+  const lineOf = (page) => (page.viewportSize().width < 700 ? 8 : 12);
+  /** Scrolls the page to y and lets it draw. */
+  const scrollY = (page, y) => page.evaluate(async (v) => {
+    const h = document.querySelector('[data-n3="home"]');
+    h.scrollTop = v; h.dispatchEvent(new Event('scroll'));
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  }, y);
+
+  test('a caught dot keeps following its dot as it settles onto the line, so it never twitches when the scroll stops and starts again', async ({ page }) => {
     await page.goto('n9/');
     await still(page);
-    const line = page.viewportSize().width < 700 ? 8 : 12;
-    const bobAt = (phase) => page.evaluate((ph) => document.getAnimations().filter((a) => a.animationName === 'n3-bob').forEach((a) => { a.currentTime = (a.effect.getTiming().delay || 0) + ph * 2600; }), phase);
-    await bobAt(0.35); // lifted and grown
-    const top = await page.locator('.n3-dot:not([data-soon])').evaluateAll((els) => els.map((e) => ({ k: e.getAttribute('data-k'), top: e.getBoundingClientRect().top })).sort((a, b) => a.top - b.top)[0]);
+    await bobAt(page, 0.35);
+    const top = await highest(page);
     const fl = page.locator(`.n3-fl[data-k="${top.k}"]`);
-    const scrollTo = (y) => page.evaluate(async (v) => {
-      const h = document.querySelector('[data-n3="home"]');
-      h.scrollTop = v; h.dispatchEvent(new Event('scroll'));
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    }, y);
-    // caught a few pixels ago: still mostly where its dot was drawn
-    const y0 = Math.round(top.top - line + 4);
-    await scrollTo(y0);
+    // caught a few pixels ago: still mostly where its dot is drawn
+    const y0 = Math.round(top.top - lineOf(page) + 4);
+    await scrollY(page, y0);
     await expect(fl).toBeVisible();
     const a = await fl.boundingBox();
-    // the hidden dot in the name moves on (its bob comes down) while the page is still; one more
-    // pixel of scrolling moves the caught dot by about that pixel's share of the way to the line
-    await bobAt(0);
-    await page.waitForTimeout(100);
-    await scrollTo(y0 + 1);
+    // the hidden dot in the name moves on (its bob comes down) while the page is still: the
+    // caught dot goes with it, by its share of the way not yet settled
+    await bobAt(page, 0);
+    await page.waitForTimeout(150);
+    const a2 = await fl.boundingBox();
+    expect(Math.hypot(a2.x - a.x, a2.y - a.y), 'it follows its dot').toBeGreaterThan(1);
+    // one more pixel of scrolling then moves it by about that pixel's share of the way to the line
+    await scrollY(page, y0 + 1);
     const b = await fl.boundingBox();
-    expect(Math.hypot(b.x - a.x, b.y - a.y), 'no twitch').toBeLessThan(1);
-    expect(Math.abs(b.width - a.width), 'no twitch').toBeLessThan(1);
+    expect(Math.hypot(b.x - a2.x, b.y - a2.y), 'no twitch').toBeLessThan(1);
+    expect(Math.abs(b.width - a2.width), 'no twitch').toBeLessThan(1);
+  });
+
+  test('scrolling back up, a caught dot goes back to where its dot is drawn now', async ({ page }, info) => {
+    await page.goto('n9/');
+    await still(page);
+    await bobAt(page, 0.35);
+    const top = await highest(page);
+    const y0 = Math.round(top.top - lineOf(page));
+    // caught, and on into the row; meanwhile its dot in the name moves on (its bob comes down)
+    await scrollY(page, y0 + 2);
+    await scrollY(page, y0 + 150);
+    await bobAt(page, 0);
+    await page.waitForTimeout(150);
+    // back up, pixel by pixel, past the point where it was caught
+    const shots = await sweep(page, screenOf(info), Array.from({ length: 9 }, (_, i) => ({ px: y0 + 4 - i })));
+    const kinds = shots.map((s) => (s.at[top.k] ? s.at[top.k].kind : '-')).join('');
+    expect(kinds, top.k).toMatch(/^f+d+$/);
+    const last = shots.findLast((s) => s.at[top.k] && s.at[top.k].kind === 'f');
+    expect(Math.hypot(last.under[top.k].x - last.at[top.k].x, last.under[top.k].y - last.at[top.k].y), 'it goes back to where its dot is').toBeLessThan(1.5);
+    expect(Math.abs(last.under[top.k].w - last.at[top.k].w), 'at its size').toBeLessThan(1);
+  });
+
+  test('a preview showing on a dot closes when the dot is caught', async ({ page }) => {
+    await page.goto('n9/');
+    await still(page);
+    const top = await highest(page);
+    const dot = page.locator(`.n3-dot[data-k="${top.k}"]`);
+    await page.keyboard.press('Shift');
+    await dot.focus(); // reached by keyboard: its preview opens and stays
+    await expect(dot).toHaveClass(/is-hot/);
+    await scrollY(page, Math.round(top.top - lineOf(page) + 10));
+    await expect(dot).toHaveClass(/is-caught/);
+    await expect(dot).not.toHaveClass(/is-hot/);
+  });
+
+  test('the dots take turns only among the dots still in the name', async ({ page }) => {
+    test.setTimeout(60000);
+    await page.goto('n9/');
+    await page.waitForTimeout(600);
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.animationName === 'n3-drop').map((a) => a.finished)));
+    // half the dots caught; the lettering, with the rest, still in view
+    const tops = await page.locator('.n3-dot:not([data-soon])').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top).sort((a, b) => a - b));
+    await scrollY(page, Math.round(tops[Math.floor(tops.length / 2)] - lineOf(page) + 5));
+    expect(await page.locator('.n3-dot.is-caught').count()).toBeGreaterThan(2);
+    const seen = await page.evaluate(() => new Promise((resolve) => {
+      const out = [], t0 = performance.now();
+      const look = () => {
+        for (const d of document.querySelectorAll('.n3-dot.is-hot')) out.push({ k: d.getAttribute('data-k'), caught: d.classList.contains('is-caught') });
+        if (performance.now() - t0 < 10000) setTimeout(look, 100); else resolve(out);
+      };
+      look();
+    }));
+    expect(new Set(seen.map((s) => s.k)).size, 'the dots took turns').toBeGreaterThan(1);
+    expect(seen.filter((s) => s.caught), 'a caught dot never takes a turn').toEqual([]);
   });
 
   test('a dot pushed far aside by an open preview is caught where it is drawn', async ({ page }, info) => {
@@ -925,8 +990,19 @@ test.describe('the dots fall into the screen', () => {
     await expect(s.locator('[data-n3="pgcount"]')).toHaveText('1 / 3');
     await expect.poll(() => s.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
     await scrollTo(page, 1);
-    // a 3D frame drawn without a graphics card can take longer than the wait in scrollTo
-    await expect.poll(() => s.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('auto');
+    // Waited for rather than read once. This failed twice in Firefox (once even after 5 s) and has
+    // not been reproduced since; on a failure the received value says which part did not happen:
+    // the last scroll never applied (circles still waiting, `away` > 0) or the screen left shut.
+    await expect.poll(async () => {
+      const pe = await s.evaluate((el) => getComputedStyle(el).pointerEvents);
+      if (pe === 'auto') return pe;
+      return pe + ' ' + JSON.stringify(await page.evaluate(() => ({
+        scrolled: document.querySelector('[data-n3="home"]').scrollTop,
+        away: document.querySelectorAll('.n3-tile.is-away').length,
+        flying: document.querySelectorAll('.n3-fl.is-on').length,
+        page: document.querySelector('[data-n3="pgcount"]')?.textContent,
+      })));
+    }).toBe('auto');
     const first = s.locator('.n3-tile[data-page="0"]');
     await expect(first).toHaveCount(10);
     for (const t of await first.all()) await expect(t).toBeVisible();
@@ -945,7 +1021,7 @@ test.describe('the dots fall into the screen', () => {
     if (!isPhone(info)) expect(await s.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
   });
 
-  test('a keyboard visitor who reaches a dot waiting at the top gets the name back with the dot in its place', async ({ page }) => {
+  test('a dot reached with the Tab key while it waits at the top brings the name back with the dot in its place; focus given any other way leaves the page where it is', async ({ page }) => {
     await page.goto('n9/');
     await still(page);
     const dot = page.locator('.n3-dot[data-dot="1"]');
@@ -953,7 +1029,21 @@ test.describe('the dots fall into the screen', () => {
     const top = await dot.evaluate((el) => el.getBoundingClientRect().top);
     await page.evaluate((y) => { document.querySelector('[data-n3="home"]').scrollTop = y; }, Math.round(top));
     await expect(dot).toHaveClass(/is-caught/);
-    await dot.focus();
+    const scrolled = () => page.evaluate(() => document.querySelector('[data-n3="home"]').scrollTop);
+    const before = await scrolled();
+    // focus handed back by the page (closing a project it opened) or by the window becoming active again
+    await dot.evaluate((el) => el.focus({ preventScroll: true }));
+    await page.waitForTimeout(300);
+    expect(await scrolled(), 'the page stays where it is').toBe(before);
+    await expect(dot).toHaveClass(/is-caught/);
+    // with the keyboard: from whatever comes before it in the page, onto it with the Tab key
+    await dot.evaluate((el) => {
+      const all = [...document.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')].filter((e) => e.tabIndex >= 0 && !e.disabled && !e.closest('[inert]') && e.getClientRects().length);
+      all[all.indexOf(el) - 1].focus({ preventScroll: true });
+    });
+    await expect(dot).not.toBeFocused();
+    await expect(dot).toHaveClass(/is-caught/);
+    await page.keyboard.press('Tab');
     await expect(dot).toBeFocused();
     await expect(dot).not.toHaveClass(/is-caught/);
     expect(await dot.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
