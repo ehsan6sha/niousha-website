@@ -103,7 +103,9 @@ LANGUAGE.
   through; the Farsi spellings of the company names in particular are guesses. To offer a Farsi
   PDF on the Farsi page, add `content/resume.fa.pdf`; it is used for the download button only.
 - The portrait is `content/assets/portrait.jpg`; the laptop lid is `content/assets/lid.jpg`; the
-  wood of the table under the laptop is `content/assets/table.jpg` (a square picture that repeats).
+  inside of the laptop is `content/assets/deck.jpg` (a photo of the keyboard seen from straight
+  above, hinge at the top, about 1100 × 684 so it matches the laptop's shape); the wood of the
+  table under the laptop is `content/assets/table.jpg` (a square picture that repeats).
 
 ## First-time setup on GitHub
 
@@ -251,6 +253,14 @@ for folder posts and `ig-<number>` for Instagram posts (shown in the sync summar
 A folder post can carry the same settings in its own `meta.json`, plus `date`, `logo`
 (a file in the folder shown as a small plate), `logoHeight`, and `alts` (a caption per picture,
 `{ "en": [...], "fa": [...] }`).
+
+**The first picture is the cover.** It is the picture on the dot, the tile on the screen and the
+first circle inside the project, always cut to a circle from the middle of a square. For a
+logo, make the first picture a square (named `00.png` so it sorts first) with the mark in the
+middle, on its own background colour, and small enough that the whole mark sits inside the
+circle: keep it within about 40% of the side from the centre. Then set `colors.dot` to that
+background colour, so the dot and its picture are one colour; when the background is white,
+which would vanish on the page, use the mark's own colour instead.
 
 ## How it is put together
 

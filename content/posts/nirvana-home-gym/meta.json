@@ -1,0 +1,17 @@
+{
+  "date": "2025-06-01",
+  "short": { "en": "Nirvana", "fa": "نیروانا" },
+  "colors": { "dot": "#22739a", "bg": "#22739a", "fg": "#ffffff", "accent": "#ffffff" },
+  "alts": {
+    "en": [
+      "The Nirvana Home Gym logo in blue",
+      "Nirvana Home Gym logo on a lobby wall",
+      "Nirvana Home Gym on a table card and a hanging sign"
+    ],
+    "fa": [
+      "لوگوی باشگاه خانگی نیروانا به رنگ آبی",
+      "لوگوی باشگاه خانگی نیروانا روی دیوار لابی",
+      "باشگاه خانگی نیروانا روی کارت رومیزی و تابلوی آویز"
+    ]
+  }
+}

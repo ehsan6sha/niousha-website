@@ -40,8 +40,8 @@ test('fonts, stylesheet and script are copied next to the pages', async () => {
   assert.ok((await readdir(path.join(out, 'assets', 'fonts'))).some((f) => f.endsWith('.woff2')));
 });
 
-test('the laptop lid and the table top are published as small web pictures', async () => {
-  for (const name of ['lid.webp', 'table.webp']) {
+test('the laptop lid, its keyboard deck and the table top are published as small web pictures', async () => {
+  for (const name of ['lid.webp', 'deck.webp', 'table.webp']) {
     const file = path.join(out, 'assets', name);
     assert.ok(await exists(file), name);
     assert.ok((await stat(file)).size < 160 * 1024, `${name} is ${(await stat(file)).size} bytes`);

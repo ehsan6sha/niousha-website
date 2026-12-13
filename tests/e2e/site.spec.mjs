@@ -511,18 +511,18 @@ test.describe('the laptop or phone screen', () => {
     await expect(page.locator(`${hiddenScreenOf(info)} .n3-tile img[data-done]`)).toHaveCount(0);
   });
 
-  test('the lid and the table top are fetched only once the laptop comes near, and never on a phone', async ({ page }, info) => {
+  test('the lid, the keyboard deck and the table top are fetched only once the laptop comes near, and never on a phone', async ({ page }, info) => {
     const scenery = [];
-    page.on('request', (r) => { if (/\/assets\/(lid|table)\.webp$/.test(r.url())) scenery.push(r.url().split('/').pop()); });
+    page.on('request', (r) => { if (/\/assets\/(lid|deck|table)\.webp$/.test(r.url())) scenery.push(r.url().split('/').pop()); });
     await page.goto('n9/');
     await page.waitForTimeout(1500);
     expect(scenery).toEqual([]);
     await scrollTo(page, 0.2);
     await page.waitForTimeout(800);
-    // A browser that cannot draw 3D shows the screen flat on the table, never the closed lid.
+    // A browser that cannot draw 3D shows the screen flat on the table, never the closed lid or the keyboard.
     const flat = await page.locator('.n3-root').evaluate((el) => el.classList.contains('n3-flat'));
     if (isPhone(info)) expect(scenery).toEqual([]);
-    else expect(scenery.sort()).toEqual(flat ? ['table.webp'] : ['lid.webp', 'table.webp']);
+    else expect(scenery.sort()).toEqual(flat ? ['table.webp'] : ['deck.webp', 'lid.webp', 'table.webp']);
   });
 
   test('at the end of the scroll the open screen nearly fills the view and the keyboard runs off the bottom', async ({ page }, info) => {
@@ -537,8 +537,9 @@ test.describe('the laptop or phone screen', () => {
     expect(screen.y + screen.height).toBeLessThan(view.height);
     // On a landscape screen the keyboard runs off the bottom; on a tall one (the tablet) it stays in view.
     if (!flat && info.project.name.endsWith('desktop')) {
-      const keys = await page.locator('.n3-keys').boundingBox();
-      expect(keys.y + keys.height).toBeGreaterThan(view.height);
+      // the keys fill the half of the deck photo nearest the hinge
+      const deck = await page.locator('.n3-deck').boundingBox();
+      expect(deck.y + deck.height * 0.5).toBeGreaterThan(view.height);
     }
   });
 

@@ -1,0 +1,15 @@
+{
+  "date": "2025-05-31",
+  "short": { "en": "Eshgh", "fa": "عشق" },
+  "colors": { "dot": "#8c241c", "bg": "#fdf6ec", "fg": "#231f1c", "accent": "#8c241c" },
+  "alts": {
+    "en": [
+      "The word عشق as an emblem in black and red on cream",
+      "The Eshgh emblem on a tall cream page"
+    ],
+    "fa": [
+      "واژه‌ی عشق به شکل یک نشان به رنگ سیاه و قرمز روی زمینه‌ی کرم",
+      "نشان عشق روی یک صفحه‌ی بلند کرم‌رنگ"
+    ]
+  }
+}

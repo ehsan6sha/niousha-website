@@ -70,9 +70,12 @@ export async function build({ root, outDir, contentRoot, log = console.log, year
     fonts.push({ role, family: f.family, weight: f.weight || '400 700', src: `assets/fonts/${name}`, ...(f.sizeAdjust ? { sizeAdjust: f.sizeAdjust } : {}) });
   }
 
-  // Laptop lid, the table top it stands on (a repeating wood texture), and the portrait.
+  // Laptop lid, its keyboard deck (a photo straightened so the hinge is at the top), the table top
+  // it stands on (a repeating wood texture), and the portrait.
   const lidSource = await readFile(path.join(from, 'content', 'assets', 'lid.jpg'));
   await writeFile(path.join(out, 'assets', 'lid.webp'), await sharp(lidSource).rotate().resize({ width: 1200, withoutEnlargement: true }).webp({ quality: 74, effort: 5 }).toBuffer());
+  const deckSource = await readFile(path.join(from, 'content', 'assets', 'deck.jpg'));
+  await writeFile(path.join(out, 'assets', 'deck.webp'), await sharp(deckSource).rotate().resize({ width: 1100, withoutEnlargement: true }).webp({ quality: 72, effort: 5 }).toBuffer());
   const tableSource = await readFile(path.join(from, 'content', 'assets', 'table.jpg'));
   await writeFile(path.join(out, 'assets', 'table.webp'), await sharp(tableSource).rotate().resize({ width: 1024, withoutEnlargement: true }).webp({ quality: 68, effort: 5 }).toBuffer());
   const portraitSource = await readFile(path.join(from, 'content', 'assets', 'portrait.jpg'));
@@ -110,7 +113,7 @@ export async function build({ root, outDir, contentRoot, log = console.log, year
   }
 
   const assets = {
-    css: cssName, js: jsName, lid: 'assets/lid.webp', table: 'assets/table.webp', favicon: 'assets/favicon.svg', fonts, resumePdf,
+    css: cssName, js: jsName, lid: 'assets/lid.webp', deck: 'assets/deck.webp', table: 'assets/table.webp', favicon: 'assets/favicon.svg', fonts, resumePdf,
     portrait: { src: portraitSet[portraitSet.length - 1].src, srcset: portraitSet.map((x) => `${x.src} ${x.w}w`).join(', ') },
   };
   const pages = [];

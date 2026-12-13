@@ -1,0 +1,18 @@
+{
+  "date": "2025-06-01",
+  "short": { "en": "Parastoo", "fa": "پرستو" },
+  "colors": { "dot": "#182e2b", "bg": "#182e2b", "fg": "#f3efe6", "accent": "#dc942c" },
+  "contain": [2],
+  "alts": {
+    "en": [
+      "The Parastoo Dance Studio logo in gold on dark green",
+      "Parastoo Dance Studio logo in black",
+      "Parastoo Dance Studio business cards"
+    ],
+    "fa": [
+      "لوگوی استودیو رقص پرستو به رنگ طلایی روی سبز تیره",
+      "لوگوی استودیو رقص پرستو به رنگ مشکی",
+      "کارت ویزیت استودیو رقص پرستو"
+    ]
+  }
+}

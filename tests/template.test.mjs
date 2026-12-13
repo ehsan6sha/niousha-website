@@ -9,7 +9,7 @@ const [config, slots, lockup, en, fa, resumeData, resumeFa] = await Promise.all(
 ]);
 const resume = { en: resumeData.en, fa: resumeFa };
 const assets = {
-  css: 'assets/styles.css', js: 'assets/app.js', lid: 'assets/lid.webp', table: 'assets/table.webp', favicon: 'assets/favicon.svg',
+  css: 'assets/styles.css', js: 'assets/app.js', lid: 'assets/lid.webp', deck: 'assets/deck.webp', table: 'assets/table.webp', favicon: 'assets/favicon.svg',
   portrait: { src: 'assets/portrait-480.webp', srcset: 'assets/portrait-240.webp 240w, assets/portrait-480.webp 480w' },
   fonts: [{ family: 'Test Sans', src: 'assets/fonts/test.woff2', weight: '400 700', role: 'enBody' }],
   resumePdf: { en: 'resume/Niousha-Fatemi-Resume.pdf', fa: 'resume/Niousha-Fatemi-Resume.pdf' },
@@ -327,6 +327,15 @@ test('the table under the laptop holds its picture back until the laptop comes n
     const table = /<div class="n3-table"[^>]*>/.exec(page(lang, items(3)))[0];
     assert.ok(table.includes(`data-bg="${prefix}assets/table.webp"`), lang);
     assert.ok(!table.includes('url('), lang);
+  }
+});
+
+test('the laptop deck is the photo of the keyboard, held back like the lid until the laptop comes near', () => {
+  for (const [lang, prefix] of [['en', ''], ['fa', '../']]) {
+    const base = /<div class="n3-base"[^>]*>[\s\S]*?<\/div>/.exec(page(lang, items(3)))[0];
+    assert.match(base, new RegExp(`<img class="n3-deck" draggable="false" data-lazy data-src="${prefix.replace(/\./g, '\\.')}assets/deck\\.webp" alt="">`), lang);
+    assert.ok(!/\ssrc=/.test(base.replace(/data-src=/g, '')), `${lang}: nothing is fetched before the laptop comes near`);
+    assert.ok(!base.includes('n3-keys') && !base.includes('n3-pad'), `${lang}: the drawn keys and trackpad are gone`);
   }
 });
 

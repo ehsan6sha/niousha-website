@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-01",
+  "short": { "en": "Tabesh", "fa": "تابش" },
+  "colors": { "dot": "#d4c6ac", "bg": "#1d2b45", "fg": "#f3efe6", "accent": "#c49c5c" },
+  "alts": {
+    "en": [
+      "The Tabesh swirl: the word تابش turned four times around one centre, in navy on sand",
+      "The swirl mark above TABESH Gold Gallery",
+      "How the swirl was made: the word, radiance, rotation and the Latin letters",
+      "The table mark: the table of a cut stone in ivory and gold on navy",
+      "The table mark above the Persian name and TABESH Gold Gallery",
+      "How the table mark was made: the dot, the frame, the table and the name"
+    ],
+    "fa": [
+      "نشان چرخشی تابش: واژه‌ی تابش که چهار بار گرد یک مرکز چرخیده، سرمه‌ای روی شنی",
+      "نشان چرخشی بالای نوشته‌ی TABESH Gold Gallery",
+      "فرایند طراحی نشان چرخشی: واژه، پرتو، چرخش و حروف لاتین",
+      "نشان سطح رویی: سطح رویی یک سنگ تراش‌خورده به رنگ عاجی و طلایی روی سرمه‌ای",
+      "نشان سطح رویی بالای نام فارسی و TABESH Gold Gallery",
+      "فرایند طراحی نشان سطح رویی: نقطه، قاب، سطح رویی و نام"
+    ]
+  }
+}

@@ -2,11 +2,245 @@
   "version": 1,
   "items": [
     {
+      "id": "tabesh",
+      "source": "folder",
+      "date": "2026-12-01T00:00:00.000Z",
+      "permalink": null,
+      "isTop": true,
+      "category": "logo",
+      "chips": [
+        "Gold",
+        "Design process"
+      ],
+      "en": {
+        "title": "Tabesh Gold Gallery",
+        "short": "Tabesh",
+        "description": "Two logos for a gold shop on Instagram that sells small, fine, affordable pieces. A word that shines: تابش (radiance), handwritten in Kereshmeh style and stripped of its dots, turned a quarter at a time around one centre, like the rays of a gold medallion. The table: the flat top facet of a cut stone, framed by the outline shared by two diamonds of Iran's crown jewels, the Daryaye Noor and the Noor-ol-Ein; ت is cut from its edge, its dots drawn as four-pointed sparkles.",
+        "details": [
+          {
+            "key": "Field",
+            "value": "Gold jewellery"
+          }
+        ]
+      },
+      "fa": {
+        "title": "گالری طلای تابش",
+        "short": "تابش",
+        "description": "دو لوگو برای یک طلافروشی اینستاگرامی که تکه‌های کوچک و ظریف و مقرون‌به‌صرفه می‌فروشد. «تابش در واژه»: واژه‌ی تابش، با دست و به شیوه‌ی کرشمه و بی‌نقطه، چهار بار، هر بار یک ربع دور، گرد یک نقطه چرخیده، مثل پرتوهای یک مدال طلا. «سطح رویی»: رویه‌ی صاف بالای یک سنگ تراش‌خورده، در قابی که از خط مشترک دو الماس جواهرات ملی، دریای نور و نورالعین، گرفته شده؛ «ت» از لبه‌ی آن بریده شده و نقطه‌هایش ستاره‌های چهارپرند.",
+        "details": [
+          {
+            "key": "حوزه",
+            "value": "طلا و جواهر"
+          }
+        ]
+      },
+      "colors": {
+        "dot": "#d4c6ac",
+        "bg": "#1d2b45",
+        "fg": "#f3efe6",
+        "accent": "#c49c5c"
+      },
+      "images": [
+        {
+          "contain": false,
+          "alt": {
+            "en": "The Tabesh swirl: the word تابش turned four times around one centre, in navy on sand",
+            "fa": "نشان چرخشی تابش: واژه‌ی تابش که چهار بار گرد یک مرکز چرخیده، سرمه‌ای روی شنی"
+          },
+          "w": 1200,
+          "h": 1200,
+          "sq": {
+            "160": "media/51552421093f-s160.webp",
+            "320": "media/51552421093f-s320.webp",
+            "640": "media/51552421093f-s640.webp"
+          },
+          "view": [
+            {
+              "w": 900,
+              "h": 900,
+              "src": "media/51552421093f-v900.webp"
+            },
+            {
+              "w": 1200,
+              "h": 1200,
+              "src": "media/51552421093f-v1600.webp"
+            }
+          ],
+          "dom": [
+            212,
+            198,
+            172
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "The swirl mark above TABESH Gold Gallery",
+            "fa": "نشان چرخشی بالای نوشته‌ی TABESH Gold Gallery"
+          },
+          "w": 1200,
+          "h": 1200,
+          "sq": {
+            "160": "media/99ab310ba331-s160.webp",
+            "320": "media/99ab310ba331-s320.webp",
+            "640": "media/99ab310ba331-s640.webp"
+          },
+          "view": [
+            {
+              "w": 900,
+              "h": 900,
+              "src": "media/99ab310ba331-v900.webp"
+            },
+            {
+              "w": 1200,
+              "h": 1200,
+              "src": "media/99ab310ba331-v1600.webp"
+            }
+          ],
+          "dom": [
+            212,
+            198,
+            172
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "How the swirl was made: the word, radiance, rotation and the Latin letters",
+            "fa": "فرایند طراحی نشان چرخشی: واژه، پرتو، چرخش و حروف لاتین"
+          },
+          "w": 1389,
+          "h": 1600,
+          "sq": {
+            "160": "media/9173b328e36c-s160.webp",
+            "320": "media/9173b328e36c-s320.webp",
+            "640": "media/9173b328e36c-s640.webp"
+          },
+          "view": [
+            {
+              "w": 781,
+              "h": 900,
+              "src": "media/9173b328e36c-v900.webp"
+            },
+            {
+              "w": 1389,
+              "h": 1600,
+              "src": "media/9173b328e36c-v1600.webp"
+            }
+          ],
+          "dom": [
+            29,
+            43,
+            69
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "The table mark: the table of a cut stone in ivory and gold on navy",
+            "fa": "نشان سطح رویی: سطح رویی یک سنگ تراش‌خورده به رنگ عاجی و طلایی روی سرمه‌ای"
+          },
+          "w": 1200,
+          "h": 1200,
+          "sq": {
+            "160": "media/f748305988ef-s160.webp",
+            "320": "media/f748305988ef-s320.webp",
+            "640": "media/f748305988ef-s640.webp"
+          },
+          "view": [
+            {
+              "w": 900,
+              "h": 900,
+              "src": "media/f748305988ef-v900.webp"
+            },
+            {
+              "w": 1200,
+              "h": 1200,
+              "src": "media/f748305988ef-v1600.webp"
+            }
+          ],
+          "dom": [
+            29,
+            43,
+            69
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "The table mark above the Persian name and TABESH Gold Gallery",
+            "fa": "نشان سطح رویی بالای نام فارسی و TABESH Gold Gallery"
+          },
+          "w": 1200,
+          "h": 1200,
+          "sq": {
+            "160": "media/ec619e1095d7-s160.webp",
+            "320": "media/ec619e1095d7-s320.webp",
+            "640": "media/ec619e1095d7-s640.webp"
+          },
+          "view": [
+            {
+              "w": 900,
+              "h": 900,
+              "src": "media/ec619e1095d7-v900.webp"
+            },
+            {
+              "w": 1200,
+              "h": 1200,
+              "src": "media/ec619e1095d7-v1600.webp"
+            }
+          ],
+          "dom": [
+            29,
+            43,
+            69
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "How the table mark was made: the dot, the frame, the table and the name",
+            "fa": "فرایند طراحی نشان سطح رویی: نقطه، قاب، سطح رویی و نام"
+          },
+          "w": 1555,
+          "h": 1600,
+          "sq": {
+            "160": "media/b62dd1d7bb63-s160.webp",
+            "320": "media/b62dd1d7bb63-s320.webp",
+            "640": "media/b62dd1d7bb63-s640.webp"
+          },
+          "view": [
+            {
+              "w": 875,
+              "h": 900,
+              "src": "media/b62dd1d7bb63-v900.webp"
+            },
+            {
+              "w": 1555,
+              "h": 1600,
+              "src": "media/b62dd1d7bb63-v1600.webp"
+            }
+          ],
+          "dom": [
+            29,
+            43,
+            69
+          ]
+        }
+      ],
+      "formatOk": true,
+      "fallback": {
+        "fa": false,
+        "en": false
+      },
+      "logo": null
+    },
+    {
       "id": "dr-mirmojarabian",
       "source": "folder",
       "date": "2025-06-09T00:00:00.000Z",
       "permalink": null,
-      "isTop": false,
+      "isTop": true,
       "category": "socialmedia",
       "chips": [
         "Highlights",
@@ -37,12 +271,43 @@
         ]
       },
       "colors": {
-        "dot": "#1f8f8d",
+        "dot": "#479fa0",
         "bg": "#1c6a6d",
         "fg": "#f3fbfa",
         "accent": "#b7ece7"
       },
       "images": [
+        {
+          "contain": false,
+          "alt": {
+            "en": "The clinic's logo: a calligraphic mark in white on a teal circle",
+            "fa": "لوگوی کلینیک: نشانی خوشنویسانه به رنگ سفید روی دایره‌ی فیروزه‌ای"
+          },
+          "w": 1200,
+          "h": 1200,
+          "sq": {
+            "160": "media/41715b569fb9-s160.webp",
+            "320": "media/41715b569fb9-s320.webp",
+            "640": "media/41715b569fb9-s640.webp"
+          },
+          "view": [
+            {
+              "w": 900,
+              "h": 900,
+              "src": "media/41715b569fb9-v900.webp"
+            },
+            {
+              "w": 1200,
+              "h": 1200,
+              "src": "media/41715b569fb9-v1600.webp"
+            }
+          ],
+          "dom": [
+            71,
+            159,
+            160
+          ]
+        },
         {
           "contain": false,
           "alt": {
@@ -138,7 +403,7 @@
       "source": "folder",
       "date": "2025-06-08T00:00:00.000Z",
       "permalink": null,
-      "isTop": false,
+      "isTop": true,
       "category": "socialmedia",
       "chips": [
         "Highlights",
@@ -169,12 +434,43 @@
         ]
       },
       "colors": {
-        "dot": "#6a4be6",
+        "dot": "#7a60ec",
         "bg": "#6a4be6",
         "fg": "#ffffff",
         "accent": "#ffffff"
       },
       "images": [
+        {
+          "contain": false,
+          "alt": {
+            "en": "The watchtyme mark: a green letter y on violet",
+            "fa": "نشان واچ‌تایم: حرف y سبز روی بنفش"
+          },
+          "w": 1200,
+          "h": 1200,
+          "sq": {
+            "160": "media/0d468ca01b4a-s160.webp",
+            "320": "media/0d468ca01b4a-s320.webp",
+            "640": "media/0d468ca01b4a-s640.webp"
+          },
+          "view": [
+            {
+              "w": 900,
+              "h": 900,
+              "src": "media/0d468ca01b4a-v900.webp"
+            },
+            {
+              "w": 1200,
+              "h": 1200,
+              "src": "media/0d468ca01b4a-v1600.webp"
+            }
+          ],
+          "dom": [
+            122,
+            96,
+            236
+          ]
+        },
         {
           "contain": false,
           "alt": {
@@ -322,7 +618,7 @@
       "source": "folder",
       "date": "2025-06-07T00:00:00.000Z",
       "permalink": null,
-      "isTop": false,
+      "isTop": true,
       "category": "branding",
       "chips": [
         "Highlights",
@@ -361,6 +657,37 @@
         "title": "#fff6e8"
       },
       "images": [
+        {
+          "contain": false,
+          "alt": {
+            "en": "The Chiako logo: an orange arch over three diamonds",
+            "fa": "لوگوی چیاکو: قوسی نارنجی بالای سه لوزی"
+          },
+          "w": 1200,
+          "h": 1200,
+          "sq": {
+            "160": "media/48922c04662f-s160.webp",
+            "320": "media/48922c04662f-s320.webp",
+            "640": "media/48922c04662f-s640.webp"
+          },
+          "view": [
+            {
+              "w": 900,
+              "h": 900,
+              "src": "media/48922c04662f-v900.webp"
+            },
+            {
+              "w": 1200,
+              "h": 1200,
+              "src": "media/48922c04662f-v1600.webp"
+            }
+          ],
+          "dom": [
+            241,
+            86,
+            41
+          ]
+        },
         {
           "contain": false,
           "alt": {
@@ -482,7 +809,7 @@
       "source": "folder",
       "date": "2025-06-06T00:00:00.000Z",
       "permalink": null,
-      "isTop": false,
+      "isTop": true,
       "category": "socialmedia",
       "chips": [
         "Highlights",
@@ -519,6 +846,37 @@
         "accent": "#ffc3a8"
       },
       "images": [
+        {
+          "contain": false,
+          "alt": {
+            "en": "The Quad mark: a blue Q drawn as a burger",
+            "fa": "نشان کواد: حرف Q آبی که به شکل برگر کشیده شده"
+          },
+          "w": 1200,
+          "h": 1200,
+          "sq": {
+            "160": "media/edce000d7027-s160.webp",
+            "320": "media/edce000d7027-s320.webp",
+            "640": "media/edce000d7027-s640.webp"
+          },
+          "view": [
+            {
+              "w": 900,
+              "h": 900,
+              "src": "media/edce000d7027-v900.webp"
+            },
+            {
+              "w": 1200,
+              "h": 1200,
+              "src": "media/edce000d7027-v1600.webp"
+            }
+          ],
+          "dom": [
+            43,
+            71,
+            169
+          ]
+        },
         {
           "contain": false,
           "alt": {
@@ -798,7 +1156,7 @@
       "source": "folder",
       "date": "2025-06-04T00:00:00.000Z",
       "permalink": null,
-      "isTop": false,
+      "isTop": true,
       "category": "socialmedia",
       "chips": [
         "Highlights",
@@ -835,6 +1193,37 @@
         "accent": "#f58a3a"
       },
       "images": [
+        {
+          "contain": false,
+          "alt": {
+            "en": "The Ghahvineh logo in orange line",
+            "fa": "لوگوی قهوینه با خط نارنجی"
+          },
+          "w": 1200,
+          "h": 1200,
+          "sq": {
+            "160": "media/523f3eec0aa9-s160.webp",
+            "320": "media/523f3eec0aa9-s320.webp",
+            "640": "media/523f3eec0aa9-s640.webp"
+          },
+          "view": [
+            {
+              "w": 900,
+              "h": 900,
+              "src": "media/523f3eec0aa9-v900.webp"
+            },
+            {
+              "w": 1200,
+              "h": 1200,
+              "src": "media/523f3eec0aa9-v1600.webp"
+            }
+          ],
+          "dom": [
+            43,
+            42,
+            40
+          ]
+        },
         {
           "contain": false,
           "alt": {
@@ -1342,36 +1731,77 @@
       "logo": null
     },
     {
-      "id": "logos",
+      "id": "melino-coffee",
       "source": "folder",
       "date": "2025-06-01T00:00:00.000Z",
       "permalink": null,
-      "isTop": false,
+      "isTop": true,
       "category": "logo",
       "chips": [
-        "Melino Coffee",
-        "Nirvana Home Gym",
-        "Parastoo Dance Studio"
+        "Signage",
+        "Cups",
+        "Bags"
       ],
       "en": {
-        "title": "Logos",
-        "short": "Logos",
-        "description": "Three marks and where they live: a coffee shop door, a gym wall and a stack of business cards.",
-        "details": []
+        "title": "Melino Coffee",
+        "short": "Melino",
+        "description": "A mark for a coffee shop and where it lives: the glass shop door, a hanging sign, the cups and the coffee bags.",
+        "details": [
+          {
+            "key": "Field",
+            "value": "Coffee shop"
+          }
+        ]
       },
       "fa": {
-        "title": "لوگوها",
-        "short": "لوگوها",
-        "description": "سه نشان و جایی که زندگی می‌کنند: درِ یک کافه، دیوار یک باشگاه و دسته‌ای کارت ویزیت.",
-        "details": []
+        "title": "قهوه ملینو",
+        "short": "ملینو",
+        "description": "نشانی برای یک کافه و جایی که زندگی می‌کند: درِ شیشه‌ای مغازه، تابلوی آویز، لیوان و کیسه‌ی قهوه.",
+        "details": [
+          {
+            "key": "حوزه",
+            "value": "کافه"
+          }
+        ]
       },
       "colors": {
-        "dot": "#d6006f",
+        "dot": "#ec008c",
         "bg": "#d6006f",
         "fg": "#ffffff",
         "accent": "#ffffff"
       },
       "images": [
+        {
+          "contain": false,
+          "alt": {
+            "en": "The Melino Coffee logo in magenta",
+            "fa": "لوگوی قهوه ملینو به رنگ سرخابی"
+          },
+          "w": 1200,
+          "h": 1200,
+          "sq": {
+            "160": "media/8d6e0128fd08-s160.webp",
+            "320": "media/8d6e0128fd08-s320.webp",
+            "640": "media/8d6e0128fd08-s640.webp"
+          },
+          "view": [
+            {
+              "w": 900,
+              "h": 900,
+              "src": "media/8d6e0128fd08-v900.webp"
+            },
+            {
+              "w": 1200,
+              "h": 1200,
+              "src": "media/8d6e0128fd08-v1600.webp"
+            }
+          ],
+          "dom": [
+            235,
+            2,
+            136
+          ]
+        },
         {
           "contain": false,
           "alt": {
@@ -1404,60 +1834,112 @@
           ]
         },
         {
-          "contain": true,
+          "contain": false,
           "alt": {
-            "en": "Melino Coffee logo",
-            "fa": "لوگوی قهوه ملینو"
+            "en": "Melino Coffee on a paper bag, a cup and a hanging sign",
+            "fa": "قهوه ملینو روی کیسه‌ی کاغذی، لیوان و تابلوی آویز"
           },
-          "w": 900,
-          "h": 542,
+          "w": 1600,
+          "h": 1131,
           "sq": {
-            "160": "media/753d147f46c9-s160.webp",
-            "320": "media/753d147f46c9-s320.webp",
-            "640": "media/753d147f46c9-s640.webp"
+            "160": "media/f969cbd3af85-s160.webp",
+            "320": "media/f969cbd3af85-s320.webp",
+            "640": "media/f969cbd3af85-s640.webp"
           },
           "view": [
             {
               "w": 900,
-              "h": 542,
-              "src": "media/753d147f46c9-v900.webp"
+              "h": 636,
+              "src": "media/f969cbd3af85-v900.webp"
+            },
+            {
+              "w": 1600,
+              "h": 1131,
+              "src": "media/f969cbd3af85-v1600.webp"
             }
           ],
           "dom": [
-            236,
-            1,
-            138
+            179,
+            26,
+            116
           ]
-        },
+        }
+      ],
+      "formatOk": true,
+      "fallback": {
+        "fa": false,
+        "en": false
+      },
+      "logo": null
+    },
+    {
+      "id": "nirvana-home-gym",
+      "source": "folder",
+      "date": "2025-06-01T00:00:00.000Z",
+      "permalink": null,
+      "isTop": true,
+      "category": "logo",
+      "chips": [
+        "Signage"
+      ],
+      "en": {
+        "title": "Nirvana Home Gym",
+        "short": "Nirvana",
+        "description": "A mark for a home gym and where it lives: the lobby wall, a table card and a hanging sign.",
+        "details": [
+          {
+            "key": "Field",
+            "value": "Gym"
+          }
+        ]
+      },
+      "fa": {
+        "title": "باشگاه خانگی نیروانا",
+        "short": "نیروانا",
+        "description": "نشانی برای یک باشگاه خانگی و جایی که زندگی می‌کند: دیوار لابی، کارت رومیزی و تابلوی آویز.",
+        "details": [
+          {
+            "key": "حوزه",
+            "value": "باشگاه ورزشی"
+          }
+        ]
+      },
+      "colors": {
+        "dot": "#22739a",
+        "bg": "#22739a",
+        "fg": "#ffffff",
+        "accent": "#ffffff"
+      },
+      "images": [
         {
-          "contain": true,
+          "contain": false,
           "alt": {
-            "en": "Nirvana Home Gym logo",
-            "fa": "لوگوی باشگاه خانگی نیروانا"
+            "en": "The Nirvana Home Gym logo in blue",
+            "fa": "لوگوی باشگاه خانگی نیروانا به رنگ آبی"
           },
-          "w": 842,
-          "h": 1265,
+          "w": 1200,
+          "h": 1200,
           "sq": {
-            "160": "media/e18c9ed134e8-s160.webp",
-            "320": "media/e18c9ed134e8-s320.webp",
-            "640": "media/e18c9ed134e8-s640.webp"
+            "160": "media/886c323389e2-s160.webp",
+            "320": "media/886c323389e2-s320.webp",
+            "640": "media/886c323389e2-s640.webp"
           },
           "view": [
             {
-              "w": 599,
+              "w": 900,
               "h": 900,
-              "src": "media/e18c9ed134e8-v900.webp"
+              "src": "media/886c323389e2-v900.webp"
             },
             {
-              "w": 842,
-              "h": 1265,
-              "src": "media/e18c9ed134e8-v1600.webp"
+              "w": 1200,
+              "h": 1200,
+              "src": "media/886c323389e2-v1600.webp"
             }
           ],
           "dom": [
-            7,
-            101,
-            139
+            43,
+            42,
+            40
           ]
         },
         {
@@ -1492,10 +1974,119 @@
           ]
         },
         {
+          "contain": false,
+          "alt": {
+            "en": "Nirvana Home Gym on a table card and a hanging sign",
+            "fa": "باشگاه خانگی نیروانا روی کارت رومیزی و تابلوی آویز"
+          },
+          "w": 1600,
+          "h": 1145,
+          "sq": {
+            "160": "media/d9da5c658637-s160.webp",
+            "320": "media/d9da5c658637-s320.webp",
+            "640": "media/d9da5c658637-s640.webp"
+          },
+          "view": [
+            {
+              "w": 900,
+              "h": 644,
+              "src": "media/d9da5c658637-v900.webp"
+            },
+            {
+              "w": 1600,
+              "h": 1145,
+              "src": "media/d9da5c658637-v1600.webp"
+            }
+          ],
+          "dom": [
+            33,
+            117,
+            151
+          ]
+        }
+      ],
+      "formatOk": true,
+      "fallback": {
+        "fa": false,
+        "en": false
+      },
+      "logo": null
+    },
+    {
+      "id": "parastoo-dance-studio",
+      "source": "folder",
+      "date": "2025-06-01T00:00:00.000Z",
+      "permalink": null,
+      "isTop": true,
+      "category": "logo",
+      "chips": [
+        "Business cards"
+      ],
+      "en": {
+        "title": "Parastoo Dance Studio",
+        "short": "Parastoo",
+        "description": "A mark for a dance studio and where it lives: a stack of business cards.",
+        "details": [
+          {
+            "key": "Field",
+            "value": "Dance studio"
+          }
+        ]
+      },
+      "fa": {
+        "title": "استودیو رقص پرستو",
+        "short": "پرستو",
+        "description": "نشانی برای یک استودیو رقص و جایی که زندگی می‌کند: دسته‌ای کارت ویزیت.",
+        "details": [
+          {
+            "key": "حوزه",
+            "value": "استودیو رقص"
+          }
+        ]
+      },
+      "colors": {
+        "dot": "#182e2b",
+        "bg": "#182e2b",
+        "fg": "#f3efe6",
+        "accent": "#dc942c"
+      },
+      "images": [
+        {
+          "contain": false,
+          "alt": {
+            "en": "The Parastoo Dance Studio logo in gold on dark green",
+            "fa": "لوگوی استودیو رقص پرستو به رنگ طلایی روی سبز تیره"
+          },
+          "w": 1200,
+          "h": 1200,
+          "sq": {
+            "160": "media/2b9857a4271d-s160.webp",
+            "320": "media/2b9857a4271d-s320.webp",
+            "640": "media/2b9857a4271d-s640.webp"
+          },
+          "view": [
+            {
+              "w": 900,
+              "h": 900,
+              "src": "media/2b9857a4271d-v900.webp"
+            },
+            {
+              "w": 1200,
+              "h": 1200,
+              "src": "media/2b9857a4271d-v1600.webp"
+            }
+          ],
+          "dom": [
+            24,
+            46,
+            43
+          ]
+        },
+        {
           "contain": true,
           "alt": {
-            "en": "Parastoo Dance Studio logo",
-            "fa": "لوگوی استودیو رقص پرستو"
+            "en": "Parastoo Dance Studio logo in black",
+            "fa": "لوگوی استودیو رقص پرستو به رنگ مشکی"
           },
           "w": 900,
           "h": 1194,
@@ -1545,6 +2136,113 @@
               "w": 800,
               "h": 1059,
               "src": "media/6d66da63049e-v1600.webp"
+            }
+          ],
+          "dom": [
+            43,
+            42,
+            40
+          ]
+        }
+      ],
+      "formatOk": true,
+      "fallback": {
+        "fa": false,
+        "en": false
+      },
+      "logo": null
+    },
+    {
+      "id": "eshgh",
+      "source": "folder",
+      "date": "2025-05-31T00:00:00.000Z",
+      "permalink": null,
+      "isTop": true,
+      "category": "typography",
+      "chips": [],
+      "en": {
+        "title": "Eshgh",
+        "short": "Eshgh",
+        "description": "The word عشق (eshgh, love) set as an emblem: geometric letter shapes in black and red, arranged symmetrically around a small diamond on cream.",
+        "details": [
+          {
+            "key": "Field",
+            "value": "Typography"
+          }
+        ]
+      },
+      "fa": {
+        "title": "عشق",
+        "short": "عشق",
+        "description": "تایپوگرافی واژه‌ی «عشق» به شکل یک نشان: فرم‌های هندسی حروف به رنگ سیاه و قرمز، قرینه و گرد یک لوزی کوچک روی زمینه‌ی کرم.",
+        "details": [
+          {
+            "key": "حوزه",
+            "value": "تایپوگرافی"
+          }
+        ]
+      },
+      "colors": {
+        "dot": "#8c241c",
+        "bg": "#fdf6ec",
+        "fg": "#231f1c",
+        "accent": "#8c241c"
+      },
+      "images": [
+        {
+          "contain": false,
+          "alt": {
+            "en": "The word عشق as an emblem in black and red on cream",
+            "fa": "واژه‌ی عشق به شکل یک نشان به رنگ سیاه و قرمز روی زمینه‌ی کرم"
+          },
+          "w": 1200,
+          "h": 1200,
+          "sq": {
+            "160": "media/0abdf0fa11b5-s160.webp",
+            "320": "media/0abdf0fa11b5-s320.webp",
+            "640": "media/0abdf0fa11b5-s640.webp"
+          },
+          "view": [
+            {
+              "w": 900,
+              "h": 900,
+              "src": "media/0abdf0fa11b5-v900.webp"
+            },
+            {
+              "w": 1200,
+              "h": 1200,
+              "src": "media/0abdf0fa11b5-v1600.webp"
+            }
+          ],
+          "dom": [
+            43,
+            42,
+            40
+          ]
+        },
+        {
+          "contain": false,
+          "alt": {
+            "en": "The Eshgh emblem on a tall cream page",
+            "fa": "نشان عشق روی یک صفحه‌ی بلند کرم‌رنگ"
+          },
+          "w": 900,
+          "h": 1600,
+          "sq": {
+            "160": "media/d0abeade1088-s160.webp",
+            "320": "media/d0abeade1088-s320.webp",
+            "640": "media/d0abeade1088-s640.webp"
+          },
+          "view": [
+            {
+              "w": 506,
+              "h": 900,
+              "src": "media/d0abeade1088-v900.webp"
+            },
+            {
+              "w": 900,
+              "h": 1600,
+              "src": "media/d0abeade1088-v1600.webp"
             }
           ],
           "dom": [

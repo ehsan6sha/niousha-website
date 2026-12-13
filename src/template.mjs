@@ -232,7 +232,7 @@ ${CUP}
 ${objects}
 <div class="n3-lsh" data-n3="lsh" aria-hidden="true"></div>
 <div class="n3-lap" data-n3="lap">
-<div class="n3-base" aria-hidden="true"><div class="n3-keys"></div><div class="n3-pad"></div></div>
+<div class="n3-base" aria-hidden="true"><img class="n3-deck" draggable="false" data-lazy data-src="${p}${e(assets.deck)}" alt=""></div>
 <i class="n3-bf" aria-hidden="true"></i><i class="n3-bl" aria-hidden="true"></i><i class="n3-br" aria-hidden="true"></i>
 <div class="n3-lid" data-n3="lid">
 <div class="n3-face n3-out"><img draggable="false" data-lazy data-src="${p}${e(assets.lid)}" alt="${e(t.lidAlt)}"></div>

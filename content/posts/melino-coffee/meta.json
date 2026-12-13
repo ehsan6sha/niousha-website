@@ -1,0 +1,17 @@
+{
+  "date": "2025-06-01",
+  "short": { "en": "Melino", "fa": "ملینو" },
+  "colors": { "dot": "#ec008c", "bg": "#d6006f", "fg": "#ffffff", "accent": "#ffffff" },
+  "alts": {
+    "en": [
+      "The Melino Coffee logo in magenta",
+      "Melino Coffee logo on a glass shop door",
+      "Melino Coffee on a paper bag, a cup and a hanging sign"
+    ],
+    "fa": [
+      "لوگوی قهوه ملینو به رنگ سرخابی",
+      "لوگوی قهوه ملینو روی درِ شیشه‌ای مغازه",
+      "قهوه ملینو روی کیسه‌ی کاغذی، لیوان و تابلوی آویز"
+    ]
+  }
+}

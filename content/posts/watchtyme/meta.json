@@ -1,10 +1,11 @@
 {
   "date": "2025-06-08",
-  "colors": { "dot": "#6a4be6", "bg": "#6a4be6", "fg": "#ffffff", "accent": "#ffffff" },
+  "colors": { "dot": "#7a60ec", "bg": "#6a4be6", "fg": "#ffffff", "accent": "#ffffff" },
   "logo": "logo.jpg",
   "logoHeight": 50,
   "alts": {
     "en": [
+      "The watchtyme mark: a green letter y on violet",
       "Post with a 3D yak character in sunglasses",
       "Highlight explaining what watchtyme does",
       "Post with a 3D frog character in a bucket hat",
@@ -12,6 +13,7 @@
       "Post with a 3D fox character in a hoodie"
     ],
     "fa": [
+      "نشان واچ‌تایم: حرف y سبز روی بنفش",
       "پست با شخصیت سه‌بعدی یاک با عینک آفتابی",
       "هایلایتی که توضیح می‌دهد واچ‌تایم چه می‌کند",
       "پست با شخصیت سه‌بعدی قورباغه با کلاه باکت",
