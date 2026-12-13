@@ -126,13 +126,13 @@ test('page arrows are hidden when everything fits on one page', () => {
 });
 
 test('only one project image is requested when the page loads: the first dot preview', () => {
-  const html = page('en', items(23));
+  const html = page('fa', items(23)); // the page at the main address: its files have no prefix
   const eager = [...html.matchAll(/<img[^>]*\ssrc="(media\/[^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(eager, ['media/p1i1-s320.webp']);
 });
 
 test('all other project images wait in data attributes until they are needed', () => {
-  const html = page('en', items(3));
+  const html = page('fa', items(3));
   assert.ok(count(html, /<img[^>]*data-src="media\//g) >= 3 * 2 + 2 + 3 * 2);
   assert.equal(count(html, /<img[^>]*\ssrcset="media\//g), 1);
 });
@@ -155,18 +155,40 @@ test('a colour value from a post cannot break out of a style attribute', () => {
   assert.ok(!html.includes('onmouseover'));
 });
 
-test('the English page is left-to-right and reaches its files without a prefix', () => {
-  const html = page('en', items(2));
-  assert.ok(/<html lang="en" dir="ltr"/.test(html));
-  assert.ok(html.includes('href="assets/styles.css"'));
-  assert.ok(html.includes('src="assets/app.js"'));
-});
-
-test('the Farsi page is right-to-left and reaches the same files one folder up', () => {
+test('the Farsi page is the one at the main address: right-to-left, reaching its files without a prefix', () => {
   const html = page('fa', items(2));
   assert.ok(/<html lang="fa" dir="rtl"/.test(html));
+  assert.ok(html.includes('href="assets/styles.css"'));
+  assert.ok(html.includes('src="assets/app.js"'));
+  assert.ok(html.includes('src="media/p1i1-s320.webp"'));
+});
+
+test('the English page is one folder down (en/): left-to-right, reaching the same files one folder up', () => {
+  const html = page('en', items(2));
+  assert.ok(/<html lang="en" dir="ltr"/.test(html));
   assert.ok(html.includes('href="../assets/styles.css"'));
-  assert.ok(html.includes('src="../media/p1i1-s320.webp"'));
+  assert.ok(html.includes('src="../assets/app.js"'));
+});
+
+test('each page links to the other language', () => {
+  const link = (lang) => /<a [^>]*data-n3="lang"[^>]*>/.exec(page(lang, items(2)))[0];
+  assert.match(link('fa'), /href="en\/"/);
+  assert.match(link('fa'), /hreflang="en"/);
+  assert.match(link('en'), /href="\.\.\/"/);
+  assert.match(link('en'), /hreflang="fa"/);
+});
+
+test('with a site address, search engines are told the Farsi page is the main one and the English page is its translation', () => {
+  const at = (lang) => renderPage({ lang, config: { ...config, siteUrl: 'https://example.org/site' }, items: items(2), resume, strings: lang === 'fa' ? fa : en, slots, lockup, assets, year: 2026 });
+  for (const lang of ['fa', 'en']) {
+    const html = at(lang);
+    assert.ok(html.includes('<link rel="alternate" hreflang="fa" href="https://example.org/site/">'), lang);
+    assert.ok(html.includes('<link rel="alternate" hreflang="en" href="https://example.org/site/en/">'), lang);
+    assert.ok(html.includes('<link rel="alternate" hreflang="x-default" href="https://example.org/site/">'), lang);
+  }
+  assert.ok(at('fa').includes('<link rel="canonical" href="https://example.org/site/">'));
+  assert.ok(at('en').includes('<link rel="canonical" href="https://example.org/site/en/">'));
+  assert.ok(at('en').includes('<meta property="og:url" content="https://example.org/site/en/">'));
 });
 
 test('no address starts at the site root, so the site works under any folder', () => {
@@ -177,18 +199,13 @@ test('no address starts at the site root, so the site works under any folder', (
   }
 });
 
-test('each language links to the other', () => {
-  assert.ok(/class="[^"]*n3-lang[^"]*"[^>]*href="fa\/"/.test(page('en', items(1))));
-  assert.ok(/class="[^"]*n3-lang[^"]*"[^>]*href="\.\.\/"/.test(page('fa', items(1))));
-});
-
 test('the lettering stays right-to-left Persian in both languages', () => {
   for (const lang of ['en', 'fa']) assert.ok(/class="n3-lock" dir="rtl"/.test(page(lang, items(1))), lang);
 });
 
 test('the resume section has a download button for the PDF', () => {
-  assert.ok(/<a[^>]*href="resume\/Niousha-Fatemi-Resume\.pdf"[^>]*download/.test(page('en', items(1))));
-  assert.ok(/<a[^>]*href="\.\.\/resume\/Niousha-Fatemi-Resume\.pdf"[^>]*download/.test(page('fa', items(1))));
+  assert.ok(/<a[^>]*href="resume\/Niousha-Fatemi-Resume\.pdf"[^>]*download/.test(page('fa', items(1))));
+  assert.ok(/<a[^>]*href="\.\.\/resume\/Niousha-Fatemi-Resume\.pdf"[^>]*download/.test(page('en', items(1))));
 });
 
 test('the resume shows every job with its bullet points', () => {
@@ -323,7 +340,7 @@ test("a tile's place and size do not reuse the laptop's width variable", () => {
 });
 
 test('the table under the laptop holds its picture back until the laptop comes near', () => {
-  for (const [lang, prefix] of [['en', ''], ['fa', '../']]) {
+  for (const [lang, prefix] of [['fa', ''], ['en', '../']]) {
     const table = /<div class="n3-table"[^>]*>/.exec(page(lang, items(3)))[0];
     assert.ok(table.includes(`data-bg="${prefix}assets/table.webp"`), lang);
     assert.ok(!table.includes('url('), lang);
@@ -331,7 +348,7 @@ test('the table under the laptop holds its picture back until the laptop comes n
 });
 
 test('the laptop deck is the photo of the keyboard, held back like the lid until the laptop comes near', () => {
-  for (const [lang, prefix] of [['en', ''], ['fa', '../']]) {
+  for (const [lang, prefix] of [['fa', ''], ['en', '../']]) {
     const base = /<div class="n3-base"[^>]*>[\s\S]*?<\/div>/.exec(page(lang, items(3)))[0];
     assert.match(base, new RegExp(`<img class="n3-deck" draggable="false" data-lazy data-src="${prefix.replace(/\./g, '\\.')}assets/deck\\.webp" alt="">`), lang);
     assert.ok(!/\ssrc=/.test(base.replace(/data-src=/g, '')), `${lang}: nothing is fetched before the laptop comes near`);

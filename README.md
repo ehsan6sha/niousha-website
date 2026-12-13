@@ -290,8 +290,12 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
   does), before the table scene and the Cinema Dots font were added: first paint after about
   1.5 s at 400 kbit/s with 400 ms delay, and about 2.6 s at 150 kbit/s with 800 ms delay; a phone
   fetched 7 files, 152 KB in all, 116 KB of it fonts (now about 90 KB).
-- **Languages.** `/` is English, `/fa/` is Farsi and right-to-left. The lettering, the dots and
-  the laptop are identical in both.
+- **Languages.** `/` is Farsi and right-to-left; `/en/` is English. Every visitor gets the Farsi
+  page first, whatever their browser's language, and the button in the header switches (keeping
+  an open project open). Once `siteUrl` is set in `site.config.json`, each page also tells search
+  engines that the Farsi page is the main one and the English page its translation. Which
+  language sits at `/` is `MAIN_LANG` in `src/pages.mjs`. The
+  lettering, the dots and the laptop are identical in both.
 - **The dots.** Until a visitor points at, clicks, taps or holds a dot (or its entry in the
   index), a random dot with a project takes the small preview every three seconds and the one
   before it closes; the first such touch stops this for good. Holding a dot (mouse or finger,

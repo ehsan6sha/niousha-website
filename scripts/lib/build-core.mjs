@@ -4,6 +4,7 @@ import { copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises
 import path from 'node:path';
 import sharp from 'sharp';
 import { renderPage } from '../../src/template.mjs';
+import { LANGS, pageFileOf } from '../../src/pages.mjs';
 import { validateItems } from './item.mjs';
 
 const exists = (p) => stat(p).then(() => true, () => false);
@@ -46,7 +47,6 @@ export async function build({ root, outDir, contentRoot, log = console.log, year
   await rm(out, { recursive: true, force: true });
   await mkdir(path.join(out, 'assets', 'fonts'), { recursive: true });
   await mkdir(path.join(out, 'media'), { recursive: true });
-  await mkdir(path.join(out, 'fa'), { recursive: true });
   await mkdir(path.join(out, 'resume'), { recursive: true });
 
   // Stylesheet and script, named by content so a new deploy is never served stale.
@@ -117,8 +117,11 @@ export async function build({ root, outDir, contentRoot, log = console.log, year
     portrait: { src: portraitSet[portraitSet.length - 1].src, srcset: portraitSet.map((x) => `${x.src} ${x.w}w`).join(', ') },
   };
   const pages = [];
-  for (const [lang, strings, file] of [['en', en, 'index.html'], ['fa', fa, 'fa/index.html']]) {
-    const html = renderPage({ lang, config, items: portfolio.items, resume, strings, slots, lockup, assets, year });
+  // the Farsi page at the main address, the English page in en/ (see src/pages.mjs)
+  for (const lang of LANGS) {
+    const file = pageFileOf(lang);
+    const html = renderPage({ lang, config, items: portfolio.items, resume, strings: lang === 'fa' ? fa : en, slots, lockup, assets, year });
+    await mkdir(path.dirname(path.join(out, file)), { recursive: true });
     await writeFile(path.join(out, file), html);
     pages.push({ file, bytes: Buffer.byteLength(html) });
   }

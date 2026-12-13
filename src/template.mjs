@@ -3,6 +3,7 @@
 // data-* attributes and are requested by assets/app.js only when they are about to be seen.
 import { escapeHtml as e, faDigits } from '../scripts/lib/item.mjs';
 import { selectTop, paginate, sortNewestFirst } from '../scripts/lib/select.mjs';
+import { MAIN_LANG, LANGS, folderOf } from './pages.mjs';
 
 const INK = '#121413';
 const SOON_BLOOM = '#a39f93'; // the background bloom behind an empty dot: neutral, so the dark preview stands out
@@ -51,7 +52,8 @@ function squares(img) {
 
 export function renderPage({ lang, config, items, resume, strings: t, slots, lockup, assets, year }) {
   const fa = lang === 'fa';
-  const p = fa ? '../' : '';
+  // the page in a folder (not at the main address) reaches the shared files one folder up
+  const p = lang === MAIN_LANG ? '' : '../';
   const num = (v) => (fa ? faDigits(v) : String(v));
   const other = fa ? 'en' : 'fa';
   const all = sortNewestFirst(items);
@@ -104,7 +106,7 @@ export function renderPage({ lang, config, items, resume, strings: t, slots, loc
   const sameAs = [config.socials && config.socials.instagram, config.socials && config.socials.linkedin].map(webUrl).filter(Boolean);
   const jsonLd = JSON.stringify({
     '@context': 'https://schema.org', '@type': 'Person', name: config.name[lang], jobTitle: config.role[lang],
-    address: config.location[lang], email: 'mailto:' + config.email, sameAs, ...(siteUrl ? { url: siteUrl + (fa ? 'fa/' : '') } : {}),
+    address: config.location[lang], email: 'mailto:' + config.email, sameAs, ...(siteUrl ? { url: siteUrl + folderOf(lang) } : {}),
   }).replace(/</g, '\\u003c');
 
   const head = `<meta charset="utf-8">
@@ -115,10 +117,10 @@ export function renderPage({ lang, config, items, resume, strings: t, slots, loc
 <meta property="og:type" content="website">
 <meta property="og:title" content="${e(t.title)}">
 <meta property="og:description" content="${e(t.description)}">
-${siteUrl ? `<link rel="canonical" href="${e(siteUrl + (fa ? 'fa/' : ''))}">
-<link rel="alternate" hreflang="en" href="${e(siteUrl)}">
-<link rel="alternate" hreflang="fa" href="${e(siteUrl + 'fa/')}">
-<meta property="og:url" content="${e(siteUrl + (fa ? 'fa/' : ''))}">
+${siteUrl ? `<link rel="canonical" href="${e(siteUrl + folderOf(lang))}">
+${LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${e(siteUrl + folderOf(l))}">`).join('\n')}
+<link rel="alternate" hreflang="x-default" href="${e(siteUrl + folderOf(MAIN_LANG))}">
+<meta property="og:url" content="${e(siteUrl + folderOf(lang))}">
 <meta property="og:image" content="${e(siteUrl + assets.portrait.src)}">
 ` : ''}<link rel="icon" href="${p}${e(assets.favicon)}" type="image/svg+xml">
 <style>${fontFaces}:root{${vars}}</style>
@@ -170,7 +172,7 @@ ${siteUrl ? `<link rel="canonical" href="${e(siteUrl + (fa ? 'fa/' : ''))}">
 <header class="n3-head">
 <div class="n3-brand"><h1 class="n3-name">${e(config.name[lang])}</h1><span class="n3-hide-n n3-sub">${e(config.role[lang])} · ${e(config.location[lang])}</span></div>
 <div class="n3-actions">
-<a class="n3-pill n3-pillbtn n3-solid n3-lang" data-n3="lang" href="${fa ? '../' : 'fa/'}" lang="${other}" hreflang="${other}" aria-label="${e(t.switchAria)}"><span class="n3-hide-n">${e(t.switchLong)}</span><span class="n3-show-n">${e(t.switchShort)}</span></a>
+<a class="n3-pill n3-pillbtn n3-solid n3-lang" data-n3="lang" href="${p + folderOf(other)}" lang="${other}" hreflang="${other}" aria-label="${e(t.switchAria)}"><span class="n3-hide-n">${e(t.switchLong)}</span><span class="n3-show-n">${e(t.switchShort)}</span></a>
 <button type="button" class="n3-pill n3-pillbtn n3-solid n3-hide-n" data-n3="toresume">${e(t.resume)}</button>
 <a class="n3-pill n3-fillbtn" href="mailto:${e(config.email)}">${e(t.sayHello)}</a>
 </div>

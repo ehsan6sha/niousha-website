@@ -48,10 +48,12 @@ async function pressArrow(page, arrow) {
 }
 const worldOpen = (page, id) => expect(page.locator(`.n3-world.n3-open[data-world="${id}"]`)).toBeVisible();
 const homeInert = (page) => page.locator('[data-n3="home"]');
+// The page at the main address is the Farsi one, which writes its numbers in Farsi digits.
+const faNum = (s) => s.replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
 
 test.describe('loading', () => {
-  for (const lang of ['', 'fa/']) {
-    test(`the ${lang ? 'Farsi' : 'English'} page loads with no errors, no missing files and nothing fetched from other sites`, async ({ page }) => {
+  for (const lang of ['', 'en/']) {
+    test(`the ${lang ? 'English' : 'Farsi'} page loads with no errors, no missing files and nothing fetched from other sites`, async ({ page }) => {
       const problems = watchProblems(page);
       await page.goto('real/' + lang);
       await page.waitForTimeout(1200);
@@ -343,7 +345,7 @@ test.describe('the ten dots', () => {
         return [...document.querySelectorAll('.n3-wb')].map((w) => { const r = w.getBoundingClientRect(); return [r.x - lock.x, r.y - lock.y, r.width, r.height].map(Math.round); });
       });
     };
-    expect(await boxes('n9/fa/')).toEqual(await boxes('n9/'));
+    expect(await boxes('n9/en/')).toEqual(await boxes('n9/'));
   });
 });
 
@@ -366,13 +368,13 @@ test.describe('opening a project', () => {
     await page.waitForTimeout(600);
     await page.locator('.n3-it[data-k="fx-3"]').click();
     await worldOpen(page, 'fx-3');
-    await expect(page.locator('.n3-world.n3-open .n3-wtitle')).toHaveText('Project 3');
+    await expect(page.locator('.n3-world.n3-open .n3-wtitle')).toHaveText('پروژه 3');
   });
 
   test('a link to a project opens that project straight away', async ({ page }) => {
     await page.goto('n9/#fx-4');
     await worldOpen(page, 'fx-4');
-    await expect(page.locator('.n3-world.n3-open .n3-wtitle')).toHaveText('Project 4');
+    await expect(page.locator('.n3-world.n3-open .n3-wtitle')).toHaveText('پروژه 4');
   });
 
   test('the pictures of a project load only when the project is opened', async ({ page }) => {
@@ -386,25 +388,29 @@ test.describe('opening a project', () => {
     expect(media.filter((u) => /-v\d+\.webp/.test(u))).toHaveLength(0); // full-size files still wait for the viewer
   });
 
-  test('a picture opens full size; arrows move through the set; Escape closes the picture, then the project', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' }); // keeps the bubbles still so they can be clicked
-    await page.goto('n9/#fx-8');
-    await worldOpen(page, 'fx-8');
-    await page.locator('.n3-world.n3-open .n3-b[data-b="1"]').click();
-    const view = page.locator('[data-n3="view"]');
-    await expect(view).toHaveClass(/n3-open/);
-    await expect(page.locator('[data-n3="vimg"]')).toHaveAttribute('src', /-v\d+\.webp$/);
-    await expect(page.locator('[data-n3="vcount"]')).toHaveText('2 / 7');
-    await page.locator('[data-n3="vnext"]').click();
-    await expect(page.locator('[data-n3="vcount"]')).toHaveText('3 / 7');
-    await page.keyboard.press('ArrowLeft');
-    await expect(page.locator('[data-n3="vcount"]')).toHaveText('2 / 7');
-    await page.keyboard.press('Escape');
-    await expect(view).not.toHaveClass(/n3-open/);
-    await worldOpen(page, 'fx-8');
-    await page.keyboard.press('Escape');
-    await expect(page.locator('.n3-world.n3-open')).toHaveCount(0);
-  });
+  // The arrow key pointing back is the left one on the English page and the right one on the
+  // right-to-left Farsi page.
+  for (const [lang, num, back] of [['', faNum, 'ArrowRight'], ['en/', String, 'ArrowLeft']]) {
+    test(`a picture opens full size; arrows move through the set; Escape closes the picture, then the project (${lang ? 'English' : 'Farsi'})`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' }); // keeps the bubbles still so they can be clicked
+      await page.goto(`n9/${lang}#fx-8`);
+      await worldOpen(page, 'fx-8');
+      await page.locator('.n3-world.n3-open .n3-b[data-b="1"]').click();
+      const view = page.locator('[data-n3="view"]');
+      await expect(view).toHaveClass(/n3-open/);
+      await expect(page.locator('[data-n3="vimg"]')).toHaveAttribute('src', /-v\d+\.webp$/);
+      await expect(page.locator('[data-n3="vcount"]')).toHaveText(num('2 / 7'));
+      await page.locator('[data-n3="vnext"]').click();
+      await expect(page.locator('[data-n3="vcount"]')).toHaveText(num('3 / 7'));
+      await page.keyboard.press(back);
+      await expect(page.locator('[data-n3="vcount"]')).toHaveText(num('2 / 7'));
+      await page.keyboard.press('Escape');
+      await expect(view).not.toHaveClass(/n3-open/);
+      await worldOpen(page, 'fx-8');
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.n3-world.n3-open')).toHaveCount(0);
+    });
+  }
 
   test('closing a picture and opening another straight away leaves the second one open', async ({ page }) => {
     await page.goto('n9/#fx-8');
@@ -419,7 +425,7 @@ test.describe('opening a project', () => {
     await press(2);
     await page.waitForTimeout(1400);
     await expect(view).toHaveClass(/n3-open/);
-    await expect(page.locator('[data-n3="vcount"]')).toHaveText('3 / 7');
+    await expect(page.locator('[data-n3="vcount"]')).toHaveText(faNum('3 / 7'));
     await expect(page.locator('[data-n3="vclose"]')).toBeVisible();
   });
 
@@ -569,21 +575,21 @@ test.describe('the laptop or phone screen', () => {
     await scrollTo(page, 1);
     const s = page.locator(screenOf(info));
     const visibleTiles = s.locator('.n3-tile:not([hidden])');
-    await expect(s.locator('[data-n3="pgcount"]')).toHaveText('1 / 3');
+    await expect(s.locator('[data-n3="pgcount"]')).toHaveText(faNum('1 / 3'));
     await expect(visibleTiles).toHaveCount(10);
     await expect(s.locator('[data-pg="-1"]')).toBeDisabled();
     await pressArrow(page, s.locator('[data-pg="1"]'));
-    await expect(s.locator('[data-n3="pgcount"]')).toHaveText('2 / 3');
+    await expect(s.locator('[data-n3="pgcount"]')).toHaveText(faNum('2 / 3'));
     await expect(visibleTiles).toHaveCount(10);
     // page 1 holds the ten projects on the dots (tagged top); page 2 starts with the newest of the rest
     await expect(visibleTiles.first()).toHaveAttribute('data-k', 'fx-1');
     await pressArrow(page, s.locator('[data-pg="1"]'));
-    await expect(s.locator('[data-n3="pgcount"]')).toHaveText('3 / 3');
+    await expect(s.locator('[data-n3="pgcount"]')).toHaveText(faNum('3 / 3'));
     await expect(visibleTiles).toHaveCount(3);
     await expect(s.locator('[data-pg="1"]')).toBeDisabled();
     await expect(s.locator(`.n3-tile[data-page="2"] img[data-done]`)).toHaveCount(3);
     await pressArrow(page, s.locator('[data-pg="-1"]'));
-    await expect(s.locator('[data-n3="pgcount"]')).toHaveText('2 / 3');
+    await expect(s.locator('[data-n3="pgcount"]')).toHaveText(faNum('2 / 3'));
   });
 
   test('a project on a later page opens from its tile', async ({ page }, info) => {
@@ -608,7 +614,7 @@ test.describe('the laptop or phone screen', () => {
     await page.goto('n11/');
     await scrollTo(page, 1);
     const s = page.locator(screenOf(info));
-    await expect(s.locator('[data-n3="pgcount"]')).toHaveText('1 / 2');
+    await expect(s.locator('[data-n3="pgcount"]')).toHaveText(faNum('1 / 2'));
     await s.locator('[data-pg="1"]').click();
     await expect(s.locator('.n3-tile:not([hidden])')).toHaveCount(1);
   });
@@ -985,9 +991,9 @@ test.describe('the dots fall into the screen', () => {
     await scrollTo(page, 1);
     const s = page.locator(screenOf(info));
     await s.locator('[data-pg="1"]').click();
-    await expect(s.locator('[data-n3="pgcount"]')).toHaveText('2 / 3');
+    await expect(s.locator('[data-n3="pgcount"]')).toHaveText(faNum('2 / 3'));
     await scrollTo(page, 0.62);
-    await expect(s.locator('[data-n3="pgcount"]')).toHaveText('1 / 3');
+    await expect(s.locator('[data-n3="pgcount"]')).toHaveText(faNum('1 / 3'));
     await expect.poll(() => s.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
     await scrollTo(page, 1);
     // Waited for rather than read once. This failed twice in Firefox (once even after 5 s) and has
@@ -1085,20 +1091,27 @@ test.describe('resume and languages', () => {
     await expect(page.locator('.n3-rname')).toBeInViewport();
   });
 
-  test('switching language keeps the open project', async ({ page }) => {
+  test('the main address opens in Farsi; switching to English keeps the open project, and back again', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('n9/#fx-3');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fa');
     await worldOpen(page, 'fx-3');
-    await expect(page.locator('[data-n3="lang"]')).toHaveAttribute('href', 'fa/#fx-3');
+    await expect(page.locator('[data-n3="lang"]')).toHaveAttribute('href', 'en/#fx-3');
     await page.evaluate(() => { window.location.href = document.querySelector('[data-n3="lang"]').href; });
-    await page.waitForURL(/\/fa\/#fx-3$/);
+    await page.waitForURL(/\/n9\/en\/#fx-3$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await worldOpen(page, 'fx-3');
-    await expect(page.locator('.n3-world.n3-open .n3-wtitle')).toHaveText('پروژه 3');
+    await expect(page.locator('.n3-world.n3-open .n3-wtitle')).toHaveText('Project 3');
+    await expect(page.locator('[data-n3="lang"]')).toHaveAttribute('href', '../#fx-3');
+    await page.evaluate(() => { window.location.href = document.querySelector('[data-n3="lang"]').href; });
+    await page.waitForURL(/\/n9\/#fx-3$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fa');
+    await worldOpen(page, 'fx-3');
   });
 
   test('the Farsi page reads right to left and puts the back button on the right', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('n9/fa/#fx-3');
+    await page.goto('n9/#fx-3');
     await worldOpen(page, 'fx-3');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await page.waitForTimeout(1200);

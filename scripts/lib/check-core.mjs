@@ -3,6 +3,7 @@
 // reach the public site unnoticed.
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { LANGS, pageFileOf } from '../../src/pages.mjs';
 
 const MAX_FILE = 2 * 1024 * 1024; // any single file
 const MAX_PDF = 8 * 1024 * 1024; // the resume
@@ -29,7 +30,7 @@ export async function checkDist(dir) {
   try { files = await walk(dir); } catch { return [`${dir} does not exist`]; }
   const present = new Set(files.map((f) => f.rel));
 
-  for (const required of ['index.html', 'fa/index.html', '.nojekyll']) {
+  for (const required of [...LANGS.map(pageFileOf), '.nojekyll']) {
     if (!present.has(required)) problems.push(`${required} is missing`);
   }
 
