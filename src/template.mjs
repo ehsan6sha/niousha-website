@@ -58,8 +58,14 @@ export function renderPage({ lang, config, items, resume, strings: t, slots, loc
   const topCount = config.topCount || 10;
   const perPage = config.perPage || 10;
   const top = selectTop(all, topCount);
-  const pages = paginate(all, perPage);
-  const indexOf = new Map(all.map((it, i) => [it.id, i + 1]));
+  // The dots fall into the screen and become its first page, so everything that lists the
+  // projects (the screen, the full-screen views with their numbers, the dock) starts with the
+  // projects on the dots, in dot order; the others follow, newest first. With ten projects or
+  // fewer this is simply newest first.
+  const onDots = new Set(top.filter(Boolean).map((it) => it.id));
+  const ordered = [...top.filter(Boolean), ...all.filter((it) => !onDots.has(it.id))];
+  const pages = paginate(ordered, perPage);
+  const indexOf = new Map(ordered.map((it, i) => [it.id, i + 1]));
   const categoryLabel = (key) => {
     const c = (config.categories || []).find((x) => x.key === key);
     return c ? c[lang] || c.en : '';
@@ -244,6 +250,7 @@ ${objects}
 </div>
 </div>
 </div>
+<i class="n3-hold" data-n3="hold" aria-hidden="true"></i>
 </section>`;
 
   // ---- resume -----------------------------------------------------------------------------
@@ -314,7 +321,7 @@ ${r.skills.map((x) => `<div class="n3-row n3-row-s"><span class="n3-role" dir="l
 </section>`;
 
   // ---- one full-screen world per project ---------------------------------------------------
-  const worlds = all.map((it) => {
+  const worlds = ordered.map((it) => {
     const tx = it[lang];
     const n = indexOf.get(it.id);
     const bg = color(it.colors.bg, '#2b2a28');
@@ -352,7 +359,7 @@ ${link ? `<a class="n3-up n3-post" style="animation-delay:.7s" href="${e(link)}"
   }).join('\n');
 
   // ---- viewer, close button, dock ------------------------------------------------------------
-  const minis = all.map((it) => `<button type="button" class="n3-mini" data-k="${e(it.id)}" data-mini="1" aria-label="${e(fill(t.goTo, { title: it[lang].title }))}"><span style="border:2px solid ${color(it.colors.dot)}">${lazyImg(it.images[0], 160, '50px')}</span></button>`).join('');
+  const minis = ordered.map((it) => `<button type="button" class="n3-mini" data-k="${e(it.id)}" data-mini="1" aria-label="${e(fill(t.goTo, { title: it[lang].title }))}"><span style="border:2px solid ${color(it.colors.dot)}">${lazyImg(it.images[0], 160, '50px')}</span></button>`).join('');
   const chrome = `<canvas class="n3-cv n3-flood" data-n3="flood" aria-hidden="true"></canvas>
 <div class="n3-view" data-n3="view" role="group" aria-label="${e(t.viewerAria)}">
 <div class="n3-vstage"><img class="n3-vimg" data-n3="vimg" draggable="false" alt="" sizes="100vw"></div>

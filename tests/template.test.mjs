@@ -79,6 +79,41 @@ test('the screen shows ten projects a page: 23 projects make three pages', () =>
   assert.equal(count(html, /class="n3-tile"[^>]*data-page="2"/g), 6);
 });
 
+test('the first page of the screen holds the projects on the dots, in dot order; the rest follow newest first', () => {
+  // The dots fall into the screen and become its first page, so that page must be the same ten.
+  const tops = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22];
+  const html = page('en', items(23, tops));
+  const onDots = [...html.matchAll(/class="n3-dot[^"]*"[^>]*data-k="(p\d+)"/g)].map((m) => m[1]);
+  const onPage = (n) => [...html.matchAll(new RegExp(`class="n3-tile"[^>]*data-k="(p\\d+)" data-page="${n}"`, 'g'))].map((m) => m[1]);
+  // each list twice: once on the laptop screen, once on the phone screen
+  assert.deepEqual(onPage(0), [...onDots, ...onDots]);
+  const rest = ['p1', 'p3', 'p5', 'p7', 'p9', 'p11', 'p13', 'p15', 'p17', 'p19'];
+  assert.deepEqual(onPage(1), [...rest, ...rest]);
+  assert.deepEqual(onPage(2), ['p21', 'p22', 'p23', 'p21', 'p22', 'p23']);
+});
+
+test('the full-screen views, their numbers and the dock follow the same order as the screen', () => {
+  const html = page('en', items(23, [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]));
+  const scr = html.slice(html.indexOf('data-n3="scr"'), html.indexOf('data-n3="scr2"'));
+  const onScreen = [...scr.matchAll(/class="n3-tile"[^>]*data-k="(p\d+)"/g)].map((m) => m[1]);
+  const worlds = [...html.matchAll(/class="n3-world" data-world="(p\d+)"[\s\S]*?class="n3-up n3-eyebrow"[^>]*>(\d+)/g)];
+  assert.deepEqual(worlds.map((m) => m[1]), onScreen);
+  assert.deepEqual(worlds.map((m) => Number(m[2])), onScreen.map((_, i) => i + 1)); // dot 3's project is project 03
+  const dock = [...html.matchAll(/class="n3-mini" data-k="(p\d+)"/g)].map((m) => m[1]);
+  assert.deepEqual(dock, onScreen);
+});
+
+test('with ten projects or fewer the screen keeps the order of the dots, newest first', () => {
+  const html = page('en', items(9));
+  const onPage0 = [...html.matchAll(/class="n3-tile"[^>]*data-k="(p\d+)" data-page="0"/g)].map((m) => m[1]).slice(0, 9);
+  assert.deepEqual(onPage0, ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9']);
+});
+
+test('the laptop section ends with a pause whose length the script measures, so the open screen stays before the resume', () => {
+  const html = page('en', items(9));
+  assert.match(html, /<i class="n3-hold" data-n3="hold" aria-hidden="true"><\/i>\s*<\/section>\s*<section class="n3-res"/);
+});
+
 test('tiles on later pages start hidden', () => {
   const html = page('en', items(23));
   assert.equal(count(html, /class="n3-tile"[^>]*data-page="[12]"[^>]*hidden/g), 26);

@@ -57,7 +57,8 @@ Things to know:
 - **Which projects are on the ten dots:** with ten or fewer projects, all of them, and empty dots
   say "coming soon". With more than ten, the ten newest tagged `#topportfolio`, topped up with the
   newest others if fewer than ten are tagged. The laptop/phone screen always shows everything, ten
-  to a page.
+  to a page: page 1 is the ten projects on the dots (they fall into it), then the rest, newest
+  first. The full-screen views, their numbers and the dock follow the same order.
 - The site picks its colours from the main picture. To pin colours, a short label, a category or
   to hide a post, see [Settings and fine-tuning](#settings-and-fine-tuning).
 
@@ -289,7 +290,7 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
   (with a mouse, the hover before it already has). On a touch screen, holding without moving is
   the hover; a quick tap opens the project.
 - **Motion.** Visitors who ask their device for reduced motion get the open laptop without the
-  spin, still dots, no turns and instant transitions.
+  spin, still dots, no turns, no falling dots, no pause and instant transitions.
 - **Browsers.** The layout needs container queries, so: Chrome and Edge 105+, Firefox 110+,
   Safari 16+. The browser tests pass in Chromium, Firefox and WebKit at desktop, tablet and phone
   size (`E2E_BROWSERS=chromium,webkit,firefox npm run test:e2e`). **Real Safari has not been
@@ -302,6 +303,14 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
   and the whole table comes closer until the screen nearly fills the view and the keyboard runs
   off the bottom (on a landscape screen). The sticker sheet carries the colours of the projects
   on the dots. The laptop grows by a real change of size, not by scaling, so the screen stays sharp.
+- **The dots fall into the screen.** As the lid opens (the phone's screen lights up), each dot of
+  the name that has a project falls from above the top edge, over its place in the name, and
+  becomes its circle on page 1 of the screen; its picture shows as it lands. It follows the
+  scroll, so scrolling back lifts the dots out again; the name keeps its own dots. Coming-soon
+  dots do not fall. The screen takes clicks once every dot has landed.
+- **The pause before the resume.** Once the screen is fully open, it stays in view for one more
+  screen-height of scrolling before the resume comes up. The length is `--hold` on `.n3-track`
+  in `src/styles.css` (`100cqh` = one screen); the script reads it from there.
 
 ## Open points
 

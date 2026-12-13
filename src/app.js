@@ -21,6 +21,7 @@
 
   var home = q('[data-n3="home"]');
   var track = q('[data-n3="track"]');
+  var holdEl = q('[data-n3="hold"]');
   var lap = q('[data-n3="lap"]');
   var lid = q('[data-n3="lid"]');
   var scene = q('[data-n3="scene"]');
@@ -96,7 +97,8 @@
     dragB: null,
     vSeq: 0, hb: null, hbFor: null, hbUntil: 0,
     press: null, pressUntil: 0, drag: null, carry: null,
-    auto: false, autoT: 0, autoNext: null
+    auto: false, autoT: 0, autoNext: null,
+    devScr: null, falling: false, landed: true
   };
 
   // ---------------------------------------------------------------- lazy images
@@ -186,6 +188,7 @@
       S[name] = c.getContext('2d');
     });
     homes();
+    S.devScr = deviceScreen(); // the laptop or the phone, which swap at the breakpoint
     applyScroll();
     S.dirty = true;
     S.hbUntil = performance.now() + 1200;
@@ -435,9 +438,13 @@
     if (S.sraf) return;
     S.sraf = window.requestAnimationFrame(function () { S.sraf = 0; applyScroll(); });
   }
+  /** Scroll distance over which the laptop opens: the laptop section less one view and the pause after it. */
+  function openRun() {
+    return track.offsetHeight - home.clientHeight - (holdEl ? holdEl.offsetHeight : 0);
+  }
   function applyScroll() {
     if (!home || !track || !lap || !lid || !scene) return;
-    var H = home.clientHeight, span = track.offsetHeight - H;
+    var H = home.clientHeight, span = openRun();
     var p = span > 0 ? (home.scrollTop - track.offsetTop) / span : 0;
     p = clamp(p, 0, 1);
     if (reduced) p = 1; // no spin: the screen is simply there
@@ -481,13 +488,14 @@
       if (lsh) lsh.style.transform = 'translate3d(calc(var(--w)*.018),calc(var(--w)*.03),1px) rotateZ(' + spin.toFixed(2) + 'deg)';
       lid.style.transform = 'translateZ(calc(var(--w)*.006)) rotateX(' + openA.toFixed(2) + 'deg)';
     }
+    // The screens light up before the first falling dot lands, so the dots land on a lit screen.
+    var f2 = sm(0.42, 0.64);
     if (ph) {
-      var f1 = sm(0, 0.55), f2 = sm(0.5, 0.8), f3 = sm(0.76, 1);
+      var f1 = sm(0, 0.55), f3 = sm(0.76, 1);
       ph.style.transform = 'scale(' + (0.7 + 0.3 * f1 + 0.08 * f3).toFixed(4) + ') rotateX(' + (58 * (1 - f1)).toFixed(2) + 'deg) rotateZ(' + (-32 * (1 - f1)).toFixed(2) + 'deg)';
       if (phoff) phoff.style.opacity = (1 - f2).toFixed(3);
-      if (scr2) scr2.style.pointerEvents = f2 > 0.6 ? 'auto' : 'none';
     }
-    if (scr) { scr.style.opacity = sm(0.5, 0.78).toFixed(3); scr.style.pointerEvents = e2 > 0.6 ? 'auto' : 'none'; }
+    if (scr) scr.style.opacity = f2.toFixed(3);
     if (cap) cap.style.opacity = sm(0.84, 1).toFixed(3);
     S.hbUntil = performance.now() + 1200;
     // The screen's pictures are fetched once the laptop section has started to enter the view,
@@ -495,7 +503,104 @@
     // edge of the view from the start, so an observer would fire at page load.
     if (!S.tilesReady && home.scrollTop + H >= track.offsetTop + H * 0.2) tilesNear();
     homes();
+    dropDots(p);
+    // The screen takes clicks once it is open and every falling dot has become its circle.
+    if (scr) scr.style.pointerEvents = e2 > 0.6 && S.landed ? 'auto' : 'none';
+    if (scr2) scr2.style.pointerEvents = f2 > 0.6 && S.landed ? 'auto' : 'none';
     S.dirty = true;
+  }
+
+  // ---------------------------------------------------------------- the dots fall into the screen
+  // As the lid opens, each dot of the name that has a project falls from above the top edge, over
+  // its place in the name, into its circle on the first page of the screen, and becomes that
+  // circle. It follows the scroll, so scrolling back lifts the dots out again. The lettering's own
+  // dots are not touched: by then the name has scrolled out of view. Coming-soon dots do not fall.
+  // The falling dot starts as the dot (its colour) and its picture fades in on the way; the picture
+  // is the one the circle has already loaded, so the fall fetches nothing.
+  var FALL_BASE = 256; // drawn at this size and scaled, so moving it costs no layout
+  var FALL_ORDER = [3, 7, 0, 5, 9, 2, 6, 1, 8, 4]; // which dot sets off first: a fixed shuffle
+  var flyers = [];
+  function buildFlyers() {
+    if (reduced || !home) return;
+    S.dots.forEach(function (d, i) {
+      if (d.k.indexOf('soon-') === 0) return;
+      var el = document.createElement('span');
+      el.className = 'n3-fl';
+      el.setAttribute('data-k', d.k);
+      el.style.background = d.color;
+      var inner = d.el.querySelector('.n3-fill-in');
+      if (inner) el.appendChild(inner.cloneNode(false));
+      var img = document.createElement('img');
+      img.alt = ''; img.draggable = false;
+      el.appendChild(img);
+      // each dot sets off between 0.40 and 0.56 of the way and lands 0.26 later (0.66 to 0.82)
+      var a = FALL_ORDER[i % FALL_ORDER.length] / 9;
+      flyers.push({ d: d, el: el, img: img, ps: 0.4 + 0.16 * a, pl: 0.66 + 0.16 * a, on: false, src: '', tiles: {} });
+    });
+    if (!flyers.length) return;
+    var layer = document.createElement('div');
+    layer.className = 'n3-fall';
+    layer.setAttribute('aria-hidden', 'true');
+    flyers.forEach(function (f) { layer.appendChild(f.el); });
+    root.insertBefore(layer, home.nextSibling);
+  }
+  /** The circle on the first page of a screen that a falling dot becomes. */
+  function landingOf(f, screen) {
+    var key = screen === scr ? 'l' : 'p';
+    if (f.tiles[key] === undefined) {
+      var t = null;
+      qa('.n3-tile[data-page="0"]', screen).some(function (el) {
+        if (el.getAttribute('data-k') !== f.d.k) return false;
+        t = { el: el, tc: el.querySelector('.n3-tc') || el, img: el.querySelector('img'), away: false };
+        return true;
+      });
+      f.tiles[key] = t;
+    }
+    return f.tiles[key];
+  }
+  function dropDots(p) {
+    var screen = S.devScr || deviceScreen(), landed = true, falling = [], i, f, t, u;
+    for (i = 0; i < flyers.length; i++) {
+      f = flyers[i]; t = screen ? landingOf(f, screen) : null;
+      u = t ? clamp((p - f.ps) / (f.pl - f.ps), 0, 1) : 1;
+      if (u < 1) landed = false;
+      // the circle waits, hidden, until its dot arrives
+      if (t && t.away !== (u < 1)) { t.away = u < 1; t.el.classList.toggle('is-away', t.away); }
+      var show = u > 0 && u < 1;
+      if (show !== f.on) { f.on = show; f.el.classList.toggle('is-on', show); }
+      if (show) falling.push({ f: f, t: t, u: u });
+    }
+    // Where each circle is drawn right now (the screen is still turning and coming closer): all
+    // read first, then all the falling dots written, so the browser works out the page once.
+    var rr = falling.length ? root.getBoundingClientRect() : null, s = rr ? rr.width / (root.offsetWidth || rr.width) || 1 : 1;
+    for (i = 0; i < falling.length; i++) falling[i].b = falling[i].t.tc.getBoundingClientRect();
+    for (i = 0; i < falling.length; i++) {
+      f = falling[i].f; t = falling[i].t; u = falling[i].u;
+      var b = falling[i].b;
+      var ex = (b.left + b.width / 2 - rr.left) / s, ey = (b.top + b.height / 2 - rr.top) / s;
+      var ew = b.width / s, eh = b.height / s;
+      // from just above the top edge, over the dot's place in the name; sideways evenly, down
+      // faster and faster, like a fall. It stays the size of a dot until it nears the screen, then
+      // takes the circle's size and shape, and its picture shows only near the end.
+      var r0 = f.d.r || 20, sx = f.d.hx, sy = -r0 - 6, g = u * u;
+      var x = sx + (ex - sx) * u * u * (3 - 2 * u), y = sy + (ey - sy) * g;
+      var w = 2 * r0 + (ew - 2 * r0) * g, h = 2 * r0 + (eh - 2 * r0) * g;
+      // a 2D transform without a layer hint: the browser redraws it sharp at each size
+      f.el.style.transform = 'translate(' + (x - w / 2).toFixed(1) + 'px,' + (y - h / 2).toFixed(1) + 'px) scale(' + (w / FALL_BASE).toFixed(4) + ',' + (h / FALL_BASE).toFixed(4) + ')';
+      if (!f.src && t.img && t.img.complete && t.img.naturalWidth) { f.src = t.img.currentSrc || t.img.src; f.img.src = f.src; }
+      if (f.src) f.img.style.opacity = clamp((u - 0.5) / 0.4, 0, 1).toFixed(3);
+    }
+    var anyOn = falling.length > 0;
+    if (anyOn !== !!S.falling) { S.falling = anyOn; root.classList.toggle('n3-falling', anyOn); }
+    S.landed = landed;
+    // the dots always land on the first page; a visitor who paged on and scrolled back up gets it back
+    if (!landed && S.page !== 0) setPage(0);
+  }
+  /** Keyboard focus that enters the screen before it has opened is taken to the open screen. */
+  function toOpenScreen() {
+    if (S.landed || !home || !track) return;
+    home.scrollTop = track.offsetTop + openRun();
+    applyScroll();
   }
   function toResume() {
     if (!home || !resume) return;
@@ -1057,6 +1162,8 @@
   on(q('[data-n3="vprev"]'), 'click', function () { vStep(-1); });
   on(q('[data-n3="vnext"]'), 'click', function () { vStep(1); });
   on(home, 'scroll', onScroll, { passive: true });
+  // after the browser has scrolled the focused circle into view, if it did
+  [scr, scr2].forEach(function (s) { on(s, 'focusin', function () { window.requestAnimationFrame(toOpenScreen); }); });
   on(root, 'pointermove', function (e) {
     var p = loc(e);
     S.ptr.x = p.x; S.ptr.y = p.y; S.ptr.on = true; S.ptr.mouse = e.pointerType === 'mouse';
@@ -1082,6 +1189,7 @@
     S.hbUntil = performance.now() + 3600; // its preview pops in about two seconds after load
   }
   autoStart();
+  buildFlyers();
   resize();
   try { new ResizeObserver(resize).observe(root); } catch (err) { on(window, 'resize', resize); }
   setPage(0);
@@ -1123,7 +1231,7 @@
   if (sc !== null && home && track) {
     var v = sc === 'resume' ? 2 : Number(sc);
     if (v > 0) {
-      home.scrollTop = v > 1 ? home.scrollHeight : track.offsetTop + (track.offsetHeight - home.clientHeight) * v;
+      home.scrollTop = v > 1 ? home.scrollHeight : track.offsetTop + openRun() * v;
       applyScroll();
     }
   }
