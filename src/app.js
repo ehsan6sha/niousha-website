@@ -232,7 +232,7 @@
       // touched a dot, nothing opens by itself any more.
       S.idleT = window.setTimeout(function () {
         S.idleT = 0;
-        if (S.auto && !S.hot && !S.open && !S.busy && S.firstKey) setHot(S.firstKey, true);
+        if (S.auto && !S.hot && !S.open && !S.busy && S.firstKey && !isCaught(S.dotBy[S.firstKey])) setHot(S.firstKey, true);
       }, 1400);
     }
     S.dirty = true;
@@ -325,6 +325,7 @@
     S.drag = null; // the dot springs home; S.carry keeps the push going until it has settled
     root.classList.remove('n3-dragging');
     S.dirty = true;
+    onScroll(); // let go past the line at the top (it was scrolled there while held): it is caught now
   }
 
   // The ink push: one displacement picture per hole size, drawn once and reused. Inside the hole
@@ -387,9 +388,10 @@
   var AUTO_EVERY = 3000;
   var lockEl = q('.n3-lock');
   function previewOf(d) { return d && (d.pv || (d.pv = d.el.querySelector('.n3-pv'))); }
+  function isCaught(d) { return !!d && d.el.classList.contains('is-caught'); }
   function autoPool(except) {
     return S.dots.filter(function (d) {
-      if (d.k === except || d.k.indexOf('soon-') === 0) return false;
+      if (d.k === except || d.k.indexOf('soon-') === 0 || isCaught(d)) return false;
       var img = previewOf(d);
       return !saveData || !!(img && img.getAttribute('src'));
     });
@@ -411,7 +413,7 @@
     S.autoT = window.setTimeout(autoStep, AUTO_EVERY);
     if (!S.auto || document.hidden || S.open || S.busy || !lockInView()) return;
     if (S.hot && !root.hasAttribute('data-hold')) return; // a full preview someone asked for is showing
-    var k = S.autoNext && S.autoNext !== S.hot ? S.autoNext : autoPick(S.hot);
+    var k = S.autoNext && S.autoNext !== S.hot && !isCaught(S.dotBy[S.autoNext]) ? S.autoNext : autoPick(S.hot);
     if (!k) return;
     setHot(k, true);
     S.autoNext = autoPick(k);
@@ -510,15 +512,18 @@
     S.dirty = true;
   }
 
-  // ---------------------------------------------------------------- the dots fall into the screen
-  // As the lid opens, each dot of the name that has a project falls from above the top edge, over
-  // its place in the name, into its circle on the first page of the screen, and becomes that
-  // circle. It follows the scroll, so scrolling back lifts the dots out again. The lettering's own
-  // dots are not touched: by then the name has scrolled out of view. Coming-soon dots do not fall.
-  // The falling dot starts as the dot (its colour) and its picture fades in on the way; the picture
-  // is the one the circle has already loaded, so the fall fetches nothing.
+  // ---------------------------------------------------------------- the dots are caught, then fall
+  // As the name scrolls up, each dot of the name that has a project rises with it until its top
+  // meets a line just under the top edge of the view. There it is caught and stays while the name
+  // scrolls on, rolling sideways only as far as it must to sit beside its neighbours, so the dots
+  // wait in one row, tops on the line, in the order of the name. As the lid opens, each falls from
+  // that row into its circle on the first page of the screen and becomes that circle. All of it
+  // follows the scroll, so scrolling back up runs it backwards. Coming-soon dots stay in the name.
+  // The flying dot is the dot (its colour); its picture fades in near the end of the fall and is
+  // the one the circle has already loaded, so none of this fetches anything.
   var FALL_BASE = 256; // drawn at this size and scaled, so moving it costs no layout
   var FALL_ORDER = [3, 7, 0, 5, 9, 2, 6, 1, 8, 4]; // which dot sets off first: a fixed shuffle
+  var ROW_EDGE = 8, ROW_GAP = 6; // the row keeps this far from the sides; neighbours this far apart
   var flyers = [];
   function buildFlyers() {
     if (reduced || !home) return;
@@ -535,7 +540,7 @@
       el.appendChild(img);
       // each dot sets off between 0.40 and 0.56 of the way and lands 0.26 later (0.66 to 0.82)
       var a = FALL_ORDER[i % FALL_ORDER.length] / 9;
-      flyers.push({ d: d, el: el, img: img, ps: 0.4 + 0.16 * a, pl: 0.66 + 0.16 * a, on: false, src: '', tiles: {} });
+      flyers.push({ d: d, el: el, img: img, fill: d.el.querySelector('.n3-fill'), ps: 0.4 + 0.16 * a, pl: 0.66 + 0.16 * a, on: false, caught: false, off: null, rx: 0, tf: '', src: '', tiles: {} });
     });
     if (!flyers.length) return;
     var layer = document.createElement('div');
@@ -558,39 +563,120 @@
     }
     return f.tiles[key];
   }
+  /**
+   * Where each dot waits in the row at the top: in the order of the name, each as close above its
+   * place in the name as its neighbours allow, all inside the view. Sets f.rx.
+   */
+  function lineUp(W) {
+    var list = flyers.slice().sort(function (a, b) { return a.d.hx - b.d.hx; });
+    var n = list.length, x = [], r = [], i, k, need = 0;
+    for (i = 0; i < n; i++) { x.push(list[i].d.hx); r.push(list[i].d.r || 10); need += 2 * r[i]; }
+    var lo = ROW_EDGE, hi = W - ROW_EDGE;
+    var gap = n > 1 ? clamp((hi - lo - need) / (n - 1), 0, ROW_GAP) : 0;
+    var room = function (j) { return r[j - 1] + r[j] + gap; };
+    // neighbours that would overlap push each other apart, half each, until they settle
+    for (k = 0; k < 40; k++) {
+      var moved = false;
+      for (i = 1; i < n; i++) {
+        var over = room(i) - (x[i] - x[i - 1]);
+        if (over > 0.01) { x[i - 1] -= over / 2; x[i] += over / 2; moved = true; }
+      }
+      if (!moved) break;
+    }
+    // then exactly: nothing past the edges, no two overlapping
+    if (n) x[0] = Math.max(x[0], lo + r[0]);
+    for (i = 1; i < n; i++) x[i] = Math.max(x[i], x[i - 1] + room(i));
+    if (n) x[n - 1] = Math.min(x[n - 1], hi - r[n - 1]);
+    for (i = n - 2; i >= 0; i--) x[i] = Math.min(x[i], x[i + 1] - room(i + 1));
+    for (i = 0; i < n; i++) list[i].rx = x[i];
+  }
+  /** The line the dots are caught on: the top of a caught dot, this far below the top edge. */
+  function lineY() { return (root.offsetWidth || 0) < 700 ? 8 : 12; }
+  /**
+   * A dot reached by keyboard while it waits at the top (unseen in the name): the name comes back
+   * down far enough to show it in its place, so the focus is never on a dot nobody can see.
+   */
+  function bringBack(d) {
+    if (!home || !isCaught(d)) return;
+    home.scrollTop = Math.max(0, home.scrollTop - (lineY() - (d.hy - d.r)) - 2 * d.r - 12);
+    applyScroll();
+  }
+  function catchDot(f, caught) {
+    f.caught = caught;
+    f.off = null; // where it was drawn when caught: noted afresh each time
+    f.d.el.classList.toggle('is-caught', caught);
+    // a preview showing on a dot that is caught closes: the dot it belongs to has left the name
+    if (caught && S.hot === f.d.k) setHot(null);
+  }
   function dropDots(p) {
-    var screen = S.devScr || deviceScreen(), landed = true, falling = [], i, f, t, u;
+    var screen = S.devScr || deviceScreen(), landed = true, shown = [], i, f, t, u;
+    var W = root.offsetWidth || 0, line = lineY(), roll = Math.max(40, 0.06 * (root.offsetHeight || 0));
+    if (flyers.length) lineUp(W);
     for (i = 0; i < flyers.length; i++) {
       f = flyers[i]; t = screen ? landingOf(f, screen) : null;
       u = t ? clamp((p - f.ps) / (f.pl - f.ps), 0, 1) : 1;
       if (u < 1) landed = false;
       // the circle waits, hidden, until its dot arrives
       if (t && t.away !== (u < 1)) { t.away = u < 1; t.el.classList.toggle('is-away', t.away); }
-      var show = u > 0 && u < 1;
+      // caught once the top of the dot (where it rests in the name) reaches the line; `past` is
+      // how far the name has scrolled on since. A dot held in the hand stays there; it is caught
+      // once let go.
+      var past = line - (f.d.hy - (f.d.r || 10));
+      var caught = !!t && !(S.drag && S.drag.d === f.d) && (past >= 0 || u > 0);
+      if (caught !== f.caught) catchDot(f, caught);
+      var show = caught && u < 1;
       if (show !== f.on) { f.on = show; f.el.classList.toggle('is-on', show); }
-      if (show) falling.push({ f: f, t: t, u: u });
+      if (show) shown.push({ f: f, t: t, u: u, c: clamp(past / roll, 0, 1), b: null });
     }
-    // Where each circle is drawn right now (the screen is still turning and coming closer): all
-    // read first, then all the falling dots written, so the browser works out the page once.
-    var rr = falling.length ? root.getBoundingClientRect() : null, s = rr ? rr.width / (root.offsetWidth || rr.width) || 1 : 1;
-    for (i = 0; i < falling.length; i++) falling[i].b = falling[i].t.tc.getBoundingClientRect();
-    for (i = 0; i < falling.length; i++) {
-      f = falling[i].f; t = falling[i].t; u = falling[i].u;
-      var b = falling[i].b;
-      var ex = (b.left + b.width / 2 - rr.left) / s, ey = (b.top + b.height / 2 - rr.top) / s;
-      var ew = b.width / s, eh = b.height / s;
-      // from just above the top edge, over the dot's place in the name; sideways evenly, down
-      // faster and faster, like a fall. It stays the size of a dot until it nears the screen, then
-      // takes the circle's size and shape, and its picture shows only near the end.
-      var r0 = f.d.r || 20, sx = f.d.hx, sy = -r0 - 6, g = u * u;
-      var x = sx + (ex - sx) * u * u * (3 - 2 * u), y = sy + (ey - sy) * g;
-      var w = 2 * r0 + (ew - 2 * r0) * g, h = 2 * r0 + (eh - 2 * r0) * g;
+    // Where each circle is drawn right now (the screen is still turning and coming closer), and
+    // where each dot caught this moment was drawn: all read first, then all the flying dots
+    // written, so the browser works out the page once.
+    var rr = shown.length ? root.getBoundingClientRect() : null, s = rr ? rr.width / (root.offsetWidth || rr.width) || 1 : 1;
+    for (i = 0; i < shown.length; i++) {
+      var it = shown[i];
+      if (it.u > 0) it.b = it.t.tc.getBoundingClientRect();
+      else if (!it.f.off && it.c < 1 && it.f.fill) it.b = it.f.fill.getBoundingClientRect();
+    }
+    for (i = 0; i < shown.length; i++) {
+      f = shown[i].f; t = shown[i].t; u = shown[i].u;
+      var b = shown[i].b, c = shown[i].c, e = c * c * (3 - 2 * c);
+      var r0 = f.d.r || 10;
+      // its place on the line: rolling from above its place in the name to its place in the row
+      var lx = f.d.hx + (f.rx - f.d.hx) * e, ly = line + r0;
+      var x = lx, y = ly, w = 2 * r0, h = 2 * r0;
+      if (u > 0) {
+        // from the row into its circle: sideways evenly, down faster and faster, like a fall. It
+        // stays the size of a dot until it nears the screen, then takes the circle's size and
+        // shape, and its picture shows only near the end.
+        var ex = (b.left + b.width / 2 - rr.left) / s, ey = (b.top + b.height / 2 - rr.top) / s;
+        var ew = b.width / s, eh = b.height / s, g = u * u;
+        x = lx + (ex - lx) * u * u * (3 - 2 * u); y = ly + (ey - ly) * g;
+        w = 2 * r0 + (ew - 2 * r0) * g; h = 2 * r0 + (eh - 2 * r0) * g;
+      } else {
+        // Just caught: it takes over exactly where the dot was drawn (mid-bob, pushed aside by a
+        // preview, or pulled towards the pointer), and that is noted once; from there it settles
+        // onto the line with the scroll alone, whatever the hidden dot in the name does meanwhile.
+        // A disc drawn far from its own button is still dropping into the name at load; it is
+        // not followed.
+        if (b) {
+          var bx = (b.left + b.width / 2 - rr.left) / s, by = (b.top + b.height / 2 - rr.top) / s;
+          var near = Math.abs(bx - (f.d.hx + f.d.ox)) < 2 * r0 + 24 && Math.abs(by - (f.d.hy + f.d.oy)) < 2 * r0 + 24;
+          f.off = near ? { x: bx - f.d.hx, y: by - f.d.hy, w: b.width / s, h: b.height / s } : { x: 0, y: 0, w: w, h: h };
+        }
+        var o = f.off;
+        if (o) {
+          var k = 1 - e;
+          x += o.x * k; y += o.y * k;
+          w += (o.w - w) * k; h += (o.h - h) * k;
+        }
+      }
       // a 2D transform without a layer hint: the browser redraws it sharp at each size
-      f.el.style.transform = 'translate(' + (x - w / 2).toFixed(1) + 'px,' + (y - h / 2).toFixed(1) + 'px) scale(' + (w / FALL_BASE).toFixed(4) + ',' + (h / FALL_BASE).toFixed(4) + ')';
-      if (!f.src && t.img && t.img.complete && t.img.naturalWidth) { f.src = t.img.currentSrc || t.img.src; f.img.src = f.src; }
+      var tf = 'translate(' + (x - w / 2).toFixed(1) + 'px,' + (y - h / 2).toFixed(1) + 'px) scale(' + (w / FALL_BASE).toFixed(4) + ',' + (h / FALL_BASE).toFixed(4) + ')';
+      if (tf !== f.tf) { f.tf = tf; f.el.style.transform = tf; }
+      if (u > 0 && !f.src && t.img && t.img.complete && t.img.naturalWidth) { f.src = t.img.currentSrc || t.img.src; f.img.src = f.src; }
       if (f.src) f.img.style.opacity = clamp((u - 0.5) / 0.4, 0, 1).toFixed(3);
     }
-    var anyOn = falling.length > 0;
+    var anyOn = shown.length > 0;
     if (anyOn !== !!S.falling) { S.falling = anyOn; root.classList.toggle('n3-falling', anyOn); }
     S.landed = landed;
     // the dots always land on the first page; a visitor who paged on and scrolled back up gets it back
@@ -1122,6 +1208,7 @@
     var d = { el: el, k: el.getAttribute('data-k'), color: el.getAttribute('data-c') || INK, hx: 0, hy: 0, ox: 0, oy: 0, vx: 0, vy: 0, r: 0 };
     S.dots.push(d); S.dotBy[d.k] = d;
     on(el, 'click', function () { if (performance.now() < S.pressUntil) return; activate(d.k); });
+    on(el, 'focus', function () { bringBack(d); });
     on(el, 'pointerenter', onEnter);
     // A finger "leaves" the dot as it lifts; only a mouse leaving ends the hover.
     on(el, 'pointerleave', function (e) { if (e.pointerType === 'mouse') cool(); });

@@ -300,7 +300,7 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
   (with a mouse, the hover before it already has). On a touch screen, holding without moving is
   the hover; a quick tap opens the project.
 - **Motion.** Visitors who ask their device for reduced motion get the open laptop without the
-  spin, still dots, no turns, no falling dots, no pause and instant transitions.
+  spin, still dots, no turns, no caught or falling dots, no pause and instant transitions.
 - **Browsers.** The layout needs container queries, so: Chrome and Edge 105+, Firefox 110+,
   Safari 16+. The browser tests pass in Chromium, Firefox and WebKit at desktop, tablet and phone
   size (`E2E_BROWSERS=chromium,webkit,firefox npm run test:e2e`). **Real Safari has not been
@@ -313,11 +313,16 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
   and the whole table comes closer until the screen nearly fills the view and the keyboard runs
   off the bottom (on a landscape screen). The sticker sheet carries the colours of the projects
   on the dots. The laptop grows by a real change of size, not by scaling, so the screen stays sharp.
-- **The dots fall into the screen.** As the lid opens (the phone's screen lights up), each dot of
-  the name that has a project falls from above the top edge, over its place in the name, and
-  becomes its circle on page 1 of the screen; its picture shows as it lands. It follows the
-  scroll, so scrolling back lifts the dots out again; the name keeps its own dots. Coming-soon
-  dots do not fall. The screen takes clicks once every dot has landed.
+- **The dots are caught at the top, then fall into the screen.** As the name scrolls up, each
+  dot that has a project rises with it until it touches a line just under the top edge of the
+  view, and is caught there while the name scrolls on. Dots that would overlap roll sideways
+  until they touch, so they wait in one row, tops on the line, in the order of the name. As the
+  lid opens (the phone's screen lights up), each falls from the row and becomes its circle on
+  page 1 of the screen; its picture shows as it lands. All of it follows the scroll, so scrolling
+  back up runs it backwards and the dots return to the name. Coming-soon dots stay in the name, and
+  a dot held in the hand is caught only once it is let go.
+  The screen takes clicks once every dot has landed. The line and the gap between the dots are
+  `lineY` and `ROW_EDGE`/`ROW_GAP` in `src/app.js`. A dot reached with the keyboard while it waits at the top brings the name back down, so it is seen in its place.
 - **The pause before the resume.** Once the screen is fully open, it stays in view for one more
   screen-height of scrolling before the resume comes up. The length is `--hold` on `.n3-track`
   in `src/styles.css` (`100cqh` = one screen); the script reads it from there.
