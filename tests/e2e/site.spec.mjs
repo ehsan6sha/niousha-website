@@ -63,11 +63,17 @@ test.describe('loading', () => {
   }
 
   test('when the page opens, exactly one project image is requested', async ({ page }) => {
-    // Counted over the first 2.5 seconds after the page is asked for, not after it finishes loading:
-    // at about 3 seconds the next dot's preview is fetched ahead for its turn, by design, and a page
-    // that finishes loading late (slow connection, busy machine) would otherwise reach past that.
-    const t0 = Date.now(), media = [];
-    page.on('request', (r) => { if (r.url().includes('/media/') && Date.now() - t0 < 2500) media.push(r.url()); });
+    // Counted over 2.5 seconds from the first picture's request, not from the end of loading: the
+    // next dot's preview is fetched ahead for its turn 3 seconds after the script starts (which is
+    // after that first request), by design, and a page that finishes loading late (slow connection,
+    // busy machine) would otherwise reach past that.
+    let first = 0;
+    const media = [];
+    page.on('request', (r) => {
+      if (!r.url().includes('/media/')) return;
+      if (!first) first = Date.now();
+      if (Date.now() - first < 2500) media.push(r.url());
+    });
     // a slow first picture, so the page finishes loading late
     await page.route('**/media/*-s320.webp', async (route) => { await new Promise((r) => setTimeout(r, 2000)); await route.continue(); });
     await page.goto('n23/');
