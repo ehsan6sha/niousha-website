@@ -9,7 +9,7 @@ const [config, slots, lockup, en, fa, resumeData, resumeFa] = await Promise.all(
 ]);
 const resume = { en: resumeData.en, fa: resumeFa };
 const assets = {
-  css: 'assets/styles.css', js: 'assets/app.js', lid: 'assets/lid.webp', deck: 'assets/deck.webp', table: 'assets/table.webp', phoneBack: 'assets/phone-back.webp', face: 'assets/face.webp', favicon: 'assets/favicon.svg',
+  css: 'assets/styles.css', js: 'assets/app.js', lid: 'assets/lid.webp', deck: 'assets/deck.webp', table: 'assets/table.webp', phoneBack: 'assets/phone-back.webp', favicon: 'assets/favicon.svg',
   portrait: { src: 'assets/portrait-480.webp', srcset: 'assets/portrait-240.webp 240w, assets/portrait-480.webp 480w' },
   fonts: [{ family: 'Test Sans', src: 'assets/fonts/test.woff2', weight: '400 700', role: 'enBody' }],
   resumePdf: { en: 'resume/Niousha-Fatemi-Resume.pdf', fa: 'resume/Niousha-Fatemi-Resume.pdf' },
@@ -274,24 +274,15 @@ test('a project without a category shows its number alone', () => {
   assert.ok(/class="[^"]*n3-eyebrow[^"]*"[^>]*>01<\/p>/.test(html));
 });
 
-test('Niousha\'s photo fills the round head of the meem in «فاطمی» on both pages, clipped to its circle', () => {
-  const f = lockup.face;
-  assert.equal(f.word, 'A2');
-  for (const [lang, prefix] of [['fa', ''], ['en', '../']]) {
+test('the lettering is plain ink on both pages: each word is one outline, with no picture in it', () => {
+  for (const lang of ['fa', 'en']) {
     const html = page(lang, items(3));
-    const at = html.indexOf(`data-ink="${f.word}"`);
-    const svg = html.slice(at, html.indexOf('</svg>', at));
-    assert.ok(svg.includes(`<clipPath id="n3-me-clip"><circle cx="${f.cx}" cy="${f.cy}" r="${f.r}"></circle></clipPath>`), lang);
-    assert.ok(svg.includes(`<image class="n3-me" href="${prefix}assets/face.webp" x="${f.cx - f.r}" y="${f.cy - f.r}" width="${2 * f.r}" height="${2 * f.r}" clip-path="url(#n3-me-clip)" preserveAspectRatio="xMidYMid slice"></image>`), lang);
-    // drawn after the letter, so it covers the black of the meem's head, in one group with it, so
-    // a dragged dot pushes both aside
-    assert.ok(/<g class="n3-inkg"><path [^>]*><\/path><image class="n3-me"[^>]*><\/image><\/g>/.test(svg), lang);
-    assert.equal(count(html, /assets\/face\.webp/g), 1, lang);
-    // the other words keep their plain outline
-    for (const other of lockup.words.filter((w) => w.id !== f.word)) {
-      const o = html.indexOf(`data-ink="${other.id}"`);
-      assert.ok(!html.slice(o, html.indexOf('</svg>', o)).includes('<image'), `${lang} ${other.id}`);
+    for (const w of lockup.words) {
+      const at = html.indexOf(`data-ink="${w.id}"`);
+      const svg = html.slice(html.lastIndexOf('<svg', at), html.indexOf('</svg>', at));
+      assert.ok(/^<svg [^>]*><path fill="currentColor" d="[^"]*"><\/path>$/.test(svg), `${lang} ${w.id}`);
     }
+    assert.ok(!html.includes('face.webp'), lang);
   }
 });
 

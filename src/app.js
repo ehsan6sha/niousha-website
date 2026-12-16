@@ -395,8 +395,7 @@
   var inks = qa('.n3-ink').map(function (svg) {
     var f = document.getElementById('n3-push-' + svg.getAttribute('data-ink'));
     var vb = String(svg.getAttribute('viewBox') || '').split(/\s+/).map(Number);
-    // the word's ink, with the photo in it where there is one (the push moves both)
-    return { svg: svg, path: svg.querySelector('.n3-inkg') || svg.querySelector('path'), f: f, img: f && f.querySelector('feImage'), disp: f && f.querySelector('feDisplacementMap'), vb: vb, on: false, map: null };
+    return { svg: svg, path: svg.querySelector('path'), f: f, img: f && f.querySelector('feImage'), disp: f && f.querySelector('feDisplacementMap'), vb: vb, on: false, map: null };
   }).filter(function (k) { return k.path && k.img && k.disp && k.vb.length === 4 && k.vb.every(isFinite); });
   var pushMaps = {};
   function pushMap(h) {

@@ -148,19 +148,10 @@ ${LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${e(siteUrl + fo
     const label = categoryLabel(it.category);
     return `<button type="button" class="n3-dot${first ? ' is-hot' : ''}" data-dot="${n}" data-k="${e(it.id)}" data-c="${c}" style="${place}" aria-label="${e(it[lang].title + (label ? ', ' + label : ''))}"><span class="n3-fill" style="background:${c};${delays}">${inner}</span><span class="n3-big" style="background:${c}">${img}</span><span class="n3-tag" dir="auto">${num(pad2(n))} · ${e(it[lang].short)}</span></button>`;
   };
-  // Niousha's photo in the round head of the meem in «فاطمی», over the black of the letter: the
-  // picture already fades to that black at its rim, so it blends into the letter around it. The
-  // letter and the photo are one group, so a dragged dot pushes both aside together.
-  const face = lockup.face && [lockup.face.cx, lockup.face.cy, lockup.face.r].every(Number.isFinite) && assets.face ? lockup.face : null;
-  const inkHtml = (w) => {
-    const path = `<path fill="currentColor" d="${e(w.d)}"></path>`;
-    if (!face || face.word !== w.id) return path;
-    return `<defs><clipPath id="n3-me-clip"><circle cx="${face.cx}" cy="${face.cy}" r="${face.r}"></circle></clipPath></defs><g class="n3-inkg">${path}<image class="n3-me" href="${p}${e(assets.face)}" x="${face.cx - face.r}" y="${face.cy - face.r}" width="${2 * face.r}" height="${2 * face.r}" clip-path="url(#n3-me-clip)" preserveAspectRatio="xMidYMid slice"></image></g>`;
-  };
   const wordHtml = (id) => {
     const w = lockup.words.find((x) => x.id === id);
     const dots = slots.dots.map((s, i) => (s.word === id ? dotHtml(s, i) : '')).join('');
-    return `<div class="n3-wb" style="flex:${w.flex} 1 0px;aspect-ratio:${w.w} / ${w.h}"><svg class="n3-ink" data-ink="${e(w.id)}" aria-hidden="true" viewBox="${e(w.viewBox)}" preserveAspectRatio="none" style="animation-delay:${w.delay}s">${inkHtml(w)}</svg>${dots}</div>`;
+    return `<div class="n3-wb" style="flex:${w.flex} 1 0px;aspect-ratio:${w.w} / ${w.h}"><svg class="n3-ink" data-ink="${e(w.id)}" aria-hidden="true" viewBox="${e(w.viewBox)}" preserveAspectRatio="none" style="animation-delay:${w.delay}s"><path fill="currentColor" d="${e(w.d)}"></path></svg>${dots}</div>`;
   };
   // A dragged dot pushes the ink of the lettering aside. Each word gets a filter in its own
   // outline units; the script places the push (a small displacement picture) and switches the

@@ -24,9 +24,8 @@ test('the build writes the Farsi page at the main address and the English page i
   assert.ok(!(await exists(path.join(out, 'fa'))), 'no fa/ folder any more');
 });
 
-test('Niousha\'s photo for the head of the meem is published as a small web picture', async () => {
-  const s = await stat(path.join(out, 'assets', 'face.webp'));
-  assert.ok(s.size < 25 * 1024, `assets/face.webp is ${s.size} bytes`);
+test('the build publishes no photo for the lettering', async () => {
+  assert.ok(!(await exists(path.join(out, 'assets', 'face.webp'))));
 });
 
 test('the resume PDF is published for the download button', async () => {

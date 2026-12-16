@@ -1,7 +1,6 @@
 // Browser tests. Each site under test is served from a sub-folder (/site/<name>/), the way a
 // GitHub project site is, so an address that only works at the site root fails here.
 import { test, expect } from '@playwright/test';
-import sharp from 'sharp';
 
 const isPhone = (info) => info.project.name.endsWith('phone');
 /** The device shown at this width: the laptop on wide screens, the phone on narrow ones. */
@@ -150,42 +149,6 @@ test.describe('loading', () => {
   });
 });
 
-test.describe('the photo in the name', () => {
-  test('Niousha\'s photo shows in the round head of the meem in «فاطمی», on both pages, with no dot over it', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' }); // the lettering is drawn at once and the dots keep still
-    for (const url of ['n9/', 'n9/en/']) {
-      const got = [];
-      const seen = (r) => { if (/\/assets\/face\.webp$/.test(r.url())) got.push(r.url()); };
-      page.on('requestfinished', seen);
-      await page.goto(url);
-      await expect.poll(() => got.length, { timeout: 8000 }).toBeGreaterThan(0);
-      page.off('requestfinished', seen);
-      await page.waitForTimeout(500);
-      const at = await page.evaluate(() => {
-        const r = document.querySelector('.n3-ink[data-ink="A2"] image.n3-me').getBoundingClientRect();
-        const c = { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height };
-        // no dot's box reaches into the photo's circle
-        c.covered = [...document.querySelectorAll('.n3-dot')].filter((d) => {
-          const b = d.getBoundingClientRect();
-          const nx = Math.max(b.left, Math.min(c.x, b.right)), ny = Math.max(b.top, Math.min(c.y, b.bottom));
-          return Math.hypot(c.x - nx, c.y - ny) < c.w / 2;
-        }).map((d) => d.getAttribute('data-dot'));
-        return c;
-      });
-      expect(at.w, url).toBeGreaterThan(30);
-      expect(Math.abs(at.w - at.h), `${url}: round, not squashed`).toBeLessThan(1.5);
-      expect(at.covered, url).toEqual([]);
-      // the middle of the head shows the photo: neither the black of the letter nor the cream of the page
-      const shot = await page.screenshot({ clip: { x: Math.round(at.x - 4), y: Math.round(at.y - 4), width: 8, height: 8 } });
-      const { data, info } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-      const n = info.width * info.height, mean = [0, 0, 0];
-      for (let i = 0; i < data.length; i += 3) { mean[0] += data[i] / n; mean[1] += data[i + 1] / n; mean[2] += data[i + 2] / n; }
-      const far = (c) => Math.hypot(mean[0] - c[0], mean[1] - c[1], mean[2] - c[2]);
-      expect(far([18, 20, 19]), `${url}: not the ink ${mean.map(Math.round)}`).toBeGreaterThan(60);
-      expect(far([239, 237, 231]), `${url}: not the page ${mean.map(Math.round)}`).toBeGreaterThan(40);
-    }
-  });
-});
 test.describe('the ten dots', () => {
   test('there are ten dots; with three projects, seven say coming soon', async ({ page }) => {
     await page.goto('n3/');
@@ -512,14 +475,14 @@ test.describe('the ten dots', () => {
     expect(gap(await boxCentre(page, 5), home4)).toBeLessThan(6); // it follows the mouse
     await expect(page.locator('.n3-dot[data-dot="5"]')).not.toHaveClass(/is-hot/);
     expect(gap(await boxCentre(page, 4), home4)).toBeGreaterThan(10); // the neighbour made way
-    expect(await page.locator('.n3-ink [filter]').count()).toBeGreaterThan(0); // the ink is pushed aside (with the photo in it, on «فاطمی»)
+    expect(await page.locator('.n3-ink path[filter]').count()).toBeGreaterThan(0); // the ink is pushed aside
     await page.mouse.up();
     await page.mouse.move(5, 5); // away, so no dot is hovered (a hovered dot's preview pushes its neighbours)
     await page.waitForTimeout(2200);
     expect(gap(await boxCentre(page, 5), home5)).toBeLessThan(1.5); // back home
     expect(gap(await boxCentre(page, 4), home4)).toBeLessThan(1.5);
     await expect(page.locator('.n3-world.n3-open')).toHaveCount(0); // letting go opened nothing
-    await expect(page.locator('.n3-ink [filter]')).toHaveCount(0); // once it has settled (a busy machine takes longer)
+    await expect(page.locator('.n3-ink path[filter]')).toHaveCount(0); // once it has settled (a busy machine takes longer)
   });
 
   test('on a touch screen a dot can be held and dragged too, without scrolling the page, and the turns carry on', async ({ page, browserName }, info) => {
