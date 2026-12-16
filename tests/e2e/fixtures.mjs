@@ -16,6 +16,12 @@ export const SIZES = { n0: 0, n3: 3, n9: 9, n10: 10, n11: 11, n23: 23 };
 export const TOPS = { n23: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22], n11: [3, 5] };
 /** Project 8 has seven pictures (for the viewer tests); project 1 links to its post. */
 const PICTURES = (i) => (i === 8 ? 7 : 2 + (i % 3));
+/**
+ * In the 23-project site the projects take turns at three categories (3, 6, 9, ... are logos), so
+ * each category has projects on every screen; the other sites are all posters (no choice shown).
+ */
+export const MIXED = { n23: true };
+export const CATEGORY = (i) => ['logo', 'poster', 'branding'][i % 3];
 
 const hue = (i, k) => {
   const h = (i * 47 + k * 23) % 360;
@@ -23,14 +29,14 @@ const hue = (i, k) => {
   return { r: f(5), g: f(3), b: f(1) };
 };
 
-async function makeContent(dir, n, tops) {
+async function makeContent(dir, n, tops, mixed) {
   await rm(dir, { recursive: true, force: true });
   await mkdir(path.join(dir, 'content', 'posts'), { recursive: true });
   for (let i = 1; i <= n; i++) {
     const post = path.join(dir, 'content', 'posts', 'fx-' + i);
     await mkdir(post, { recursive: true });
     const tag = tops.includes(i) ? '#topportfolio' : '#portfolio';
-    await writeFile(path.join(post, 'post.md'), `*تیتر: پروژه ${i}\n*توضیحات: توضیح پروژه ${i}.\n\n**English**\n*Title: Project ${i}\n*Description: About project ${i}.\n*Client: Client ${i}\n\n${tag} #poster #sample_${i}\n`);
+    await writeFile(path.join(post, 'post.md'), `*تیتر: پروژه ${i}\n*توضیحات: توضیح پروژه ${i}.\n\n**English**\n*Title: Project ${i}\n*Description: About project ${i}.\n*Client: Client ${i}\n\n${tag} #${mixed ? CATEGORY(i) : 'poster'} #sample_${i}\n`);
     await writeFile(path.join(post, 'meta.json'), JSON.stringify({ date: new Date(Date.UTC(2026, 5, 28) - i * 86400000).toISOString(), permalink: i === 1 ? 'https://www.instagram.com/p/EXAMPLE/' : undefined }));
     for (let k = 1; k <= PICTURES(i); k++) {
       const picture = await sharp({ create: { width: 600, height: 760, channels: 3, background: hue(i, k) } }).jpeg({ quality: 70 }).toBuffer();
@@ -49,7 +55,7 @@ export async function buildFixtures() {
   const config = JSON.parse(await (await import('node:fs/promises')).readFile(path.join(root, 'site.config.json'), 'utf8'));
   for (const [name, n] of Object.entries(SIZES)) {
     const contentRoot = path.join(outRoot, '_content', name);
-    await makeContent(contentRoot, n, TOPS[name] || []);
+    await makeContent(contentRoot, n, TOPS[name] || [], !!MIXED[name]);
     await runSync({ root: contentRoot, config, log() {} });
     const outDir = path.join(outRoot, name);
     await build({ root, contentRoot, outDir, log() {}, year: 2026 });

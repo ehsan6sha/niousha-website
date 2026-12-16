@@ -206,8 +206,15 @@ ${fa ? `<p class="n3-blurb">${e(t.blurb)}</p>` : `<p class="n3-tagfa" lang="fa" 
   const tilesHtml = (layout, sizes) => pages.map((list, pageNo) => list.map((it, i) => {
     const s = layout[i % layout.length];
     const hidden = pageNo > 0 ? ' hidden' : '';
-    return `<button type="button" class="n3-tile" data-tile="1" data-k="${e(it.id)}" data-page="${pageNo}" style="--tx:${s.x}%;--ty:${s.y}%;--tw:${s.w}%" aria-label="${e(fill(t.open, { title: it[lang].title }))}"${hidden}><span class="n3-tc" style="animation-delay:${s.delay}s;animation-duration:${s.dur}s;background:${color(it.colors.dot)}">${lazyImg(it.images[0], 320, sizes)}</span><span class="n3-tl" dir="auto">${e(it[lang].short)}</span></button>`;
+    return `<button type="button" class="n3-tile" data-tile="1" data-k="${e(it.id)}" data-page="${pageNo}" data-cat="${e(it.category || '')}" style="--tx:${s.x}%;--ty:${s.y}%;--tw:${s.w}%" aria-label="${e(fill(t.open, { title: it[lang].title }))}"${hidden}><span class="n3-tc" style="animation-delay:${s.delay}s;animation-duration:${s.dur}s;background:${color(it.colors.dot)}">${lazyImg(it.images[0], 320, sizes)}</span><span class="n3-tl" dir="auto">${e(it[lang].short)}</span></button>`;
   }).join('')).join('');
+  // A choice of category at the top of each screen: All, then each category that has a project, in
+  // the order of the settings. Chips on the laptop; a dropdown on the phone, whose screen is small.
+  // app.js shows only the chosen category's projects, ten to a screen.
+  const usedCats = (config.categories || []).filter((c) => all.some((it) => it.category === c.key));
+  const catName = (c) => c[lang] || c.en;
+  const catChips = usedCats.length < 2 ? '' : `<div class="n3-cats" data-n3="cats" role="group" aria-label="${e(t.catsAria)}"><button type="button" class="n3-cat" data-cat="" aria-pressed="true">${e(t.catAll)}</button>${usedCats.map((c) => `<button type="button" class="n3-cat" data-cat="${e(c.key)}" aria-pressed="false">${e(catName(c))}</button>`).join('')}</div>`;
+  const catSelect = usedCats.length < 2 ? '' : `<select class="n3-catsel" data-n3="catsel" autocomplete="off" aria-label="${e(t.catsAria)}"><option value="" selected>${e(t.catAll)}</option>${usedCats.map((c) => `<option value="${e(c.key)}">${e(catName(c))}</option>`).join('')}</select>`;
   // The laptop's arrows are on its screen; the phone's sit beside the phone (see .n3-phw).
   const pagerOf = (cls) => `<div class="${cls}" data-n3="pager"${pages.length > 1 ? '' : ' hidden'}><button type="button" class="n3-pg n3-flip" data-pg="-1" aria-label="${e(t.pagePrev)}" disabled>${ARROW_BACK}</button><span class="n3-pgc" data-n3="pgcount" aria-live="polite">${num(1)} / ${num(Math.max(1, pages.length))}</span><button type="button" class="n3-pg n3-flip" data-pg="1" aria-label="${e(t.pageNext)}">${ARROW_NEXT}</button></div>`;
   const pager = pagerOf('n3-pager');
@@ -249,7 +256,7 @@ ${objects}
 <i class="n3-bf" aria-hidden="true"></i><i class="n3-bl" aria-hidden="true"></i><i class="n3-br" aria-hidden="true"></i>
 <div class="n3-lid" data-n3="lid">
 <div class="n3-face n3-out"><img draggable="false" data-lazy data-src="${p}${e(assets.lid)}" alt="${e(t.lidAlt)}"></div>
-<div class="n3-face n3-in"><div class="n3-scr" data-n3="scr">${tilesHtml(slots.laptop, '(max-width: 860px) 1px, 13vw')}${pager}</div></div>
+<div class="n3-face n3-in"><div class="n3-scr${catChips ? ' n3-hascats' : ''}" data-n3="scr">${catChips}${tilesHtml(slots.laptop, '(max-width: 860px) 1px, 13vw')}${pager}</div></div>
 </div>
 </div>
 </div>
@@ -258,7 +265,7 @@ ${objects}
 <div class="n3-ph" data-n3="ph">
 <div class="n3-phb" aria-hidden="true"><img draggable="false" data-phback data-src="${p}${e(assets.phoneBack)}" alt=""></div>
 <div class="n3-phs">
-<div class="n3-scr2" data-n3="scr2">${tilesHtml(slots.phone, '(max-width: 860px) 26vw, 1px')}</div>
+<div class="n3-scr2${catSelect ? ' n3-hascats' : ''}" data-n3="scr2">${catSelect}${tilesHtml(slots.phone, '(max-width: 860px) 26vw, 1px')}</div>
 <div class="n3-phoff" data-n3="phoff" aria-hidden="true"></div>
 <span class="n3-isl" aria-hidden="true"></span>
 </div>

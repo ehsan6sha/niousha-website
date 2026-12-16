@@ -295,6 +295,56 @@ test('Niousha\'s photo fills the round head of the meem in «فاطمی» on bot
   }
 });
 
+// The screens let the visitor pick a category: chips on the laptop's screen, a dropdown on the phone's.
+const mixed = () => [item(1, { category: 'logo' }), item(2, { category: 'poster' }), item(3, { category: 'branding' }), item(4, { category: 'logo' }), item(5, { category: null })];
+const laptopScreen = (html) => html.slice(html.indexOf('data-n3="scr"'), html.indexOf('data-n3="scr2"'));
+const phoneScreen = (html) => html.slice(html.indexOf('data-n3="scr2"'), html.indexOf('data-n3="phoff"'));
+
+test('the screens offer a choice of category: All, then each category that has a project, in the order of the settings, in the language of the page', () => {
+  for (const lang of ['en', 'fa']) {
+    const html = page(lang, mixed());
+    const t = lang === 'fa' ? fa : en;
+    const label = (key) => config.categories.find((c) => c.key === key)[lang];
+    const keys = ['', 'branding', 'poster', 'logo']; // the settings list social media, branding, poster, logo, ...
+    const names = [t.catAll, label('branding'), label('poster'), label('logo')];
+    const scr = laptopScreen(html);
+    assert.ok(scr.includes(`<div class="n3-cats" data-n3="cats" role="group" aria-label="${t.catsAria}">`), lang);
+    const chips = [...scr.matchAll(/<button type="button" class="n3-cat" data-cat="([^"]*)" aria-pressed="(true|false)">([^<]*)<\/button>/g)];
+    assert.deepEqual(chips.map((m) => m[1]), keys, lang);
+    assert.deepEqual(chips.map((m) => m[2]), ['true', 'false', 'false', 'false'], lang);
+    assert.deepEqual(chips.map((m) => m[3]), names, lang);
+    const scr2 = phoneScreen(html);
+    // autocomplete off: a reload or a return to the page must not bring back an old choice that the
+    // screen no longer shows (the page always starts with All)
+    assert.ok(scr2.includes(`<select class="n3-catsel" data-n3="catsel" autocomplete="off" aria-label="${t.catsAria}">`), lang);
+    const options = [...scr2.matchAll(/<option value="([^"]*)"( selected)?>([^<]*)<\/option>/g)];
+    assert.deepEqual(options.map((m) => m[1]), keys, lang);
+    assert.deepEqual(options.map((m) => !!m[2]), [true, false, false, false], lang);
+    assert.deepEqual(options.map((m) => m[3]), names, lang);
+  }
+});
+
+test('with every project in one category, the screens offer no choice of category', () => {
+  for (const list of [items(12), [item(1), item(2, { category: null })]]) {
+    const html = page('en', list);
+    assert.ok(!html.includes('n3-cats') && !html.includes('n3-catsel') && !html.includes('n3-hascats'));
+  }
+});
+
+test('a screen with a choice of category is marked, so its circles make room for it', () => {
+  const html = page('en', mixed());
+  assert.ok(html.includes('<div class="n3-scr n3-hascats" data-n3="scr">'));
+  assert.ok(html.includes('<div class="n3-scr2 n3-hascats" data-n3="scr2">'));
+});
+
+test('each circle on the screens carries the category of its project', () => {
+  const html = page('en', mixed());
+  const want = { p1: 'logo', p2: 'poster', p3: 'branding', p4: 'logo', p5: '' };
+  const tiles = [...html.matchAll(/class="n3-tile"[^>]*data-k="(p\d+)" data-page="\d+" data-cat="([^"]*)"/g)];
+  assert.equal(tiles.length, 10); // five on each screen
+  for (const m of tiles) assert.equal(m[2], want[m[1]], m[1]);
+});
+
 test('the Farsi page numbers its index in Persian digits', () => {
   const html = page('fa', items(2));
   assert.ok(html.includes('>۰۱<'));

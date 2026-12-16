@@ -328,6 +328,15 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
   extra step is left. A link to a project from elsewhere keeps the usual behaviour: Back returns
   to where the visitor came from (browsers skip a step a page adds before the visitor has touched
   it, so a home page put behind such a link would not hold).
+- **Choosing a category on the screen.** When the projects have more than one category, the top of
+  the open screen offers All and each category that has a project, in the order of
+  `site.config.json`: chips on the laptop, a dropdown on the phone. Choosing one shows only its
+  projects, filling the screen's places in order (projects from later screens move up to the
+  first), ten to a screen, with the arrows only when there is more than one screen. To make room,
+  the laptop's circles are drawn at 92% of their size and 7% lower; the phone's sit 9% lower. The
+  choice takes clicks once every dot has landed, and goes back to All (and the first screen) as
+  the visitor scrolls up and the dots rise back to the name, so the ten dots always fly to and
+  from their own circles.
 - **The phone.** On narrow screens the phone lies face down at first, showing its back with four
   of the lid's stickers, and turns over as the page scrolls, before its screen lights and the
   dots fall into it. Its page arrows sit beside it and the page count above it.

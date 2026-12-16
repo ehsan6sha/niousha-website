@@ -91,6 +91,7 @@
     bl: { k: null, a: 0, t: 0, rad: 230, color: INK },
     dots: [], dotBy: {},
     goal: null, addrT: 0, // the project open or opening (null: the home page); a wait to follow the address
+    cat: '', // the category chosen on the screens ('' is All)
     hot: null, hotEls: [],
     open: null, busy: false, tr: null, sim: null, pv: null, origin: null,
     page: 0, tilesReady: false,
@@ -625,12 +626,12 @@
     flyers.forEach(function (f) { layer.appendChild(f.el); });
     root.insertBefore(layer, home.nextSibling);
   }
-  /** The circle on the first page of a screen that a falling dot becomes. */
+  /** The circle on the first page of a screen that a falling dot becomes (its own, whatever category is chosen). */
   function landingOf(f, screen) {
     var key = screen === scr ? 'l' : 'p';
     if (f.tiles[key] === undefined) {
       var t = null;
-      qa('.n3-tile[data-page="0"]', screen).some(function (el) {
+      shelfOf(screen).first.some(function (el) {
         if (el.getAttribute('data-k') !== f.d.k) return false;
         t = { el: el, tc: el.querySelector('.n3-tc') || el, img: el.querySelector('img'), away: false };
         return true;
@@ -686,6 +687,16 @@
   function dropDots(p) {
     var screen = S.devScr || deviceScreen(), landed = true, shown = [], i, f, t, u;
     var W = root.offsetWidth || 0, line = lineY(), roll = Math.max(40, 0.06 * (root.offsetHeight || 0));
+    // Scrolling back up, as the dots leave the screen for the name: All and the first page come
+    // back first, before anything is measured, so each dot flies from its own circle in its place.
+    if (S.cat || S.page !== 0) {
+      for (i = 0; i < flyers.length; i++) {
+        if (screen && landingOf(flyers[i], screen) && p < flyers[i].pl) {
+          if (S.cat) applyCat(''); else setPage(0);
+          break;
+        }
+      }
+    }
     if (flyers.length) lineUp(W);
     for (i = 0; i < flyers.length; i++) {
       f = flyers[i]; t = screen ? landingOf(f, screen) : null;
@@ -754,8 +765,6 @@
     var anyOn = shown.length > 0;
     if (anyOn !== !!S.falling) { S.falling = anyOn; root.classList.toggle('n3-falling', anyOn); }
     S.landed = landed;
-    // the dots always land on the first page; a visitor who paged on and scrolled back up gets it back
-    if (!landed && S.page !== 0) setPage(0);
   }
   /** Keyboard focus that enters the screen before it has opened is taken to the open screen. */
   function toOpenScreen() {
@@ -789,6 +798,62 @@
       loadTiles(p);
       if (p + 1 < pageCount && !saveData) idle(function () { loadTiles(p + 1); });
     }
+  }
+
+  // ---------------------------------------------------------------- choosing a category
+  // Each screen keeps its circles' own places: the slots of its first page, in order, and each
+  // circle's own page. A category puts its projects into those slots in order, a page of them at a
+  // time, so projects from later pages move up to fill the first; All puts every circle back where
+  // it was. The choice is the same on the laptop and the phone. It goes back to All as the dots
+  // leave the screen for the name (see dropDots), so the dots always fly to and from their own circles.
+  var pageCount0 = pageCount;
+  var catChips = q('[data-n3="cats"]'), catSel = q('[data-n3="catsel"]');
+  var shelves = {};
+  /** A screen's circles and the ones on its first page, each with its own page and place, as built. */
+  function shelfOf(s) {
+    var key = s === scr ? 'l' : 'p';
+    if (!shelves[key]) {
+      var tiles = qa('.n3-tile', s), first = [];
+      tiles.forEach(function (t) {
+        var tc = t.querySelector('.n3-tc');
+        t.n3o = {
+          page: t.getAttribute('data-page'),
+          tx: t.style.getPropertyValue('--tx'), ty: t.style.getPropertyValue('--ty'), tw: t.style.getPropertyValue('--tw'),
+          delay: tc ? tc.style.animationDelay : '', dur: tc ? tc.style.animationDuration : ''
+        };
+        if (t.n3o.page === '0') first.push(t);
+      });
+      shelves[key] = { tiles: tiles, first: first };
+    }
+    return shelves[key];
+  }
+  function putTile(t, page, o) {
+    t.setAttribute('data-page', page);
+    if (!o) return;
+    t.style.setProperty('--tx', o.tx); t.style.setProperty('--ty', o.ty); t.style.setProperty('--tw', o.tw);
+    var tc = t.querySelector('.n3-tc');
+    if (tc) { tc.style.animationDelay = o.delay; tc.style.animationDuration = o.dur; } // each slot bobs in its own time
+  }
+  function applyCat(cat) {
+    cat = cat || '';
+    S.cat = cat;
+    var n = 0, per = 1;
+    [scr, scr2].forEach(function (s) {
+      if (!s) return;
+      var sh = shelfOf(s), j = 0;
+      per = Math.max(1, sh.first.length);
+      sh.tiles.forEach(function (t) {
+        if (!cat) putTile(t, t.n3o.page, t.n3o);
+        else if (t.getAttribute('data-cat') !== cat) putTile(t, '-1', null); // on no page: hidden
+        else { putTile(t, String(Math.floor(j / per)), sh.first[j % per].n3o); j++; }
+      });
+      n = j;
+    });
+    pageCount = cat ? Math.max(1, Math.ceil(n / per)) : pageCount0;
+    qa('[data-n3="pager"]').forEach(function (g) { g.hidden = pageCount < 2; });
+    if (catChips) qa('.n3-cat', catChips).forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-cat') === cat)); });
+    if (catSel && catSel.value !== cat) catSel.value = cat;
+    setPage(0);
   }
 
   // ---------------------------------------------------------------- frame loop: dots and background
@@ -1362,6 +1427,11 @@
   qa('.n3-tile').forEach(function (el) { on(el, 'click', function () { open(el.getAttribute('data-k'), el, false); }); });
   qa('[data-mini]').forEach(function (el) { on(el, 'click', function () { open(el.getAttribute('data-k'), el, false); }); });
   qa('[data-pg]').forEach(function (el) { on(el, 'click', function () { setPage(S.page + parseInt(el.getAttribute('data-pg'), 10)); }); });
+  if (catChips) qa('.n3-cat', catChips).forEach(function (el) { on(el, 'click', function () { applyCat(el.getAttribute('data-cat')); }); });
+  if (catSel) {
+    catSel.value = ''; // a browser may bring back the last choice on reload; the page starts with All
+    on(catSel, 'change', function () { applyCat(catSel.value); });
+  }
   qa('[data-b]').forEach(function (el) {
     on(el, 'pointerdown', bDown);
     on(el, 'pointermove', bMove);

@@ -197,6 +197,25 @@ a{color:inherit}
 .n3-pager.n3-phpg{display:block;position:absolute;inset:0;pointer-events:none;visibility:hidden;opacity:0;transition:opacity .3s ease,visibility 0s linear .3s}
 .n3-pager.n3-phpg.is-on{visibility:visible;opacity:1;transition:opacity .3s ease}
 .n3-pager.n3-phpg[hidden]{display:none}
+
+/* The choice of category at the top of the screen (only when the projects have more than one):
+   chips in one row on the laptop, a dropdown under the island on the phone. To make room, the
+   laptop's circles take 92% of their size and places about the middle, 7% lower (they then span
+   about 12% to 92% of the screen's height); the phone's sit 9% lower (its layout has room to spare
+   at the bottom). Like the circles, the choice takes clicks once the screen is open and every
+   falling dot has landed. */
+.n3-scr.n3-hascats .n3-tile{left:calc(50% + (var(--tx) - 50%) * .92);top:calc(7% + var(--ty) * .92);width:calc(var(--tw) * .92)}
+.n3-scr.n3-hascats.n3-mirror .n3-tile{left:calc(50% - (var(--tx) - 50%) * .92)}
+.n3-scr2.n3-hascats .n3-tile{top:calc(var(--ty) + 9%)}
+.n3-cats{position:absolute;z-index:4;top:2.2%;left:50%;translate:-50% 0;max-width:92%;display:flex;gap:max(4px,calc(var(--w)*.005));overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+.n3-cats::-webkit-scrollbar{display:none}
+.n3-cat{flex:none;box-sizing:border-box;border:1.5px solid #121413;border-radius:999px;margin:0;background-color:transparent;color:#121413;font-family:var(--f-body);font-size:max(11px,calc(var(--w)*.0118));font-weight:600;line-height:1;padding:.5em 1em;cursor:pointer;transition:background-color .2s ease,color .2s ease}
+.n3-cat:hover{background-color:rgba(18,20,19,.1)}
+.n3-cat[aria-pressed="true"]{background-color:#121413;color:#efede7}
+.n3-cat:focus-visible,.n3-catsel:focus-visible{outline:2px solid #121413;outline-offset:2px}
+/* 16px text, so a phone does not zoom in when it is tapped */
+.n3-catsel{position:absolute;z-index:4;top:calc(5.8% + 5px);left:50%;translate:-50% 0;max-width:82%;box-sizing:border-box;height:30px;margin:0;padding:0 30px 0 14px;border:1.5px solid #121413;border-radius:999px;background:#efede7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23121413' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center / 10px 6px;color:#121413;font-family:var(--f-body);font-size:16px;font-weight:600;line-height:1;-webkit-appearance:none;appearance:none;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+html[dir="rtl"] .n3-catsel{padding:0 14px 0 30px;background-position:left 12px center}
 .n3-phpg .n3-pg{pointer-events:auto;width:44px;top:50%;translate:0 -50%}
 .n3-phpg .n3-pg[data-pg="-1"]{inset-inline-start:calc(-2% - 49px)}
 .n3-phpg .n3-pg[data-pg="1"]{inset-inline-end:calc(-2% - 49px)}

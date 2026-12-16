@@ -1111,6 +1111,142 @@ test.describe('the laptop or phone screen', () => {
   });
 });
 
+test.describe('choosing a category on the screen', () => {
+  // The 23-project site has logos (3, 6, 9, ...), posters (1, 4, 7, ...) and branding (2, 5, 8, ...),
+  // spread over its three screens.
+  const LOGOS = ['fx-3', 'fx-6', 'fx-9', 'fx-12', 'fx-15', 'fx-18', 'fx-21'];
+  const BRANDING = ['fx-2', 'fx-5', 'fx-8', 'fx-11', 'fx-14', 'fx-17', 'fx-20', 'fx-23'];
+  const control = (info) => (isPhone(info) ? '[data-n3="catsel"]' : '[data-n3="cats"]');
+  const choose = async (page, info, key) => {
+    if (isPhone(info)) await page.locator('[data-n3="catsel"]').selectOption(key);
+    else await page.locator(`[data-n3="cats"] .n3-cat[data-cat="${key}"]`).click();
+  };
+  const shown = (page, info) => page.locator(`${screenOf(info)} .n3-tile:not([hidden])`).evaluateAll((els) => els.map((e) => e.getAttribute('data-k')));
+  const places = (page, info, sel) => page.locator(`${screenOf(info)} ${sel}`).evaluateAll((els) => els.map((e) => ['--tx', '--ty', '--tw'].map((v) => e.style.getPropertyValue(v)).join(' ')));
+  const chosen = (page, info) => (isPhone(info)
+    ? page.locator('[data-n3="catsel"]').inputValue()
+    : page.locator('[data-n3="cats"] .n3-cat[aria-pressed="true"]').getAttribute('data-cat'));
+  const sorted = (a) => [...a].sort();
+
+  test('the open screen offers All and each category, with All chosen: chips on the laptop, a dropdown on the phone', async ({ page }, info) => {
+    await page.goto('n23/');
+    await scrollTo(page, 1);
+    await expect(page.locator(control(info))).toBeVisible();
+    if (isPhone(info)) await expect(page.locator('[data-n3="catsel"] option')).toHaveCount(4);
+    else await expect(page.locator('[data-n3="cats"] .n3-cat')).toHaveCount(4);
+    expect(await chosen(page, info)).toBe('');
+  });
+
+  test('choosing a category shows only its projects; those from later screens move up to fill the first, in the screen\'s own places', async ({ page }, info) => {
+    await page.goto('n23/');
+    await scrollTo(page, 1);
+    const g = page.locator(pagerOf(info));
+    await expect(g.locator('[data-n3="pgcount"]')).toHaveText(faNum('1 / 3'));
+    const firstScreen = await shown(page, info);
+    const firstPlaces = await places(page, info, '.n3-tile:not([hidden])');
+    await choose(page, info, 'logo');
+    expect(sorted(await shown(page, info))).toEqual(sorted(LOGOS)); // three of them were on the second and third screens
+    expect(await places(page, info, '.n3-tile:not([hidden])')).toEqual(firstPlaces.slice(0, LOGOS.length));
+    await expect(g.locator('[data-n3="pgcount"]')).toBeHidden(); // they all fit one screen: no arrows, no count
+    await expect(page.locator(`${screenOf(info)} .n3-tile:not([hidden]) img[data-done]`)).toHaveCount(LOGOS.length);
+    expect(await chosen(page, info)).toBe('logo');
+    await choose(page, info, '');
+    await expect(g.locator('[data-n3="pgcount"]')).toBeVisible();
+    await expect(g.locator('[data-n3="pgcount"]')).toHaveText(faNum('1 / 3'));
+    expect(await shown(page, info)).toEqual(firstScreen);
+    expect(await places(page, info, '.n3-tile:not([hidden])')).toEqual(firstPlaces);
+  });
+
+  test('a new choice starts at its first screen, wherever the visitor had paged to', async ({ page }, info) => {
+    await page.goto('n23/');
+    await scrollTo(page, 1);
+    const g = page.locator(pagerOf(info));
+    await pressArrow(page, g.locator('[data-pg="1"]'));
+    await expect(g.locator('[data-n3="pgcount"]')).toHaveText(faNum('2 / 3'));
+    await choose(page, info, 'branding');
+    await expect(g.locator('[data-n3="pgcount"]')).toBeHidden();
+    expect(sorted(await shown(page, info))).toEqual(sorted(BRANDING));
+    await expect(page.locator(screenOf(info))).not.toHaveClass(/n3-mirror/); // the first screen's layout
+  });
+
+  test('scrolling back up as the dots rise to the name brings back All and the first screen, and the dots land in their own circles again', async ({ page }, info) => {
+    await page.goto('n23/');
+    await scrollTo(page, 1);
+    const firstScreen = await shown(page, info);
+    await choose(page, info, 'logo');
+    await scrollTo(page, 0.75); // mid-fall: every flying dot is heading for a circle that is shown
+    expect(await chosen(page, info)).toBe('');
+    const targets = await page.evaluate((sel) => [...document.querySelectorAll('.n3-fl.is-on')].map((f) => {
+      const t = document.querySelector(`${sel} .n3-tile[data-k="${f.getAttribute('data-k')}"]`);
+      return { k: f.getAttribute('data-k'), hidden: !t || t.hidden, page: t && t.getAttribute('data-page') };
+    }), screenOf(info));
+    expect(targets.length).toBeGreaterThan(0);
+    for (const t of targets) expect(t, t.k).toEqual({ k: t.k, hidden: false, page: '0' });
+    await scrollTo(page, 0.3);
+    await scrollTo(page, 1);
+    await expect.poll(() => shown(page, info)).toEqual(firstScreen);
+    await expect(page.locator(`${screenOf(info)} .n3-tile.is-away`)).toHaveCount(0);
+    await expect(page.locator('.n3-fl.is-on')).toHaveCount(0);
+  });
+
+  test('the choice cannot be made before the screen has opened and the dots have landed', async ({ page }, info) => {
+    await page.goto('n23/');
+    await scrollTo(page, 0.62);
+    expect(await page.locator(control(info)).evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
+    await scrollTo(page, 1);
+    expect(await page.locator(control(info)).evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('auto');
+  });
+
+  test('no circle on the open screen covers the choice of category, on any screen, and the chips fit in one row', async ({ page }, info) => {
+    const sizes = isPhone(info) ? [null, { width: 320, height: 568 }] : [null];
+    for (const size of sizes) {
+      if (size) await page.setViewportSize(size);
+      for (const url of ['n23/', 'real/', 'real/en/']) {
+        await page.goto(url);
+        await scrollTo(page, 1);
+        const where = `${url}${size ? ` at ${size.width}x${size.height}` : ''}`;
+        const box = page.locator(control(info));
+        await expect(box, where).toBeVisible();
+        if (!isPhone(info)) expect(await box.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), `${where}: one row, nothing scrolled out`).toBe(true);
+        const g = page.locator(pagerOf(info));
+        const count = await g.locator('[data-n3="pgcount"]').isHidden() ? '1/1' : (await g.locator('[data-n3="pgcount"]').textContent()).replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+        const screens = Number(count.split('/')[1]);
+        for (let screen = 0; screen < screens; screen++) {
+          if (screen) await pressArrow(page, g.locator('[data-pg="1"]'));
+          const c = await box.boundingBox();
+          const circles = await page.locator(`${screenOf(info)} .n3-tile:not([hidden]) .n3-tc`).evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, r: r.width / 2 }; }));
+          expect(circles.length).toBeGreaterThan(0);
+          for (const k of circles) {
+            // the point of the control's box nearest the circle's centre lies outside the circle
+            const nx = Math.max(c.x, Math.min(k.x, c.x + c.width)), ny = Math.max(c.y, Math.min(k.y, c.y + c.height));
+            expect(Math.hypot(k.x - nx, k.y - ny) - k.r, `${where}, screen ${screen + 1}`).toBeGreaterThanOrEqual(2);
+          }
+        }
+      }
+    }
+  });
+
+  test('the choice is kept when the window narrows from the laptop to the phone, and scrolling up and down again brings back All', async ({ page }, info) => {
+    test.skip(isPhone(info), 'starts on the laptop');
+    await page.goto('n23/');
+    await scrollTo(page, 1);
+    const firstLaptop = await shown(page, info);
+    await choose(page, info, 'logo');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(500);
+    await scrollTo(page, 1);
+    await expect(page.locator('[data-n3="catsel"]')).toHaveValue('logo');
+    const phoneShown = () => page.locator('[data-n3="scr2"] .n3-tile:not([hidden])').evaluateAll((els) => els.map((e) => e.getAttribute('data-k')));
+    expect(sorted(await phoneShown())).toEqual(sorted(LOGOS));
+    await scrollTo(page, 0.3);
+    await scrollTo(page, 1);
+    await expect(page.locator('[data-n3="catsel"]')).toHaveValue('');
+    await expect.poll(phoneShown).toEqual(firstLaptop); // the same projects make the first screen on both
+    await expect(page.locator('[data-n3="scr2"] .n3-tile.is-away')).toHaveCount(0);
+    await expect(page.locator('.n3-fl.is-on')).toHaveCount(0);
+  });
+});
+
 test.describe('the pause after the laptop opens', () => {
   test('once the screen is fully open it stays in view for most of a screen of scrolling before the resume comes up', async ({ page }, info) => {
     await page.goto('n9/');
