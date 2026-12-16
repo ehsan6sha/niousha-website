@@ -90,6 +90,7 @@
     ptr: { x: -1e5, y: -1e5, on: false, mouse: false },
     bl: { k: null, a: 0, t: 0, rad: 230, color: INK },
     dots: [], dotBy: {},
+    goal: null, addrT: 0, // the project open or opening (null: the home page); a wait to follow the address
     hot: null, hotEls: [],
     open: null, busy: false, tr: null, sim: null, pv: null, origin: null,
     page: 0, tilesReady: false,
@@ -969,12 +970,37 @@
   }
 
   // ---------------------------------------------------------------- opening and closing a world
-  function setAddress(k) {
+  // The address names the open project (#its-id). Opening one from the home page adds a step to the
+  // browser's history, so the browser's Back button closes it and Forward opens it again; moving to
+  // another project replaces that step, so Back always returns to the home page. Closing a project
+  // by hand steps back over it, so no extra step is left behind.
+  function langTo(k) { if (langLink) langLink.setAttribute('href', langBase + (k ? '#' + encodeURIComponent(k) : '')); }
+  function ourStep() { try { return !!(window.history.state && window.history.state.n3); } catch (err) { return false; } }
+  function setAddress(k, push) {
+    var url = window.location.pathname + window.location.search + (k ? '#' + encodeURIComponent(k) : '');
     try {
-      var url = window.location.pathname + window.location.search + (k ? '#' + encodeURIComponent(k) : '');
-      window.history.replaceState(null, '', url);
-    } catch (err) {}
-    if (langLink) langLink.setAttribute('href', langBase + (k ? '#' + encodeURIComponent(k) : ''));
+      if (push) window.history.pushState({ n3: k }, '', url);
+      else window.history.replaceState(k && ourStep() ? { n3: k } : null, '', url);
+    } catch (err) {
+      try { window.history.replaceState(null, '', url); } catch (err2) {}
+    }
+    langTo(k);
+  }
+  /** The project the address names, or null. */
+  function projectInAddress() {
+    var k = '';
+    try { k = decodeURIComponent(window.location.hash.slice(1)); } catch (err) {}
+    return k && Object.prototype.hasOwnProperty.call(worlds, k) ? k : null;
+  }
+  // Back, Forward or a changed #address: open or close to match, once any opening or closing is over.
+  function followAddress() {
+    if (S.addrT) { window.clearTimeout(S.addrT); S.addrT = 0; }
+    var k = projectInAddress();
+    if (k === S.goal) return;
+    if (S.busy) { S.addrT = window.setTimeout(followAddress, 120); return; }
+    if (S.pv) vClose();
+    if (k) open(k, null, false, true);
+    else close(true);
   }
   function updateDock(k) {
     var at = order.indexOf(k);
@@ -989,13 +1015,15 @@
     });
   }
 
-  function open(k, origin, instant) {
+  // byAddress: the address already names k (Back, Forward, a reload), so it is left as it is.
+  function open(k, origin, instant, byAddress) {
     k = String(k);
     if (S.busy || k === S.open) return;
-    var w = worlds[k];
+    var w = Object.prototype.hasOwnProperty.call(worlds, k) ? worlds[k] : null;
     if (!w) return;
     var prev = S.open ? worlds[S.open] : null;
     var fromHome = !S.open;
+    S.goal = k;
     if (S.idleT) { window.clearTimeout(S.idleT); S.idleT = 0; }
     if (S.coolT) { window.clearTimeout(S.coolT); S.coolT = 0; }
     S.hot = null; S.bl.t = 0;
@@ -1015,7 +1043,8 @@
       S.open = k;
       S.busy = false;
     };
-    setAddress(k);
+    if (byAddress) langTo(k);
+    else setAddress(k, fromHome);
     if (instant || reduced) {
       w.classList.add('n3-open');
       root.setAttribute('data-open', '1');
@@ -1038,9 +1067,11 @@
     };
   }
 
-  function close() {
+  // byAddress: Back has already taken the address to the home page.
+  function close(byAddress) {
     if (S.busy || !S.open) return;
     var k = S.open;
+    S.goal = null;
     var w = worlds[k];
     var dd = S.dotBy[k];
     // Go back to where the visitor came from if it is still on screen, else to the dot, else to the centre.
@@ -1058,7 +1089,9 @@
       if (oel) focusEl(oel);
       setHot(null);
     };
-    setAddress(null);
+    if (byAddress === true) langTo(null);
+    else if (ourStep()) { langTo(null); try { window.history.back(); } catch (err) { setAddress(null); } } // the step before is the home page
+    else setAddress(null);
     root.removeAttribute('data-open');
     if (home) { home.removeAttribute('inert'); home.style.visibility = 'visible'; home.style.transform = 'none'; }
     if (reduced || !w) { done(); return; }
@@ -1338,7 +1371,7 @@
   on(q('[data-n3="toresume"]'), 'click', toResume);
   on(q('[data-n3="prevw"]'), 'click', function () { stepW(-1); });
   on(q('[data-n3="nextw"]'), 'click', function () { stepW(1); });
-  on(closeBtn, 'click', close);
+  on(closeBtn, 'click', function () { close(); });
   on(vcloseBtn, 'click', vClose);
   on(q('[data-n3="vprev"]'), 'click', function () { vStep(-1); });
   on(q('[data-n3="vnext"]'), 'click', function () { vStep(1); });
@@ -1421,8 +1454,11 @@
       applyScroll();
     }
   }
-  var wanted = '';
-  try { wanted = decodeURIComponent(window.location.hash.slice(1)); } catch (err) {}
-  if (wanted && worlds[wanted]) open(wanted, null, true);
-  else if (wanted === 'resume') toResume();
+  // A link from elsewhere keeps its one step, so Back returns to where the visitor came from, as
+  // with any link (browsers skip a step a page adds before the visitor has touched it, so a home
+  // page put behind it would not hold). A reload of a project opened here keeps the home page behind it.
+  var wanted = projectInAddress();
+  if (wanted) open(wanted, null, true, true);
+  else if (window.location.hash === '#resume') toResume();
+  on(window, 'popstate', followAddress);
 })();

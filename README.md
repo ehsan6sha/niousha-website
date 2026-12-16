@@ -315,6 +315,14 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
   tap anywhere else closes the preview, and a tap on another dot moves it there. A mouse click
   and the keyboard open a dot in one step. A tapped preview near the edge of the screen moves in
   so it is never cut off (the mouse hover is left as designed).
+- **The address and the Back button.** An open project's address ends in `#its-id`, so it can be
+  shared. A project opened on the site adds one step to the browser's history: the browser's Back
+  button (or a phone's back gesture) closes it and returns to the home page, also from a picture
+  open full size, and Forward opens it again. Moving to another project replaces that step, so
+  Back still goes home; closing a project with its button or Escape takes the step back, so no
+  extra step is left. A link to a project from elsewhere keeps the usual behaviour: Back returns
+  to where the visitor came from (browsers skip a step a page adds before the visitor has touched
+  it, so a home page put behind such a link would not hold).
 - **The phone.** On narrow screens the phone lies face down at first, showing its back with four
   of the lid's stickers, and turns over as the page scrolls, before its screen lights and the
   dots fall into it. Its page arrows sit beside it and the page count above it.

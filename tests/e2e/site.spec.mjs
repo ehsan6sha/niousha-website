@@ -49,6 +49,8 @@ async function pressArrow(page, arrow) {
   await expect(arrow).toHaveCSS('scale', 'none');
 }
 const worldOpen = (page, id) => expect(page.locator(`.n3-world.n3-open[data-world="${id}"]`)).toBeVisible();
+// open and finished opening: the close button has the focus (a project ignores clicks while it opens)
+const worldReady = async (page, id) => { await worldOpen(page, id); await expect(page.locator('[data-n3="close"]')).toBeFocused(); };
 const homeInert = (page) => page.locator('[data-n3="home"]');
 // The page at the main address is the Farsi one, which writes its numbers in Farsi digits.
 const faNum = (s) => s.replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
@@ -570,6 +572,100 @@ test.describe('opening a project', () => {
     await expect(page.locator('.n3-world.n3-open .n3-wtitle')).toHaveText('پروژه 4');
   });
 
+  // The browser's Back button closes an open project and stays on the site; Forward opens it again.
+  test('the browser\'s Back button closes an open project and returns to the home page, and Forward opens it again', async ({ page }) => {
+    await page.goto('n9/');
+    await page.waitForTimeout(600);
+    const home = page.url();
+    await page.locator('.n3-it[data-k="fx-3"]').click();
+    await worldReady(page, 'fx-3');
+    expect(await page.evaluate(() => location.hash)).toBe('#fx-3');
+    await page.goBack();
+    await expect(page.locator('.n3-world.n3-open')).toHaveCount(0);
+    await expect(homeInert(page)).not.toHaveAttribute('inert', '');
+    expect(page.url()).toBe(home);
+    await page.goForward();
+    await worldOpen(page, 'fx-3');
+  });
+
+  test('moving between projects and then pressing Back returns to the home page, not to the project before', async ({ page }) => {
+    await page.goto('n9/');
+    await page.waitForTimeout(600);
+    const home = page.url();
+    await page.locator('.n3-it[data-k="fx-3"]').click();
+    await worldReady(page, 'fx-3');
+    await page.locator('.n3-mini[data-k="fx-5"]').click(); // the dock, on every device
+    await worldReady(page, 'fx-5');
+    expect(await page.evaluate(() => location.hash)).toBe('#fx-5');
+    await page.goBack();
+    await expect(page.locator('.n3-world.n3-open')).toHaveCount(0);
+    expect(page.url()).toBe(home);
+  });
+
+  test('Back pressed while a project is still opening closes it once it has opened', async ({ page }) => {
+    await page.goto('n9/');
+    await page.waitForTimeout(600);
+    await page.locator('.n3-it[data-k="fx-3"]').click();
+    await page.goBack();
+    await expect(page.locator('.n3-world.n3-open')).toHaveCount(0, { timeout: 4000 });
+    await expect(homeInert(page)).not.toHaveAttribute('inert', '');
+    expect(await page.evaluate(() => location.hash)).toBe('');
+  });
+
+  test('Back pressed while a picture is open full size closes the picture and the project', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // keeps the bubbles still so they can be clicked
+    await page.goto('n9/');
+    await page.waitForTimeout(600);
+    await page.locator('.n3-it[data-k="fx-8"]').click();
+    await worldReady(page, 'fx-8');
+    await page.locator('.n3-world.n3-open .n3-b[data-b="1"]').click();
+    await expect(page.locator('[data-n3="view"]')).toHaveClass(/n3-open/);
+    await page.goBack();
+    await expect(page.locator('[data-n3="view"]')).not.toHaveClass(/n3-open/);
+    await expect(page.locator('.n3-world.n3-open')).toHaveCount(0);
+    await expect(homeInert(page)).not.toHaveAttribute('inert', '');
+  });
+
+  test('closing a project with its close button leaves no extra step: Back then leaves the site as it would have before', async ({ page }) => {
+    await page.goto('about:blank');
+    await page.goto('n9/');
+    await page.waitForTimeout(600);
+    await page.locator('.n3-it[data-k="fx-3"]').click();
+    await worldReady(page, 'fx-3');
+    await page.locator('[data-n3="close"]').click();
+    await expect(page.locator('.n3-world.n3-open')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe('');
+    await page.goBack();
+    await expect.poll(() => page.url()).toBe('about:blank');
+  });
+
+  test('a link to a project from elsewhere: Back returns to where the visitor came from, as with any link; closing it shows the home page', async ({ page }) => {
+    await page.goto('about:blank');
+    await page.goto('n9/#fx-4');
+    await worldReady(page, 'fx-4');
+    await page.locator('[data-n3="close"]').click();
+    await expect(page.locator('.n3-world.n3-open')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe('');
+    await expect(page.locator('.n3-lock')).toBeVisible();
+    await page.goBack();
+    await expect.poll(() => page.url()).toBe('about:blank');
+  });
+
+  test('reloading an open project keeps one step back to the home page, not two', async ({ page }) => {
+    await page.goto('about:blank'); // a step before the site (Firefox does not count the first blank page)
+    await page.goto('n9/');
+    await page.waitForTimeout(600);
+    const home = page.url();
+    await page.locator('.n3-it[data-k="fx-3"]').click();
+    await worldReady(page, 'fx-3');
+    await page.reload();
+    await worldReady(page, 'fx-3');
+    await page.goBack();
+    await expect(page.locator('.n3-world.n3-open')).toHaveCount(0);
+    expect(page.url()).toBe(home);
+    await page.goBack();
+    await expect.poll(() => page.url()).not.toBe(home); // the step before the site, not a second home page
+  });
   test('the pictures of a project load only when the project is opened', async ({ page }) => {
     const media = watchMedia(page);
     await page.goto('n9/');
