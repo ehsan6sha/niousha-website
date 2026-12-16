@@ -121,8 +121,19 @@ test('tiles on later pages start hidden', () => {
 });
 
 test('page arrows are hidden when everything fits on one page', () => {
-  assert.equal(count(page('en', items(10)), /class="n3-pager"[^>]*hidden/g), 2);
-  assert.equal(count(page('en', items(11)), /class="n3-pager"[^>]*hidden/g), 0);
+  assert.equal(count(page('en', items(10)), /class="n3-pager[^"]*"[^>]*hidden/g), 2);
+  assert.equal(count(page('en', items(11)), /class="n3-pager[^"]*"[^>]*hidden/g), 0);
+});
+
+test('on the phone the page arrows sit beside the phone, outside its screen; the laptop keeps them on its screen', () => {
+  const html = page('fa', items(23));
+  const phoneScreen = html.slice(html.indexOf('data-n3="scr2"'), html.indexOf('data-n3="phoff"'));
+  assert.ok(phoneScreen.includes('class="n3-tile"'), 'the phone screen still holds the circles');
+  assert.ok(!phoneScreen.includes('n3-pager'), 'no arrows on the phone screen');
+  const besidePhone = html.slice(html.indexOf('class="n3-phw"'), html.indexOf('data-n3="hold"'));
+  assert.match(besidePhone, /class="n3-pager n3-phpg" data-n3="pager"/);
+  const laptopScreen = html.slice(html.indexOf('data-n3="scr"'), html.indexOf('data-n3="scr2"'));
+  assert.match(laptopScreen, /class="n3-pager" data-n3="pager"/);
 });
 
 test('only one project image is requested when the page loads: the first dot preview', () => {

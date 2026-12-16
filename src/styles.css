@@ -150,7 +150,12 @@ a{color:inherit}
 .n3-tile:hover .n3-tl,.n3-tile:focus-visible .n3-tl{opacity:1}
 .n3-scr .n3-tl{font-size:calc(var(--w)*.0135);padding:calc(var(--w)*.006) calc(var(--w)*.011)}
 .n3-scr2 .n3-tl{opacity:1;font-size:8px;padding:2px 6px;bottom:-4%}
-.n3-ph{display:none;position:relative;box-sizing:border-box;width:min(72cqw,44cqh);aspect-ratio:9/19.3;padding:3.2%;border-radius:15% / 7%;background:#0b0c0d;box-shadow:inset 0 0 0 2px #3b3c40,inset 0 0 0 5px #111214,0 40px 60px -24px rgba(0,0,0,.5);transform:scale(.7) rotateX(58deg) rotateZ(-32deg);will-change:transform}
+/* The phone sits in a box of its final size that does not move; the arrows and the page count sit in that box,
+   beside the phone and above it, so no browser bar at the bottom of the view can cover them. The phone is as wide
+   as fits: two thirds of the view at most, and short enough to leave room above for the caption and the count and
+   below for a browser's bar (it ends at 1.04 times this size: 19.3/9 x 1.04 = 2.23). */
+.n3-phw{display:none;position:relative;width:min(66cqw,calc((100cqh - 100px - max(44px,calc(env(safe-area-inset-bottom) + 16px))) / 2.23));aspect-ratio:9/19.3;perspective:290cqh}
+.n3-ph{position:absolute;inset:0;box-sizing:border-box;padding:3.2%;border-radius:15% / 7%;background:#0b0c0d;box-shadow:inset 0 0 0 2px #3b3c40,inset 0 0 0 5px #111214,0 40px 60px -24px rgba(0,0,0,.5);transform:scale(.7) rotateX(58deg) rotateZ(-32deg);will-change:transform}
 .n3-phs{position:relative;width:100%;height:100%;border-radius:12% / 5.6%;overflow:hidden;background:#efede7}
 .n3-scr2{position:absolute;inset:0}
 .n3-phoff{position:absolute;inset:0;background:#050506;pointer-events:none}
@@ -171,10 +176,14 @@ a{color:inherit}
 .n3-pg:disabled{opacity:.22;cursor:default}
 .n3-pg:not(:disabled):hover{scale:1.12}
 .n3-pgc{position:absolute;z-index:4;inset-inline-start:3%;bottom:4%;background:#121413;color:#efede7;font-family:var(--f-body);font-size:clamp(9px,1.05cqw,13px);font-weight:600;font-variant-numeric:tabular-nums;line-height:1;padding:.4em .85em;border-radius:999px}
-.n3-scr2 .n3-pg{top:auto;bottom:2.6%;translate:none;width:13%}
-.n3-scr2 .n3-pg[data-pg="-1"]{inset-inline-start:21%}
-.n3-scr2 .n3-pg[data-pg="1"]{inset-inline-end:21%}
-.n3-scr2 .n3-pgc{inset-inline:auto;left:50%;bottom:4.1%;translate:-50% 0;font-size:9px}
+/* beside the phone: shown, and pressable, once its screen is lit and every falling dot has landed */
+.n3-pager.n3-phpg{display:block;position:absolute;inset:0;pointer-events:none;visibility:hidden;opacity:0;transition:opacity .3s ease,visibility 0s linear .3s}
+.n3-pager.n3-phpg.is-on{visibility:visible;opacity:1;transition:opacity .3s ease}
+.n3-pager.n3-phpg[hidden]{display:none}
+.n3-phpg .n3-pg{pointer-events:auto;width:44px;top:50%;translate:0 -50%}
+.n3-phpg .n3-pg[data-pg="-1"]{inset-inline-start:calc(-2% - 49px)}
+.n3-phpg .n3-pg[data-pg="1"]{inset-inline-end:calc(-2% - 49px)}
+.n3-phpg .n3-pgc{inset-inline:auto;left:50%;bottom:calc(102% + 8px);translate:-50% 0;font-size:11px}
 
 /* ---- one full-screen world per project ---- */
 .n3-world{position:absolute;inset:0;z-index:20;box-sizing:border-box;visibility:hidden;clip-path:circle(0px at 50% 50%);display:grid;grid-template-columns:minmax(280px,34cqw) minmax(0,1fr);gap:clamp(16px,2.4cqw,40px);align-items:center;padding:92px clamp(20px,3.9cqw,56px) 100px;overflow:hidden}
@@ -311,7 +320,9 @@ html[lang="fa"] .n3-when{white-space:nowrap}
 .n3-lineA .n3-sp{display:none}
 .n3-lineA .n3-wb{flex:none !important;width:100%}
 .n3-scene{display:none}
-.n3-ph{display:block}
+.n3-phw{display:block}
+.n3-cap{top:14px;font-size:15px;line-height:1.25}
+.n3-cam{box-sizing:border-box;padding:100px 0 max(44px,calc(env(safe-area-inset-bottom) + 16px))}
 .n3-big{width:104px}
 .n3-bottom{grid-template-columns:minmax(0,1fr)}
 .n3-index{grid-template-columns:repeat(2,minmax(0,1fr))}

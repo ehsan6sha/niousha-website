@@ -199,7 +199,9 @@ ${fa ? `<p class="n3-blurb">${e(t.blurb)}</p>` : `<p class="n3-tagfa" lang="fa" 
     const hidden = pageNo > 0 ? ' hidden' : '';
     return `<button type="button" class="n3-tile" data-tile="1" data-k="${e(it.id)}" data-page="${pageNo}" style="--tx:${s.x}%;--ty:${s.y}%;--tw:${s.w}%" aria-label="${e(fill(t.open, { title: it[lang].title }))}"${hidden}><span class="n3-tc" style="animation-delay:${s.delay}s;animation-duration:${s.dur}s;background:${color(it.colors.dot)}">${lazyImg(it.images[0], 320, sizes)}</span><span class="n3-tl" dir="auto">${e(it[lang].short)}</span></button>`;
   }).join('')).join('');
-  const pager = `<div class="n3-pager" data-n3="pager"${pages.length > 1 ? '' : ' hidden'}><button type="button" class="n3-pg n3-flip" data-pg="-1" aria-label="${e(t.pagePrev)}" disabled>${ARROW_BACK}</button><span class="n3-pgc" data-n3="pgcount" aria-live="polite">${num(1)} / ${num(Math.max(1, pages.length))}</span><button type="button" class="n3-pg n3-flip" data-pg="1" aria-label="${e(t.pageNext)}">${ARROW_NEXT}</button></div>`;
+  // The laptop's arrows are on its screen; the phone's sit beside the phone (see .n3-phw).
+  const pagerOf = (cls) => `<div class="${cls}" data-n3="pager"${pages.length > 1 ? '' : ' hidden'}><button type="button" class="n3-pg n3-flip" data-pg="-1" aria-label="${e(t.pagePrev)}" disabled>${ARROW_BACK}</button><span class="n3-pgc" data-n3="pgcount" aria-live="polite">${num(1)} / ${num(Math.max(1, pages.length))}</span><button type="button" class="n3-pg n3-flip" data-pg="1" aria-label="${e(t.pageNext)}">${ARROW_NEXT}</button></div>`;
+  const pager = pagerOf('n3-pager');
   let caption = t.captionNone;
   if (all.length === 1) caption = t.captionOne;
   else if (pages.length > 1) caption = fill(t.captionPaged, { n: num(all.length), per: num(perPage) });
@@ -243,12 +245,15 @@ ${objects}
 </div>
 </div>
 </div>
+<div class="n3-phw">
 <div class="n3-ph" data-n3="ph">
 <div class="n3-phs">
-<div class="n3-scr2" data-n3="scr2">${tilesHtml(slots.phone, '(max-width: 860px) 26vw, 1px')}${pager}</div>
+<div class="n3-scr2" data-n3="scr2">${tilesHtml(slots.phone, '(max-width: 860px) 26vw, 1px')}</div>
 <div class="n3-phoff" data-n3="phoff" aria-hidden="true"></div>
 <span class="n3-isl" aria-hidden="true"></span>
 </div>
+</div>
+${pagerOf('n3-pager n3-phpg')}
 </div>
 </div>
 </div>

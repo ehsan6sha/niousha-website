@@ -33,6 +33,7 @@
   var phoff = q('[data-n3="phoff"]');
   var scr = q('[data-n3="scr"]');
   var scr2 = q('[data-n3="scr2"]');
+  var phpg = q('.n3-phpg'); // the phone's page arrows, beside the phone
   var cap = q('[data-n3="cap"]');
   var resume = q('[data-n3="resume"]');
   var view = q('[data-n3="view"]');
@@ -494,7 +495,7 @@
     var f2 = sm(0.42, 0.64);
     if (ph) {
       var f1 = sm(0, 0.55), f3 = sm(0.76, 1);
-      ph.style.transform = 'scale(' + (0.7 + 0.3 * f1 + 0.08 * f3).toFixed(4) + ') rotateX(' + (58 * (1 - f1)).toFixed(2) + 'deg) rotateZ(' + (-32 * (1 - f1)).toFixed(2) + 'deg)';
+      ph.style.transform = 'scale(' + (0.7 + 0.3 * f1 + 0.04 * f3).toFixed(4) + ') rotateX(' + (58 * (1 - f1)).toFixed(2) + 'deg) rotateZ(' + (-32 * (1 - f1)).toFixed(2) + 'deg)';
       if (phoff) phoff.style.opacity = (1 - f2).toFixed(3);
     }
     if (scr) scr.style.opacity = f2.toFixed(3);
@@ -509,6 +510,7 @@
     // The screen takes clicks once it is open and every falling dot has become its circle.
     if (scr) scr.style.pointerEvents = e2 > 0.6 && S.landed ? 'auto' : 'none';
     if (scr2) scr2.style.pointerEvents = f2 > 0.6 && S.landed ? 'auto' : 'none';
+    if (phpg) phpg.classList.toggle('is-on', f2 > 0.6 && S.landed); // the phone's arrows show with its screen
     S.dirty = true;
   }
 
@@ -700,9 +702,12 @@
       if (!s) return;
       s.classList.toggle('n3-mirror', p % 2 === 1); // alternate pages mirror the layout
       qa('.n3-tile', s).forEach(function (t) { t.hidden = parseInt(t.getAttribute('data-page'), 10) !== p; });
-      var c = s.querySelector('[data-n3="pgcount"]');
+    });
+    // the arrows and count on the laptop's screen and the ones beside the phone
+    qa('[data-n3="pager"]').forEach(function (g) {
+      var c = g.querySelector('[data-n3="pgcount"]');
       if (c) c.textContent = num(p + 1) + ' / ' + num(pageCount);
-      var prev = s.querySelector('[data-pg="-1"]'), next = s.querySelector('[data-pg="1"]');
+      var prev = g.querySelector('[data-pg="-1"]'), next = g.querySelector('[data-pg="1"]');
       if (prev) prev.disabled = p === 0;
       if (next) next.disabled = p === pageCount - 1;
     });

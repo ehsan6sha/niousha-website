@@ -6,6 +6,8 @@ const isPhone = (info) => info.project.name.endsWith('phone');
 /** The device shown at this width: the laptop on wide screens, the phone on narrow ones. */
 const screenOf = (info) => (isPhone(info) ? '[data-n3="scr2"]' : '[data-n3="scr"]');
 const hiddenScreenOf = (info) => (isPhone(info) ? '[data-n3="scr"]' : '[data-n3="scr2"]');
+/** That device's page arrows and page count: on the laptop's screen, beside the phone. */
+const pagerOf = (info) => (isPhone(info) ? '.n3-phpg' : '[data-n3="scr"]');
 
 function watchMedia(page) {
   const urls = [];
@@ -574,22 +576,23 @@ test.describe('the laptop or phone screen', () => {
     await page.goto('n23/');
     await scrollTo(page, 1);
     const s = page.locator(screenOf(info));
+    const g = page.locator(pagerOf(info));
     const visibleTiles = s.locator('.n3-tile:not([hidden])');
-    await expect(s.locator('[data-n3="pgcount"]')).toHaveText(faNum('1 / 3'));
+    await expect(g.locator('[data-n3="pgcount"]')).toHaveText(faNum('1 / 3'));
     await expect(visibleTiles).toHaveCount(10);
-    await expect(s.locator('[data-pg="-1"]')).toBeDisabled();
-    await pressArrow(page, s.locator('[data-pg="1"]'));
-    await expect(s.locator('[data-n3="pgcount"]')).toHaveText(faNum('2 / 3'));
+    await expect(g.locator('[data-pg="-1"]')).toBeDisabled();
+    await pressArrow(page, g.locator('[data-pg="1"]'));
+    await expect(g.locator('[data-n3="pgcount"]')).toHaveText(faNum('2 / 3'));
     await expect(visibleTiles).toHaveCount(10);
     // page 1 holds the ten projects on the dots (tagged top); page 2 starts with the newest of the rest
     await expect(visibleTiles.first()).toHaveAttribute('data-k', 'fx-1');
-    await pressArrow(page, s.locator('[data-pg="1"]'));
-    await expect(s.locator('[data-n3="pgcount"]')).toHaveText(faNum('3 / 3'));
+    await pressArrow(page, g.locator('[data-pg="1"]'));
+    await expect(g.locator('[data-n3="pgcount"]')).toHaveText(faNum('3 / 3'));
     await expect(visibleTiles).toHaveCount(3);
-    await expect(s.locator('[data-pg="1"]')).toBeDisabled();
+    await expect(g.locator('[data-pg="1"]')).toBeDisabled();
     await expect(s.locator(`.n3-tile[data-page="2"] img[data-done]`)).toHaveCount(3);
-    await pressArrow(page, s.locator('[data-pg="-1"]'));
-    await expect(s.locator('[data-n3="pgcount"]')).toHaveText(faNum('2 / 3'));
+    await pressArrow(page, g.locator('[data-pg="-1"]'));
+    await expect(g.locator('[data-n3="pgcount"]')).toHaveText(faNum('2 / 3'));
   });
 
   test('a project on a later page opens from its tile', async ({ page }, info) => {
@@ -597,7 +600,7 @@ test.describe('the laptop or phone screen', () => {
     await page.goto('n23/');
     await scrollTo(page, 1);
     const s = page.locator(screenOf(info));
-    await s.locator('[data-pg="1"]').click();
+    await page.locator(pagerOf(info)).locator('[data-pg="1"]').click();
     await s.locator('.n3-tile[data-k="fx-15"]').click();
     await worldOpen(page, 'fx-15');
   });
@@ -607,16 +610,56 @@ test.describe('the laptop or phone screen', () => {
     await scrollTo(page, 1);
     const s = page.locator(screenOf(info));
     await expect(s.locator('.n3-tile:not([hidden])')).toHaveCount(10);
-    await expect(s.locator('[data-pg="1"]')).toBeHidden();
+    await expect(page.locator(pagerOf(info)).locator('[data-pg="1"]')).toBeHidden();
   });
 
   test('eleven projects need a second page', async ({ page }, info) => {
     await page.goto('n11/');
     await scrollTo(page, 1);
     const s = page.locator(screenOf(info));
-    await expect(s.locator('[data-n3="pgcount"]')).toHaveText(faNum('1 / 2'));
-    await s.locator('[data-pg="1"]').click();
+    const g = page.locator(pagerOf(info));
+    await expect(g.locator('[data-n3="pgcount"]')).toHaveText(faNum('1 / 2'));
+    await g.locator('[data-pg="1"]').click();
     await expect(s.locator('.n3-tile:not([hidden])')).toHaveCount(1);
+  });
+
+  test('on a phone the page arrows sit beside the phone and the page count above it, all in view, even on a short screen', async ({ page }, info) => {
+    test.skip(!isPhone(info), 'the phone is shown on narrow screens only');
+    const g = page.locator('.n3-phpg');
+    for (const size of [null, { width: 390, height: 650 }, { width: 320, height: 568 }]) {
+      if (size) await page.setViewportSize(size);
+      const view = page.viewportSize();
+      const at = `at ${view.width}×${view.height}`;
+      await page.goto('n23/');
+      await scrollTo(page, 0.62); // the dots are still falling: the arrows cannot be pressed yet
+      await expect(g.locator('[data-pg="1"]'), at).toBeHidden();
+      await scrollTo(page, 1);
+      await expect(g.locator('[data-pg="1"]'), at).toBeVisible();
+      await page.waitForTimeout(400); // the arrows fade in
+      const box = (sel) => page.locator(sel).boundingBox();
+      const phone = await box('[data-n3="ph"]');
+      const back = await box('.n3-phpg [data-pg="-1"]');
+      const next = await box('.n3-phpg [data-pg="1"]');
+      const count = await box('.n3-phpg [data-n3="pgcount"]');
+      const cap = await box('[data-n3="cap"]');
+      const inView = (b) => b.x >= -0.5 && b.y >= -0.5 && b.x + b.width <= view.width + 0.5 && b.y + b.height <= view.height + 0.5;
+      expect(inView(phone), `${at}: the whole phone is in view`).toBe(true);
+      for (const [name, b] of [['back arrow', back], ['next arrow', next], ['page count', count]]) expect(inView(b), `${at}: the ${name} is in view`).toBe(true);
+      // one arrow on each side of the phone, outside it, about halfway up, big enough for a finger
+      const [left, right] = back.x < next.x ? [back, next] : [next, back];
+      expect(left.x + left.width, `${at}: left arrow outside the phone`).toBeLessThanOrEqual(phone.x + 0.5);
+      expect(right.x, `${at}: right arrow outside the phone`).toBeGreaterThanOrEqual(phone.x + phone.width - 0.5);
+      for (const b of [left, right]) {
+        expect(Math.abs(b.y + b.height / 2 - (phone.y + phone.height / 2)), `${at}: halfway up the phone`).toBeLessThan(phone.height * 0.1);
+        expect(Math.min(b.width, b.height), `${at}: big enough to tap`).toBeGreaterThanOrEqual(44);
+      }
+      // the count between the caption and the phone
+      expect(count.y + count.height, `${at}: count above the phone`).toBeLessThanOrEqual(phone.y + 0.5);
+      expect(count.y, `${at}: count below the caption`).toBeGreaterThanOrEqual(cap.y + cap.height - 0.5);
+      // and they work
+      await pressArrow(page, g.locator('[data-pg="1"]'));
+      await expect(g.locator('[data-n3="pgcount"]'), at).toHaveText(faNum('2 / 3'));
+    }
   });
 
   test('no two circles on a page overlap', async ({ page }, info) => {
@@ -633,7 +676,7 @@ test.describe('the laptop or phone screen', () => {
           expect(d, `page ${pageNo + 1}: circles ${i + 1} and ${j + 1}`).toBeGreaterThan(circles[i].r + circles[j].r);
         }
       }
-      if (pageNo === 0) await s.locator('[data-pg="1"]').click();
+      if (pageNo === 0) await page.locator(pagerOf(info)).locator('[data-pg="1"]').click();
     }
   });
 });
@@ -990,10 +1033,11 @@ test.describe('the dots fall into the screen', () => {
     await page.goto('n23/');
     await scrollTo(page, 1);
     const s = page.locator(screenOf(info));
-    await s.locator('[data-pg="1"]').click();
-    await expect(s.locator('[data-n3="pgcount"]')).toHaveText(faNum('2 / 3'));
+    const g = page.locator(pagerOf(info));
+    await g.locator('[data-pg="1"]').click();
+    await expect(g.locator('[data-n3="pgcount"]')).toHaveText(faNum('2 / 3'));
     await scrollTo(page, 0.62);
-    await expect(s.locator('[data-n3="pgcount"]')).toHaveText(faNum('1 / 3'));
+    await expect(g.locator('[data-n3="pgcount"]')).toHaveText(faNum('1 / 3'));
     await expect.poll(() => s.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
     await scrollTo(page, 1);
     // Waited for rather than read once. This failed twice in Firefox (once even after 5 s) and has
