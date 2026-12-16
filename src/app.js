@@ -97,7 +97,7 @@
     W: 0, H: 0, dpr: 1, g: 16, gx: [], gy: [], field: null, flood: null,
     dragB: null,
     vSeq: 0, hb: null, hbFor: null, hbUntil: 0,
-    press: null, pressUntil: 0, drag: null, carry: null,
+    press: null, pressUntil: 0, drag: null, carry: null, keyAt: -1, away: null,
     auto: false, autoT: 0, autoNext: null,
     devScr: null, falling: false, landed: true
   };
@@ -205,7 +205,19 @@
     return (S.hot === String(k) && big) ? big : d.el;
   }
 
-  function setHot(k, hold) {
+  /** Moves a tapped dot's preview (picture and label) sideways just enough to stay inside the screen. */
+  function keepInView(d) {
+    d.el.style.removeProperty('--nx');
+    var big = d.el.querySelector('.n3-big'), tag = d.el.querySelector('.n3-tag');
+    if (!big) return;
+    var half = Math.max(big.offsetWidth, tag ? tag.offsetWidth : 0) / 2;
+    var r = d.el.getBoundingClientRect(), v = root.getBoundingClientRect();
+    var cx = r.left + r.width / 2, m = 6;
+    var x = Math.min(Math.max(cx, v.left + m + half), v.right - m - half);
+    if (Math.abs(x - cx) >= 1) d.el.style.setProperty('--nx', Math.round(x - cx) + 'px');
+  }
+  // tap: a finger asked for this preview (see tapHot)
+  function setHot(k, hold, tap) {
     if (S.open || S.busy) return;
     if (S.idleT) { window.clearTimeout(S.idleT); S.idleT = 0; }
     if (S.coolT) { window.clearTimeout(S.coolT); S.coolT = 0; }
@@ -216,6 +228,7 @@
     if (k) {
       root.setAttribute('data-hot', '1');
       if (hold) root.setAttribute('data-hold', '1'); else root.removeAttribute('data-hold');
+      if (tap) root.setAttribute('data-tap', '1'); else root.removeAttribute('data-tap');
       var d = S.dotBy[S.hot];
       if (d) {
         d.el.classList.add('is-hot'); S.hotEls.push(d.el);
@@ -223,11 +236,13 @@
         var home = hold || S.carry === d;
         d.restX = home ? 0 : d.ox; d.restY = home ? 0 : d.oy;
         hydrate(d.el.querySelector('.n3-pv'));
+        // only a finger's preview moves in; the mouse hover and the turns stay as they were
+        if (tap) keepInView(d); else d.el.style.removeProperty('--nx');
       }
       if (indexBy[S.hot]) { indexBy[S.hot].classList.add('is-hot'); S.hotEls.push(indexBy[S.hot]); }
       S.bl.k = S.hot; S.bl.color = d ? d.color : INK; S.bl.rad = hold ? 190 : 240; S.bl.t = 1;
     } else {
-      root.removeAttribute('data-hot'); root.removeAttribute('data-hold');
+      root.removeAttribute('data-hot'); root.removeAttribute('data-hold'); root.removeAttribute('data-tap');
       S.bl.t = 0;
       // While the dots are still taking turns, the first dot comes back; once a visitor has
       // touched a dot, nothing opens by itself any more.
@@ -261,25 +276,56 @@
     if (S.coolT) window.clearTimeout(S.coolT);
     S.coolT = window.setTimeout(function () { S.coolT = 0; if (S.hot === k) setHot(null); }, 2400);
   }
+  // A touch screen has no hover, so there a tap is the hover: the first tap on a dot expands it
+  // to the full preview with its label, the way a mouse hover does, and opens nothing. A second
+  // tap on the dot, or on its big picture, opens the project. A tap anywhere else closes the
+  // preview (a tap on another dot moves it there); scrolling leaves it. A mouse click and the
+  // keyboard still open a dot in one step: only a finger that went down on that dot, with no key
+  // pressed since, counts (d.tapAt, per dot for two fingers, kept apart from S.press, which is gone
+  // by the time the click comes).
+  function tapHot(k) { setHot(k, false, true); }
+  function tappedHere(d) {
+    var t = d.tapAt;
+    d.tapAt = 0;
+    return t > 0 && t > S.keyAt && performance.now() - t < 1000;
+  }
+  function onTapAway(e) {
+    if (e.type === 'pointerdown') {
+      S.away = e.pointerType !== 'mouse' && root.hasAttribute('data-tap') ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+      return;
+    }
+    var a = S.away;
+    S.away = null;
+    if (!a || e.type !== 'pointerup' || e.pointerId !== a.id) return; // a scroll ends in pointercancel
+    if (Math.abs(e.clientX - a.x) + Math.abs(e.clientY - a.y) > 12) return;
+    var d = S.hot ? S.dotBy[S.hot] : null;
+    if (!root.hasAttribute('data-tap') || (d && e.target && d.el.contains(e.target))) return;
+    setHot(null);
+  }
   // Holding a dot (mouse or finger, 0.4 s):
-  // - On a touch screen, which has no hover, the held dot expands the way a mouse hover expands
-  //   it. The preview stays a moment after the finger lifts (it was partly under the finger), the
-  //   click some browsers send after a long press opens nothing, and the turns stop.
+  // - On a touch screen the held dot expands like a tapped one, and stays so after the finger
+  //   lifts; the click some browsers send after a long press opens nothing, and the next tap
+  //   opens the project. Held on a dot a finger had already expanded, it opens it, as a tap would.
   // - Moving while held drags the dot: it follows the pointer, pushes the other dots, the
   //   background dots and the ink of the lettering aside, and springs home when let go. Dragging
   //   does not stop the turns (with a mouse, the hover before it already has), and opens nothing.
-  // A quick tap or click still opens the project; a held mouse let go without moving is a click.
+  // A held mouse let go without moving is a click.
   var LONG_PRESS = 400;
   function pressStart(e) {
     if ((e.pointerType === 'mouse' && e.button !== 0) || S.open || S.busy) return;
     var el = e.currentTarget, k = el.getAttribute('data-k'), touch = e.pointerType !== 'mouse';
+    var dd = S.dotBy[k];
+    if (dd) dd.tapAt = touch ? performance.now() : 0;
     pressEnd();
+    // a new press: whatever click comes next is its own, not the one after an earlier long press
+    S.pressUntil = 0;
     var p0 = loc(e);
-    var pr = { k: k, el: el, id: e.pointerId, touch: touch, fired: false, dragging: false, x0: p0.x, y0: p0.y };
+    var pr = { k: k, el: el, id: e.pointerId, touch: touch, fired: false, dragging: false, x0: p0.x, y0: p0.y,
+      wasOpen: touch && S.hot === k && root.hasAttribute('data-tap') };
     pr.t = window.setTimeout(function () {
       if (S.press !== pr) return;
       pr.fired = true;
-      if (touch) setHot(k);
+      if (touch) tapHot(k);
       try { el.setPointerCapture(pr.id); } catch (err) {}
     }, LONG_PRESS);
     S.press = pr;
@@ -306,9 +352,9 @@
     if (pr.dragging) { endDrag(); S.pressUntil = performance.now() + 700; return; }
     if (!pr.fired || !pr.touch) return;
     autoStop();
-    S.pressUntil = performance.now() + 700;
-    if (S.coolT) window.clearTimeout(S.coolT);
-    S.coolT = window.setTimeout(function () { S.coolT = 0; if (S.hot === pr.k && !S.open) setHot(null); }, 2400);
+    S.pressUntil = performance.now() + 700; // the preview stays; the click after the press opens nothing
+    // ... unless a finger had already expanded this dot: then a longer press is just a slow tap
+    if (pr.wasOpen) activate(pr.k);
   }
   function startDrag(pr, p) {
     var d = S.dotBy[pr.k];
@@ -929,7 +975,7 @@
     S.hot = null; S.bl.t = 0;
     S.hotEls.forEach(function (el) { el.classList.remove('is-hot'); });
     S.hotEls = [];
-    root.removeAttribute('data-hot'); root.removeAttribute('data-hold');
+    root.removeAttribute('data-hot'); root.removeAttribute('data-hold'); root.removeAttribute('data-tap');
     if (fromHome) S.origin = (origin && origin.hasAttribute && origin.hasAttribute('data-tile')) ? origin : null;
     updateDock(k); // before measuring: the origin may be a dock button that was hidden
     S.z += 1;
@@ -1209,11 +1255,23 @@
   function on(el, type, fn, opts) { if (el) el.addEventListener(type, fn, opts || false); }
 
   S.tabAt = -1e9;
-  on(document, 'keydown', function (e) { if (e.key === 'Tab') S.tabAt = performance.now(); }, true);
+  on(document, 'keydown', function (e) { S.keyAt = performance.now(); if (e.key === 'Tab') S.tabAt = S.keyAt; }, true);
+  on(document, 'pointerdown', onTapAway, { capture: true, passive: true });
+  on(document, 'pointerup', onTapAway, { capture: true, passive: true });
+  on(document, 'pointercancel', onTapAway, { capture: true, passive: true });
   qa('[data-dot]').forEach(function (el) {
     var d = { el: el, k: el.getAttribute('data-k'), color: el.getAttribute('data-c') || INK, hx: 0, hy: 0, ox: 0, oy: 0, vx: 0, vy: 0, r: 0 };
     S.dots.push(d); S.dotBy[d.k] = d;
-    on(el, 'click', function () { if (performance.now() < S.pressUntil) return; activate(d.k); });
+    on(el, 'click', function () {
+      if (performance.now() < S.pressUntil) return;
+      // a finger's first tap expands the dot ("coming soon" dots keep their short peek)
+      if (tappedHere(d) && d.k.indexOf('soon-') !== 0 && !(S.hot === d.k && !root.hasAttribute('data-hold'))) {
+        autoStop();
+        tapHot(d.k);
+        return;
+      }
+      activate(d.k);
+    });
     // Only a visitor moving through the page with the Tab key: focus the page hands back (closing
     // a project) or the window regains (switching back to this tab) leaves the page where it is.
     on(el, 'focus', function () { if (performance.now() - S.tabAt < 500) bringBack(d); });
@@ -1223,14 +1281,16 @@
     on(el, 'pointerdown', pressStart);
     on(el, 'pointermove', pressMove);
     on(el, 'pointerup', pressEnd);
-    on(el, 'pointercancel', pressEnd);
+    on(el, 'pointercancel', function (e) { d.tapAt = 0; pressEnd(e); });
     // once a finger has held a dot, moving it drags the dot instead of scrolling the page
     on(el, 'touchmove', function (e) { if (S.press && S.press.fired && e.cancelable) e.preventDefault(); }, { passive: false });
     on(el, 'dragstart', function (e) { e.preventDefault(); });
     // no copy/share menu or text selection while a finger is held on a dot
     on(el, 'contextmenu', function (e) { if (S.press || performance.now() < S.pressUntil) e.preventDefault(); });
     on(el, 'focus', onFocus);
-    on(el, 'blur', cool);
+    // only its own preview: a finger on another dot moves the focus there as it lifts, after that
+    // dot has already expanded
+    on(el, 'blur', function () { if (S.hot === d.k) cool(); });
   });
   qa('.n3-it').forEach(function (el) {
     on(el, 'click', function () { activate(el.getAttribute('data-k')); });

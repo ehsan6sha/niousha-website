@@ -155,6 +155,17 @@ test.describe('the ten dots', () => {
     await expect(homeInert(page)).not.toHaveAttribute('inert', '');
   });
 
+  /** A point in the name's area that is plain page: no dot, button or link under it. */
+  const emptySpot = (page) => page.evaluate(() => {
+    const r = document.querySelector('.n3-lock').getBoundingClientRect();
+    for (let y = r.top + 4; y < r.bottom; y += 6) {
+      for (let x = 4; x < 40; x += 6) {
+        const el = document.elementFromPoint(x, y);
+        if (el && !el.closest('button, a, [data-dot]')) return { x: Math.round(x), y: Math.round(y) };
+      }
+    }
+    return null;
+  });
   /** Which dot shows its preview, and whether at the small size; sampled `times` times, `gap` ms apart. */
   const sampleHot = async (page, times, gap) => {
     const seen = [];
@@ -217,7 +228,13 @@ test.describe('the ten dots', () => {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] });
     await page.waitForTimeout(700);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await page.waitForTimeout(3000); // the held preview closes 2.4 s after the finger lifts
+    await page.waitForTimeout(600);
+    // the held dot stays expanded until the next tap; a tap on empty page closes it
+    const empty = await emptySpot(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [empty] });
+    await page.waitForTimeout(60);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(1000);
     const seen = await sampleHot(page, 4, 2000);
     for (const s of seen) expect(s.hot).toEqual([]);
   });
@@ -230,35 +247,190 @@ test.describe('the ten dots', () => {
     for (const s of seen) expect(s.hot).toEqual(['1']);
   });
 
-  test('on a touch screen a long press expands a dot like a mouse hover, without opening it; a quick tap still opens it', async ({ page, browserName }, info) => {
+  // A touch screen has no hover, so the first tap on a dot is the hover: it expands the dot to the
+  // full preview with its label. A second tap on it (or on its big picture) opens the project; a tap
+  // anywhere else closes the preview, or moves it to the dot tapped.
+  const touchPad = async (page) => {
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: p.x, y: p.y }] });
+    return {
+      centre: async (sel) => { const r = await page.locator(sel).boundingBox(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; },
+      tap: async (p) => { await touch('touchStart', p); await page.waitForTimeout(60); await touch('touchEnd', p); await page.waitForTimeout(500); },
+      hold: async (p, after = 500) => { await touch('touchStart', p); await page.waitForTimeout(800); await touch('touchEnd', p); await page.waitForTimeout(after); },
+      // a finger dragged up or down the page, as when scrolling
+      swipe: async (p, dy) => {
+        await touch('touchStart', p);
+        for (let i = 1; i <= 6; i++) { await touch('touchMove', { x: p.x, y: Math.round(p.y + (dy * i) / 6) }); await page.waitForTimeout(16); }
+        await touch('touchEnd', p);
+        await page.waitForTimeout(500);
+      },
+    };
+  };
+  /** The dot showing the full preview (not the small one of a turn), or null. */
+  const fullHot = (page) => page.evaluate(() => {
+    const d = document.querySelector('.n3-dot.is-hot');
+    return d && !document.querySelector('.n3-root').hasAttribute('data-hold') ? d.getAttribute('data-dot') : null;
+  });
+
+  test('on a touch screen a tap expands a dot like a mouse hover; it stays until a tap elsewhere, and a second tap opens it', async ({ page, browserName }, info) => {
     test.skip(!isPhone(info) || browserName !== 'chromium', 'real touch input is sent through Chromium on the phone size');
     await page.emulateMedia({ reducedMotion: 'reduce' }); // dots at rest, so the finger lands where measured
     await page.goto('n9/');
     await page.waitForTimeout(800);
-    const cdp = await page.context().newCDPSession(page);
-    const centre = async (n) => {
-      const r = await page.locator(`.n3-dot[data-dot="${n}"] .n3-fill`).boundingBox();
-      return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) };
-    };
-    const touch = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: p.x, y: p.y }] });
-    const dot = page.locator('.n3-dot[data-dot="7"]');
+    const pad = await touchPad(page);
+    const opened = page.locator('.n3-world.n3-open');
 
-    const p = await centre(7);
-    await touch('touchStart', p);
-    await page.waitForTimeout(800);
-    await expect(dot).toHaveClass(/is-hot/); // expanded while the finger is down
-    await touch('touchEnd', p);
-    await page.waitForTimeout(600);
-    await expect(page.locator('.n3-world.n3-open')).toHaveCount(0); // lifting the finger opens nothing
-    await expect(dot).toHaveClass(/is-hot/); // and the preview stays a moment, no longer under the finger
+    await pad.tap(await pad.centre('.n3-dot[data-dot="7"] .n3-fill'));
+    await expect(opened).toHaveCount(0); // the first tap opens nothing
+    expect(await fullHot(page)).toBe('7'); // it shows the full preview
+    const tag = page.locator('.n3-dot[data-dot="7"] .n3-tag');
+    await expect(tag).toBeVisible(); // with its label, inside the view
+    await expect(tag).toHaveCSS('opacity', '1');
+    const tb = await tag.boundingBox();
+    expect(tb.x).toBeGreaterThanOrEqual(0);
+    expect(tb.x + tb.width).toBeLessThanOrEqual(page.viewportSize().width);
     await page.waitForTimeout(3000);
-    await expect(dot).not.toHaveClass(/is-hot/);
+    expect(await fullHot(page)).toBe('7'); // and keeps it: no timer closes it
 
-    const q = await centre(7);
-    await touch('touchStart', q);
-    await page.waitForTimeout(60);
-    await touch('touchEnd', q);
-    await worldOpen(page, await dot.getAttribute('data-k'));
+    await pad.tap(await pad.centre('.n3-dot[data-dot="3"] .n3-fill'));
+    await expect(opened).toHaveCount(0);
+    expect(await fullHot(page)).toBe('3'); // a tap on another dot moves the preview there
+
+    await pad.swipe(await emptySpot(page), -40);
+    expect(await fullHot(page)).toBe('3'); // scrolling leaves it
+    await page.evaluate(() => { document.querySelector('[data-n3="home"]').scrollTop = 0; });
+    await page.waitForTimeout(400);
+
+    await pad.tap(await emptySpot(page));
+    await expect(page.locator('.n3-dot.is-hot')).toHaveCount(0); // a tap on plain page closes it
+    await expect(opened).toHaveCount(0);
+
+    await pad.tap(await pad.centre('.n3-dot[data-dot="7"] .n3-fill'));
+    expect(await fullHot(page)).toBe('7');
+    await pad.tap(await pad.centre('.n3-dot[data-dot="7"] .n3-fill'));
+    await worldOpen(page, await page.locator('.n3-dot[data-dot="7"]').getAttribute('data-k')); // the second tap opens it
+  });
+
+  test('on a phone a tapped dot keeps its picture and its label inside the screen, even a dot at the edge', async ({ page, browserName }, info) => {
+    test.skip(!isPhone(info) || browserName !== 'chromium', 'real touch input is sent through Chromium on the phone size');
+    test.setTimeout(120000); // every dot, at two sizes
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const size of [null, { width: 320, height: 568 }]) {
+      if (size) await page.setViewportSize(size);
+      await page.goto('n9/');
+      await page.waitForTimeout(800);
+      const pad = await touchPad(page);
+      const W = page.viewportSize().width;
+      // dots with a project whose centre a finger can reach (on the smallest screen the tiniest
+      // dots are close enough for a neighbour's touch area to cover them)
+      const dots = await page.$$eval('.n3-dot', (els) => els.filter((e) => {
+        const f = e.querySelector('.n3-fill').getBoundingClientRect();
+        const under = document.elementFromPoint(f.left + f.width / 2, f.top + f.height / 2);
+        return !e.getAttribute('data-k').startsWith('soon-') && under && under.closest('[data-dot]') === e;
+      }).map((e) => e.getAttribute('data-dot')));
+      expect(dots).toContain('1'); // the dot nearest the edge
+      for (const n of dots) {
+        await pad.tap(await emptySpot(page)); // nothing expanded, and the dots back home
+        await page.waitForTimeout(700);
+        await pad.tap(await pad.centre(`.n3-dot[data-dot="${n}"] .n3-fill`));
+        await page.waitForTimeout(300);
+        expect(await fullHot(page), `dot ${n} at ${W}px`).toBe(n);
+        for (const part of ['.n3-big', '.n3-tag']) {
+          const b = await page.locator(`.n3-dot[data-dot="${n}"] ${part}`).boundingBox();
+          expect(b.x, `${part} of dot ${n} at ${W}px`).toBeGreaterThanOrEqual(0);
+          expect(b.x + b.width, `${part} of dot ${n} at ${W}px`).toBeLessThanOrEqual(W);
+        }
+      }
+    }
+  });
+
+  test('on a touch screen a tap on the big picture of the expanded dot opens its project, even beyond the dot itself', async ({ page, browserName }, info) => {
+    test.skip(!isPhone(info) || browserName !== 'chromium', 'real touch input is sent through Chromium on the phone size');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('n9/');
+    await page.waitForTimeout(800);
+    const pad = await touchPad(page);
+    await pad.tap(await pad.centre('.n3-dot[data-dot="7"] .n3-fill'));
+    expect(await fullHot(page)).toBe('7');
+    await page.waitForTimeout(400); // the picture finishes growing
+    const fill = await page.locator('.n3-dot[data-dot="7"] .n3-fill').boundingBox();
+    const big = await page.locator('.n3-dot[data-dot="7"] .n3-big').boundingBox();
+    // a point on the picture, well outside the small dot
+    const p = { x: Math.round(big.x + big.width / 2), y: Math.round(big.y + big.height * 0.82) };
+    expect(p.y).toBeGreaterThan(fill.y + fill.height + 4);
+    await pad.tap(p);
+    await worldOpen(page, await page.locator('.n3-dot[data-dot="7"]').getAttribute('data-k'));
+  });
+
+  test('on a touch screen a tap on the title of the expanded dot opens its project too', async ({ page, browserName }, info) => {
+    test.skip(!isPhone(info) || browserName !== 'chromium', 'real touch input is sent through Chromium on the phone size');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('n9/');
+    await page.waitForTimeout(800);
+    const pad = await touchPad(page);
+    await pad.tap(await pad.centre('.n3-dot[data-dot="7"] .n3-fill'));
+    expect(await fullHot(page)).toBe('7');
+    await pad.tap(await pad.centre('.n3-dot[data-dot="7"] .n3-tag'));
+    await worldOpen(page, await page.locator('.n3-dot[data-dot="7"]').getAttribute('data-k'));
+  });
+
+  test('on a touch screen a quick tap right after a long press opens the project', async ({ page, browserName }, info) => {
+    test.skip(!isPhone(info) || browserName !== 'chromium', 'real touch input is sent through Chromium on the phone size');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('n9/');
+    await page.waitForTimeout(800);
+    const pad = await touchPad(page);
+    const p = await pad.centre('.n3-dot[data-dot="7"] .n3-fill');
+    await pad.hold(p, 150); // the finger lifts, and taps again at once
+    expect(await fullHot(page)).toBe('7');
+    await pad.tap(p);
+    await worldOpen(page, await page.locator('.n3-dot[data-dot="7"]').getAttribute('data-k'));
+  });
+
+  test('on a touch screen a longer press on a dot already expanded by a tap opens it, as a tap would', async ({ page, browserName }, info) => {
+    test.skip(!isPhone(info) || browserName !== 'chromium', 'real touch input is sent through Chromium on the phone size');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('n9/');
+    await page.waitForTimeout(800);
+    const pad = await touchPad(page);
+    const p = await pad.centre('.n3-dot[data-dot="7"] .n3-fill');
+    await pad.tap(p);
+    expect(await fullHot(page)).toBe('7');
+    await pad.hold(p);
+    await worldOpen(page, await page.locator('.n3-dot[data-dot="7"]').getAttribute('data-k'));
+  });
+
+  test('a mouse hover keeps the preview where the design puts it, even at the edge of a narrow window: only a finger\'s preview moves in', async ({ page }, info) => {
+    test.skip(!info.project.name.endsWith('desktop'), 'a mouse, in a narrow desktop window');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('n9/');
+    await page.waitForTimeout(800);
+    await page.locator('.n3-dot[data-dot="1"]').hover({ force: true });
+    await page.waitForTimeout(300);
+    expect(await fullHot(page)).toBe('1');
+    expect(await page.locator('.n3-dot[data-dot="1"]').evaluate((el) => el.style.getPropertyValue('--nx'))).toBe('');
+  });
+
+  test('on a touch screen a long press also expands the dot, and the next tap opens it; a dot showing a turn expands on the first tap', async ({ page, browserName }, info) => {
+    test.skip(!isPhone(info) || browserName !== 'chromium', 'real touch input is sent through Chromium on the phone size');
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // no turns: the first dot keeps the small preview
+    await page.goto('n9/');
+    await page.waitForTimeout(800);
+    const pad = await touchPad(page);
+    const opened = page.locator('.n3-world.n3-open');
+
+    expect(await page.evaluate(() => document.querySelector('.n3-root').hasAttribute('data-hold'))).toBe(true);
+    await pad.tap(await pad.centre('.n3-dot[data-dot="1"] .n3-fill'));
+    await expect(opened).toHaveCount(0); // the small preview grows to the full one; nothing opens
+    expect(await fullHot(page)).toBe('1');
+
+    await pad.hold(await pad.centre('.n3-dot[data-dot="7"] .n3-fill'));
+    await expect(opened).toHaveCount(0); // lifting the finger opens nothing
+    await page.waitForTimeout(2600);
+    expect(await fullHot(page)).toBe('7'); // and the preview stays
+    await pad.tap(await pad.centre('.n3-dot[data-dot="7"] .n3-fill'));
+    await worldOpen(page, await page.locator('.n3-dot[data-dot="7"]').getAttribute('data-k'));
   });
 
   const boxCentre = (page, n) => page.locator(`.n3-dot[data-dot="${n}"]`).evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });

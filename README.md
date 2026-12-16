@@ -278,8 +278,7 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
   36 KB compressed together with nine projects (measured: 16 + 7.5 + 12), not counting the three
   font files (about 90 KB, shown with a fallback until they arrive). When the page opens it
   requests exactly one project picture (3 to 8 KB). Hover previews load on hover (on a touch
-  screen, a long press on a dot is the hover: it expands the dot without opening it; a quick tap
-  opens the project); the screen's
+  screen, the first tap on a dot is the hover; see "The dots"); the screen's
   pictures, the laptop lid and the table top (24 and 22 KB; never on a phone, which shows no
   table) load once the visitor starts scrolling towards the laptop, one page of ten at a time; a project's pictures
   load when it is opened; full-size pictures load in the viewer. On a mouse device with a normal
@@ -301,8 +300,12 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
   before it closes; the first such touch stops this for good. Holding a dot (mouse or finger,
   0.4 s) and moving drags it: the other dots, the background dots and the ink of the lettering
   make way, and it springs home when let go. Dragging opens nothing and does not stop the turns
-  (with a mouse, the hover before it already has). On a touch screen, holding without moving is
-  the hover; a quick tap opens the project.
+  (with a mouse, the hover before it already has). A touch screen has no hover, so there the
+  first tap on a dot (or holding it without moving) is the hover: the dot expands to its big
+  picture and title, and stays so. A second tap (or press) on the dot, its picture or its title opens the project; a
+  tap anywhere else closes the preview, and a tap on another dot moves it there. A mouse click
+  and the keyboard open a dot in one step. A tapped preview near the edge of the screen moves in
+  so it is never cut off (the mouse hover is left as designed).
 - **Motion.** Visitors who ask their device for reduced motion get the open laptop without the
   spin, still dots, no turns, no caught or falling dots, no pause and instant transitions.
 - **Browsers.** The layout needs container queries, so: Chrome and Edge 105+, Firefox 110+,
