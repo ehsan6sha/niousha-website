@@ -4,6 +4,13 @@
     "A": 560,
     "B": 760
   },
+  "faceNote": "Niousha's photo (assets/face.webp, made by scripts/make-face.mjs) fills the round head of the meem in «فاطمی» (word A2), centred on the small dot in it (1534, -107 in the word's own units). The nearest edges of the letter are the two slopes of its point, about 370 units away (the bowl is about 380), so r = 366 keeps the photo inside the letter.",
+  "face": {
+    "word": "A2",
+    "cx": 1534,
+    "cy": -107,
+    "r": 366
+  },
   "words": [
     {
       "id": "A1",

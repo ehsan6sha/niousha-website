@@ -282,7 +282,7 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
 - **Speed.** Each page is one HTML file with its text in it, one stylesheet and one script: about
   36 KB compressed together with nine projects (measured: 16 + 7.5 + 12), not counting the three
   font files (about 90 KB, shown with a fallback until they arrive). When the page opens it
-  requests exactly one project picture (3 to 8 KB). Hover previews load on hover (on a touch
+  requests exactly one project picture (3 to 8 KB) and Niousha's photo in the name (about 4 KB). Hover previews load on hover (on a touch
   screen, the first tap on a dot is the hover; see "The dots"); the screen's
   pictures, the laptop lid and the table top (24 and 22 KB; never on a phone, which shows no
   table) load once the visitor starts scrolling towards the laptop, one page of ten at a time. A
@@ -315,6 +315,11 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
   tap anywhere else closes the preview, and a tap on another dot moves it there. A mouse click
   and the keyboard open a dot in one step. A tapped preview near the edge of the screen moves in
   so it is never cut off (the mouse hover is left as designed).
+- **The photo in the name.** Niousha's photo fills the round head of the meem in «فاطمی», fading
+  at its rim into the black of the letter; a dragged dot pushes it aside with the letter. It is
+  `content/assets/face.jpg`, made once from a portrait photo with
+  `node scripts/make-face.mjs <photo.jpg> [cx cy size]` (the middle of the face and the side of
+  the square to take, in pixels of the photo). Its place and size are `face` in `src/lockup.json`.
 - **The address and the Back button.** An open project's address ends in `#its-id`, so it can be
   shared. A project opened on the site adds one step to the browser's history: the browser's Back
   button (or a phone's back gesture) closes it and returns to the home page, also from a picture
