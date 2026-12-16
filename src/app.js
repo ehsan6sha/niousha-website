@@ -133,11 +133,21 @@
     var bg = table && table.getAttribute('data-bg');
     if (bg && !table.style.backgroundImage) table.style.backgroundImage = 'url("' + bg.replace(/["\\\r\n\f]/g, '') + '")';
   }
+  /**
+   * The picture on the back of the phone, fetched only where the phone is shown and turns over:
+   * never on a laptop, nor without 3D, nor for visitors who asked for less motion or to save data
+   * (they see the phone face up, or its plain grey back).
+   */
+  function dressPhone() {
+    if (flat || reduced || saveData || deviceScreen() !== scr2) return;
+    qa('img[data-phback]').forEach(hydrate);
+  }
   function tilesNear() {
     if (S.tilesReady) return;
     S.tilesReady = true;
     loadTiles(S.page);
     dressTable();
+    dressPhone();
     if (pageCount > 1 && !saveData) idle(function () { loadTiles(S.page + 1); });
   }
 
@@ -193,7 +203,7 @@
     applyScroll();
     S.dirty = true;
     S.hbUntil = performance.now() + 1200;
-    if (S.tilesReady) { loadTiles(S.page); dressTable(); } // the laptop / phone swap at the breakpoint
+    if (S.tilesReady) { loadTiles(S.page); dressTable(); dressPhone(); } // the laptop / phone swap at the breakpoint
     if (S.open && !S.tr) startSim(worlds[S.open]);
   }
 
@@ -541,7 +551,21 @@
     var f2 = sm(0.42, 0.64);
     if (ph) {
       var f1 = sm(0, 0.55), f3 = sm(0.76, 1);
-      ph.style.transform = 'scale(' + (0.7 + 0.3 * f1 + 0.04 * f3).toFixed(4) + ') rotateX(' + (58 * (1 - f1)).toFixed(2) + 'deg) rotateZ(' + (-32 * (1 - f1)).toFixed(2) + 'deg)';
+      var tilt = 58 * (1 - f1), spin = -32 * (1 - f1);
+      // The phone lies face down at first, showing its back, and turns over about its long side as
+      // the page scrolls, before its screen lights and the first dot falls (0.4). Without 3D, or for
+      // visitors who asked for less motion (p is 1), it is face up from the start.
+      var turn = flat ? 0 : 180 * (1 - sm(0.02, 0.36));
+      ph.style.transform = 'scale(' + (0.7 + 0.3 * f1 + 0.04 * f3).toFixed(4) + ') rotateX(' + tilt.toFixed(2) + 'deg) rotateZ(' + spin.toFixed(2) + 'deg)' + (turn >= 0.01 ? ' rotateY(' + turn.toFixed(2) + 'deg)' : '');
+      // While it faces away from the visitor it is seen from behind: the back shows (drawn mirrored,
+      // see .n3-phb) and the screen hides. It faces away when its turned, tilted and spun normal
+      // points away from the viewer; as the tilt leans it, that is not at a quarter turn but some
+      // way before (about 74 degrees at a 390 x 844 view). The phone turns about its own centre,
+      // which sits on the line of sight (.n3-ph fills .n3-phw, whose centre is the perspective
+      // origin), so the sign of that normal's depth decides, whatever the perspective.
+      var d = Math.PI / 180;
+      var facing = Math.cos(turn * d) * Math.cos(tilt * d) + Math.sin(turn * d) * Math.sin(spin * d) * Math.sin(tilt * d);
+      ph.classList.toggle('is-back', facing < 0);
       if (phoff) phoff.style.opacity = (1 - f2).toFixed(3);
     }
     if (scr) scr.style.opacity = f2.toFixed(3);
@@ -1361,6 +1385,9 @@
   } else {
     farImages.forEach(hydrate);
   }
+  // The phone shows its back as soon as it comes into view, before the screen pictures are near:
+  // fetch that one picture once the page is quiet.
+  on(window, 'load', function () { window.setTimeout(function () { idle(dressPhone, 3000); }, 1200); });
   // On devices with a mouse and a normal connection, warm the hover previews once the page is quiet.
   if (canHover && !saveData) {
     on(window, 'load', function () {

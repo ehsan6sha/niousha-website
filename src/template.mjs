@@ -247,6 +247,7 @@ ${objects}
 </div>
 <div class="n3-phw">
 <div class="n3-ph" data-n3="ph">
+<div class="n3-phb" aria-hidden="true"><img draggable="false" data-phback data-src="${p}${e(assets.phoneBack)}" alt=""></div>
 <div class="n3-phs">
 <div class="n3-scr2" data-n3="scr2">${tilesHtml(slots.phone, '(max-width: 860px) 26vw, 1px')}</div>
 <div class="n3-phoff" data-n3="phoff" aria-hidden="true"></div>

@@ -78,6 +78,9 @@ export async function build({ root, outDir, contentRoot, log = console.log, year
   await writeFile(path.join(out, 'assets', 'deck.webp'), await sharp(deckSource).rotate().resize({ width: 1100, withoutEnlargement: true }).webp({ quality: 72, effort: 5 }).toBuffer());
   const tableSource = await readFile(path.join(from, 'content', 'assets', 'table.jpg'));
   await writeFile(path.join(out, 'assets', 'table.webp'), await sharp(tableSource).rotate().resize({ width: 1024, withoutEnlargement: true }).webp({ quality: 68, effort: 5 }).toBuffer());
+  // The back of the phone, with four of the lid's stickers (made by scripts/make-phone-back.mjs).
+  const phoneBackSource = await readFile(path.join(from, 'content', 'assets', 'phone-back.jpg'));
+  await writeFile(path.join(out, 'assets', 'phone-back.webp'), await sharp(phoneBackSource).rotate().resize({ width: 480, withoutEnlargement: true }).webp({ quality: 70, effort: 5 }).toBuffer());
   const portraitSource = await readFile(path.join(from, 'content', 'assets', 'portrait.jpg'));
   const portraitMeta = await sharp(portraitSource).metadata();
   const portraitSet = [];
@@ -113,7 +116,7 @@ export async function build({ root, outDir, contentRoot, log = console.log, year
   }
 
   const assets = {
-    css: cssName, js: jsName, lid: 'assets/lid.webp', deck: 'assets/deck.webp', table: 'assets/table.webp', favicon: 'assets/favicon.svg', fonts, resumePdf,
+    css: cssName, js: jsName, lid: 'assets/lid.webp', deck: 'assets/deck.webp', table: 'assets/table.webp', phoneBack: 'assets/phone-back.webp', favicon: 'assets/favicon.svg', fonts, resumePdf,
     portrait: { src: portraitSet[portraitSet.length - 1].src, srcset: portraitSet.map((x) => `${x.src} ${x.w}w`).join(', ') },
   };
   const pages = [];

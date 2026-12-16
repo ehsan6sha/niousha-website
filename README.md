@@ -105,7 +105,12 @@ LANGUAGE.
 - The portrait is `content/assets/portrait.jpg`; the laptop lid is `content/assets/lid.jpg`; the
   inside of the laptop is `content/assets/deck.jpg` (a photo of the keyboard seen from straight
   above, hinge at the top, about 1100 × 684 so it matches the laptop's shape); the wood of the
-  table under the laptop is `content/assets/table.jpg` (a square picture that repeats).
+  table under the laptop is `content/assets/table.jpg` (a square picture that repeats). The back
+  of the phone (the phone replaces the laptop on narrow screens) is `content/assets/phone-back.jpg`,
+  four of the lid's stickers on its grey, 9 : 19.3; `node scripts/make-phone-back.mjs` makes it
+  again from `lid.jpg` (run it only if the lid photo changes; the sticker boxes are in the
+  script). Any photo of a phone's back in those proportions can replace it; leave the top-left
+  corner clear, where the camera is drawn.
 
 ## First-time setup on GitHub
 
@@ -280,7 +285,10 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
   requests exactly one project picture (3 to 8 KB). Hover previews load on hover (on a touch
   screen, the first tap on a dot is the hover; see "The dots"); the screen's
   pictures, the laptop lid and the table top (24 and 22 KB; never on a phone, which shows no
-  table) load once the visitor starts scrolling towards the laptop, one page of ten at a time; a project's pictures
+  table) load once the visitor starts scrolling towards the laptop, one page of ten at a time. A
+  phone fetches the back of the phone instead (14 KB) once the page is quiet, as it shows as soon
+  as the phone comes into view; not without 3D, with reduced motion, with data saving or on a 2G
+  or 3G class connection (the back is then plain grey). A project's pictures
   load when it is opened; full-size pictures load in the viewer. On a mouse device with a normal
   connection the hover previews are also fetched quietly once the page is idle; that is skipped
   when the browser reports a 2G or 3G class connection or data saving. The browser tests check
@@ -306,8 +314,12 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
   tap anywhere else closes the preview, and a tap on another dot moves it there. A mouse click
   and the keyboard open a dot in one step. A tapped preview near the edge of the screen moves in
   so it is never cut off (the mouse hover is left as designed).
+- **The phone.** On narrow screens the phone lies face down at first, showing its back with four
+  of the lid's stickers, and turns over as the page scrolls, before its screen lights and the
+  dots fall into it. Its page arrows sit beside it and the page count above it.
 - **Motion.** Visitors who ask their device for reduced motion get the open laptop without the
-  spin, still dots, no turns, no caught or falling dots, no pause and instant transitions.
+  spin (the phone face up), still dots, no turns, no caught or falling dots, no pause and instant
+  transitions.
 - **Browsers.** The layout needs container queries, so: Chrome and Edge 105+, Firefox 110+,
   Safari 16+. The browser tests pass in Chromium, Firefox and WebKit at desktop, tablet and phone
   size (`E2E_BROWSERS=chromium,webkit,firefox npm run test:e2e`). **Real Safari has not been

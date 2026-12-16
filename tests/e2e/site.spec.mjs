@@ -705,6 +705,107 @@ test.describe('the laptop or phone screen', () => {
     else expect(scenery.sort()).toEqual(flat ? ['table.webp'] : ['deck.webp', 'lid.webp', 'table.webp']);
   });
 
+  // The phone lies face down at first, its back covered in stickers from the laptop lid, and turns
+  // over as the page scrolls, before its screen lights.
+  const phoneFace = (page) => page.evaluate(() => {
+    const shown = (sel) => { const s = getComputedStyle(document.querySelector(sel)); return s.visibility === 'visible' && s.opacity !== '0' && s.display !== 'none'; };
+    const ph = document.querySelector('.n3-ph');
+    const m = /rotateY\(([-\d.]+)deg\)/.exec(ph.style.transform);
+    return { back: shown('.n3-phb'), screen: shown('.n3-phs'), turn: m ? Math.round(Number(m[1])) : 0 };
+  });
+  const phoneBackRequests = (page) => {
+    const got = [];
+    page.on('request', (r) => { if (/\/assets\/phone-back\.webp$/.test(r.url())) got.push(r.url()); });
+    return got;
+  };
+
+  test('on a phone the phone lies face down at first, showing its back, and turns over as the page scrolls', async ({ page }, info) => {
+    test.skip(!isPhone(info), 'the phone is shown on narrow screens');
+    await page.goto('n9/');
+    const flat = await page.locator('.n3-root').evaluate((el) => el.classList.contains('n3-flat'));
+    test.skip(flat, 'a browser that cannot draw 3D shows the phone face up');
+    await scrollTo(page, 0);
+    await page.waitForTimeout(300);
+    expect(await phoneFace(page)).toEqual({ back: true, screen: false, turn: 180 });
+    await expect(page.locator('.n3-phb img')).toHaveAttribute('src', /assets\/phone-back\.webp$/);
+    await scrollTo(page, 0.12);
+    await page.waitForTimeout(300);
+    const early = await phoneFace(page);
+    expect(early.back && !early.screen && early.turn > 0 && early.turn < 180, JSON.stringify(early)).toBe(true);
+    await scrollTo(page, 0.26);
+    await page.waitForTimeout(300);
+    const late = await phoneFace(page);
+    expect(!late.back && late.screen && late.turn > 0 && late.turn < 180, JSON.stringify(late)).toBe(true);
+    await scrollTo(page, 0.4); // before the first dot falls, it lies face up
+    await page.waitForTimeout(300);
+    expect(await phoneFace(page)).toEqual({ back: false, screen: true, turn: 0 });
+  });
+
+  test('all through its turn the phone shows the side that faces the visitor: the back while it faces away, the screen after', async ({ page }, info) => {
+    test.skip(!isPhone(info), 'the phone is shown on narrow screens');
+    await page.goto('n9/');
+    const flat = await page.locator('.n3-root').evaluate((el) => el.classList.contains('n3-flat'));
+    test.skip(flat, 'a browser that cannot draw 3D shows the phone face up');
+    await page.waitForTimeout(800);
+    // The phone turns about its own centre, which sits on the line of sight (the perspective
+    // origin), so it faces away exactly when its turned normal points away from the viewer: m33 < 0.
+    const stops = await page.evaluate(async () => {
+      const home = document.querySelector('[data-n3="home"]');
+      const track = document.querySelector('[data-n3="track"]');
+      const hold = document.querySelector('[data-n3="hold"]');
+      const run = track.offsetHeight - home.clientHeight - (hold ? hold.offsetHeight : 0);
+      const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const shown = (sel) => { const s = getComputedStyle(document.querySelector(sel)); return s.visibility === 'visible' && s.opacity !== '0'; };
+      const out = [];
+      for (let i = 2; i <= 38; i++) {
+        home.scrollTop = track.offsetTop + run * (i / 100);
+        await frame();
+        const m33 = new DOMMatrix(getComputedStyle(document.querySelector('.n3-ph')).transform).m33;
+        out.push({ p: i / 100, m33: Math.round(m33 * 1000) / 1000, back: shown('.n3-phb'), screen: shown('.n3-phs') });
+      }
+      return out;
+    });
+    const judged = stops.filter((s) => Math.abs(s.m33) >= 0.03); // edge on, either face is right
+    const wrong = judged.filter((s) => s.back !== s.m33 < 0 || s.screen !== s.m33 > 0);
+    expect(wrong, JSON.stringify(wrong)).toEqual([]);
+    expect(judged.some((s) => s.m33 < 0) && judged.some((s) => s.m33 > 0), 'both sides are seen').toBe(true);
+  });
+
+  test('the back of the phone is fetched once the page is quiet, only where the phone is shown and can turn over', async ({ page }, info) => {
+    const got = phoneBackRequests(page);
+    await page.goto('n9/');
+    await page.waitForTimeout(5000);
+    const flat = await page.locator('.n3-root').evaluate((el) => el.classList.contains('n3-flat'));
+    const wanted = isPhone(info) && !flat ? 1 : 0;
+    expect(got).toHaveLength(wanted);
+    await scrollTo(page, 0.2);
+    await page.waitForTimeout(800);
+    expect(got).toHaveLength(wanted);
+  });
+
+  test('visitors who ask for less motion get the phone face up, and its back is never fetched', async ({ page }, info) => {
+    test.skip(!isPhone(info), 'the phone is shown on narrow screens');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const got = phoneBackRequests(page);
+    await page.goto('n9/');
+    await page.waitForTimeout(4500);
+    await scrollTo(page, 0);
+    await page.waitForTimeout(500);
+    expect(got).toEqual([]);
+    expect(await phoneFace(page)).toEqual({ back: false, screen: true, turn: 0 });
+  });
+
+  test('with data saving switched on, the back of the phone is not fetched (the phone still turns over, plain grey)', async ({ page }, info) => {
+    test.skip(!isPhone(info), 'the phone is shown on narrow screens');
+    await page.addInitScript(() => { Object.defineProperty(navigator, 'connection', { configurable: true, get: () => ({ effectiveType: '4g', saveData: true }) }); });
+    const got = phoneBackRequests(page);
+    await page.goto('n9/');
+    await page.waitForTimeout(4500);
+    await scrollTo(page, 0);
+    await page.waitForTimeout(500);
+    expect(got).toEqual([]);
+  });
+
   test('at the end of the scroll the open screen nearly fills the view and the keyboard runs off the bottom', async ({ page }, info) => {
     test.skip(isPhone(info), 'the phone has no keyboard');
     await page.goto('n9/');

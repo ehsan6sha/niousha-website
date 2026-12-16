@@ -49,6 +49,12 @@ test('the laptop lid, its keyboard deck and the table top are published as small
   }
 });
 
+test('the back of the phone, with its stickers, is published as a small web picture', async () => {
+  const file = path.join(out, 'assets', 'phone-back.webp');
+  assert.ok(await exists(file));
+  assert.ok((await stat(file)).size < 30 * 1024, `phone-back.webp is ${(await stat(file)).size} bytes`);
+});
+
 test('the Farsi font named in the settings is published', async () => {
   const config = JSON.parse(await readFile(path.join(root, 'site.config.json'), 'utf8'));
   assert.ok(await exists(path.join(out, 'assets', 'fonts', path.basename(config.fonts.fa.file))));

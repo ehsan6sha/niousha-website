@@ -9,7 +9,7 @@ const [config, slots, lockup, en, fa, resumeData, resumeFa] = await Promise.all(
 ]);
 const resume = { en: resumeData.en, fa: resumeFa };
 const assets = {
-  css: 'assets/styles.css', js: 'assets/app.js', lid: 'assets/lid.webp', deck: 'assets/deck.webp', table: 'assets/table.webp', favicon: 'assets/favicon.svg',
+  css: 'assets/styles.css', js: 'assets/app.js', lid: 'assets/lid.webp', deck: 'assets/deck.webp', table: 'assets/table.webp', phoneBack: 'assets/phone-back.webp', favicon: 'assets/favicon.svg',
   portrait: { src: 'assets/portrait-480.webp', srcset: 'assets/portrait-240.webp 240w, assets/portrait-480.webp 480w' },
   fonts: [{ family: 'Test Sans', src: 'assets/fonts/test.woff2', weight: '400 700', role: 'enBody' }],
   resumePdf: { en: 'resume/Niousha-Fatemi-Resume.pdf', fa: 'resume/Niousha-Fatemi-Resume.pdf' },
@@ -134,6 +134,18 @@ test('on the phone the page arrows sit beside the phone, outside its screen; the
   assert.match(besidePhone, /class="n3-pager n3-phpg" data-n3="pager"/);
   const laptopScreen = html.slice(html.indexOf('data-n3="scr"'), html.indexOf('data-n3="scr2"'));
   assert.match(laptopScreen, /class="n3-pager" data-n3="pager"/);
+});
+
+test('the phone has a back, its picture held back for the phone alone (not with the laptop\'s pictures)', () => {
+  for (const [lang, prefix] of [['fa', ''], ['en', '../']]) {
+    const html = page(lang, items(3));
+    const phone = html.slice(html.indexOf('data-n3="ph"'), html.indexOf('data-n3="scr2"'));
+    assert.match(phone, /<div class="n3-phb" aria-hidden="true">/, lang);
+    const img = phone.match(/<img[^>]*data-phback[^>]*>/);
+    assert.ok(img, lang);
+    assert.ok(img[0].includes(`data-src="${prefix}assets/phone-back.webp"`), img[0]);
+    assert.doesNotMatch(img[0], /\ssrc=|data-lazy/, lang);
+  }
 });
 
 test('only one project image is requested when the page loads: the first dot preview', () => {
