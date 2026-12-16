@@ -287,8 +287,8 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
   pictures, the laptop lid and the table top (24 and 22 KB; never on a phone, which shows no
   table) load once the visitor starts scrolling towards the laptop, one page of ten at a time. A
   phone fetches the back of the phone instead (14 KB) once the page is quiet, as it shows as soon
-  as the phone comes into view; not without 3D, with reduced motion, with data saving or on a 2G
-  or 3G class connection (the back is then plain grey). A project's pictures
+  as the phone comes into view; not without 3D or with reduced motion, where the phone lies face up
+  (a slow connection or data saving still gets it, as it is part of the first view). A project's pictures
   load when it is opened; full-size pictures load in the viewer. On a mouse device with a normal
   connection the hover previews are also fetched quietly once the page is idle; that is skipped
   when the browser reports a 2G or 3G class connection or data saving. The browser tests check

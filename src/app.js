@@ -135,11 +135,12 @@
   }
   /**
    * The picture on the back of the phone, fetched only where the phone is shown and turns over:
-   * never on a laptop, nor without 3D, nor for visitors who asked for less motion or to save data
-   * (they see the phone face up, or its plain grey back).
+   * never on a laptop, nor without 3D, nor for visitors who asked for less motion (they see the
+   * phone face up). Like the lid on a laptop it is part of the first view, so a slow connection or
+   * data saving still gets it (14 KB): mobile data often reports a 3G class connection.
    */
   function dressPhone() {
-    if (flat || reduced || saveData || deviceScreen() !== scr2) return;
+    if (flat || reduced || deviceScreen() !== scr2) return;
     qa('img[data-phback]').forEach(hydrate);
   }
   function tilesNear() {

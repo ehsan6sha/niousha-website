@@ -795,16 +795,21 @@ test.describe('the laptop or phone screen', () => {
     expect(await phoneFace(page)).toEqual({ back: false, screen: true, turn: 0 });
   });
 
-  test('with data saving switched on, the back of the phone is not fetched (the phone still turns over, plain grey)', async ({ page }, info) => {
-    test.skip(!isPhone(info), 'the phone is shown on narrow screens');
-    await page.addInitScript(() => { Object.defineProperty(navigator, 'connection', { configurable: true, get: () => ({ effectiveType: '4g', saveData: true }) }); });
-    const got = phoneBackRequests(page);
-    await page.goto('n9/');
-    await page.waitForTimeout(4500);
-    await scrollTo(page, 0);
-    await page.waitForTimeout(500);
-    expect(got).toEqual([]);
-  });
+  // The back is part of the first thing a phone visitor sees, like the lid on a laptop, so a slow
+  // connection (mobile data often reports 3G) or data saving still gets it (14 KB).
+  for (const [name, conn] of [['a 3G class connection', { effectiveType: '3g', saveData: false }], ['data saving', { effectiveType: '4g', saveData: true }]]) {
+    test(`on ${name} the back of the phone still shows its stickers`, async ({ page }, info) => {
+      test.skip(!isPhone(info), 'the phone is shown on narrow screens');
+      await page.addInitScript((c) => { Object.defineProperty(navigator, 'connection', { configurable: true, get: () => c }); }, conn);
+      const got = phoneBackRequests(page);
+      await page.goto('n9/');
+      const flat = await page.locator('.n3-root').evaluate((el) => el.classList.contains('n3-flat'));
+      test.skip(flat, 'a browser that cannot draw 3D shows the phone face up');
+      await scrollTo(page, 0);
+      await expect.poll(() => got.length, { timeout: 8000 }).toBe(1);
+      await expect.poll(() => page.locator('.n3-phb img').evaluate((img) => img.complete && img.naturalWidth > 0), { timeout: 8000 }).toBe(true);
+    });
+  }
 
   test('at the end of the scroll the open screen nearly fills the view and the keyboard runs off the bottom', async ({ page }, info) => {
     test.skip(isPhone(info), 'the phone has no keyboard');
