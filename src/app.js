@@ -1068,6 +1068,9 @@
     if (k) open(k, null, false, true);
     else close(true);
   }
+  // ...and the moment it is over, before the visitor can choose anything else (a choice made in the
+  // instant before the next retry would otherwise take the place of the step Back went to).
+  function followWaiting() { if (S.addrT) followAddress(); }
   function updateDock(k) {
     var at = order.indexOf(k);
     var group = Math.floor(Math.max(0, at) / GROUP);
@@ -1129,7 +1132,7 @@
     S.tr = {
       t0: null, dur: 950, from: m.r, to: cover(m) + 12, m: m, w: w, mode: 'open',
       color: w.getAttribute('data-bg') || INK, home: fromHome ? home : null,
-      done: function () { finish(); focusEl(closeBtn); }
+      done: function () { finish(); focusEl(closeBtn); followWaiting(); }
     };
   }
 
@@ -1154,9 +1157,11 @@
       S.dirty = true;
       if (oel) focusEl(oel);
       setHot(null);
+      followWaiting();
     };
     if (byAddress === true) langTo(null);
-    else if (ourStep()) { langTo(null); try { window.history.back(); } catch (err) { setAddress(null); } } // the step before is the home page
+    // the step before is the home page (unless the tab's history was cut down to this one step)
+    else if (ourStep() && window.history.length > 1) { langTo(null); try { window.history.back(); } catch (err) { setAddress(null); } }
     else setAddress(null);
     root.removeAttribute('data-open');
     if (home) { home.removeAttribute('inert'); home.style.visibility = 'visible'; home.style.transform = 'none'; }

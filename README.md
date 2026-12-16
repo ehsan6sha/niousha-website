@@ -327,7 +327,10 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
   Back still goes home; closing a project with its button or Escape takes the step back, so no
   extra step is left. A link to a project from elsewhere keeps the usual behaviour: Back returns
   to where the visitor came from (browsers skip a step a page adds before the visitor has touched
-  it, so a home page put behind such a link would not hold).
+  it, so a home page put behind such a link would not hold). Back pressed while a project is
+  opening or closing is followed the moment that ends, before anything else can be chosen; and
+  if the tab's history holds nothing before the project's step, closing it just sets the home
+  page's address.
 - **Choosing a category on the screen.** When the projects have more than one category, the top of
   the open screen offers All and each category that has a project, in the order of
   `site.config.json`: chips on the laptop, a dropdown on the phone. Choosing one shows only its

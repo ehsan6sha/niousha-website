@@ -649,6 +649,47 @@ test.describe('opening a project', () => {
     expect(await page.evaluate(() => location.hash)).toBe('');
   });
 
+  test('another project chosen the moment an opening that Back was pressed during ends does not take the home page\'s place in history', async ({ page }) => {
+    await page.goto('about:blank');
+    await page.goto('n9/');
+    await page.waitForTimeout(600);
+    const home = page.url();
+    // The instant the opening ends, a quick visitor picks another project in the dock.
+    await page.evaluate(() => {
+      const w = document.querySelector('.n3-world[data-world="fx-3"]');
+      const mo = new MutationObserver(() => {
+        if (w.style.clipPath !== 'none') return;
+        mo.disconnect();
+        window.__chose = true;
+        document.querySelector('.n3-mini[data-k="fx-5"]').click();
+      });
+      mo.observe(w, { attributes: true, attributeFilter: ['style'] });
+    });
+    await page.locator('.n3-it[data-k="fx-3"]').click();
+    await page.evaluate(() => history.back()); // at once, well within the opening (page.goBack() may wait it out)
+    await expect.poll(() => page.evaluate(() => window.__chose === true)).toBe(true);
+    // Back wins: the project closes and the home page keeps its own step, with the step before the site behind it.
+    await expect(page.locator('.n3-world.n3-open')).toHaveCount(0, { timeout: 4000 });
+    await page.waitForTimeout(400);
+    await expect(page.locator('.n3-world.n3-open')).toHaveCount(0);
+    expect(page.url()).toBe(home);
+    await page.goBack();
+    await expect.poll(() => page.url()).toBe('about:blank');
+  });
+
+  test('closing a project with nothing before it in the tab\'s history sets the home page\'s address instead of stepping back', async ({ page }) => {
+    await page.goto('n9/');
+    // a tab whose history holds only this project's step (as a browser may restore a lone tab)
+    await page.evaluate(() => history.replaceState({ n3: 'fx-3' }, '', '#fx-3'));
+    await page.reload();
+    await worldReady(page, 'fx-3');
+    test.skip(await page.evaluate(() => history.length) !== 1, 'this browser keeps a step before the first page');
+    await page.locator('[data-n3="close"]').click();
+    await expect(page.locator('.n3-world.n3-open')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe('');
+    await expect(page.locator('.n3-lock')).toBeVisible();
+  });
+
   test('Back pressed while a picture is open full size closes the picture and the project', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' }); // keeps the bubbles still so they can be clicked
     await page.goto('n9/');
