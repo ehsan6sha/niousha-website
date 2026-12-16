@@ -291,7 +291,8 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
   (a slow connection or data saving still gets it, as it is part of the first view). A project's pictures
   load when it is opened; full-size pictures load in the viewer. On a mouse device with a normal
   connection the hover previews are also fetched quietly once the page is idle; that is skipped
-  when the browser reports a 2G or 3G class connection or data saving. The browser tests check
+  when the browser reports a 2G class connection or data saving (a 3G class one counts as normal:
+  mobile data often reports it). The browser tests check
   these counts.
   Measured locally with an emulated slow connection in Chromium (compressed as GitHub Pages
   does), before the table scene and the Cinema Dots font were added: first paint after about

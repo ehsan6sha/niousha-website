@@ -59,9 +59,10 @@
   var reduced = false;
   try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (err) {}
   var conn = navigator.connection || {};
-  // "Go easy on data": the visitor asked for it, or the browser reports a 2G or 3G class connection.
-  // (Browsers that do not report a connection type at all are treated as normal.)
-  var saveData = !!conn.saveData || /(^|-)2g$|^3g$/.test(conn.effectiveType || '');
+  // "Go easy on data": the visitor asked for it, or the browser reports a 2G class connection. A 3G
+  // class one is treated as normal: mobile data often reports it. (Browsers that do not report a
+  // connection type at all are treated as normal too.)
+  var saveData = !!conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
   var canHover = false;
   try { canHover = window.matchMedia('(hover: hover)').matches; } catch (err) {}
   // A few browser builds cannot draw CSS 3D at all. There the laptop would collapse into a thin

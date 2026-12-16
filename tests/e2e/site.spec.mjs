@@ -96,9 +96,28 @@ test.describe('loading', () => {
     for (const url of media) expect(previews).toContain(url.split('/site/n23/')[1]);
   });
 
-  test('on a connection the browser reports as slow, hover previews are not fetched ahead of time', async ({ page }, info) => {
+  // Mobile data often reports a 3G class connection; only 2G counts as slow (and data saving, below).
+  test('on a phone on a 3G class connection the dots take turns, fetching each preview ahead, as on any other connection', async ({ page }, info) => {
+    test.skip(!isPhone(info), 'the turns are checked on a touch device');
+    await page.addInitScript(() => { Object.defineProperty(navigator, 'connection', { configurable: true, get: () => ({ effectiveType: '3g', saveData: false }) }); });
+    const media = watchMedia(page);
+    await page.goto('n23/');
+    await page.waitForTimeout(8000);
+    expect(media.length).toBeGreaterThanOrEqual(2);
+  });
+
+  test('on a phone on a 2G class connection the turns fetch nothing', async ({ page }, info) => {
+    test.skip(!isPhone(info), 'the turns are checked on a touch device');
+    await page.addInitScript(() => { Object.defineProperty(navigator, 'connection', { configurable: true, get: () => ({ effectiveType: '2g', saveData: false }) }); });
+    const media = watchMedia(page);
+    await page.goto('n23/');
+    await page.waitForTimeout(8000);
+    expect(media).toHaveLength(1);
+  });
+
+  test('on a connection the browser reports as slow (2G), hover previews are not fetched ahead of time', async ({ page }, info) => {
     test.skip(isPhone(info), 'the idle warm-up only exists on devices with a mouse');
-    for (const type of ['3g', '2g', 'slow-2g']) {
+    for (const type of ['2g', 'slow-2g']) {
       await page.addInitScript((t) => { Object.defineProperty(navigator, 'connection', { configurable: true, get: () => ({ effectiveType: t, saveData: false }) }); }, type);
       const media = watchMedia(page);
       await page.goto('n23/');
