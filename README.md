@@ -90,14 +90,24 @@ seconds, with a button to play it again. Visitors who asked their device for les
 last page and a button to watch it. The drawing is fetched only when its project is opened.
 
 - It is the file `content/process/<project address>.json`; a project without one has no sketchbook.
-- So far only Tabesh has one: `node scripts/make-process-tabesh.mjs` makes it from the logo
+- Two projects have one so far. Tabesh (the swirl): `node scripts/make-process-tabesh.mjs` makes it from the logo
   picture (`content/posts/tabesh/00.png`). The word تابش is written by hand with a calligraphy
   marker (strokes first, then the dots), the dots are ringed in pencil and erased, the word is
   pinned at its centre and turned a quarter three times (each turn leaves a light pencil trace),
   then the page turns and the four arms are inked together on a clean page. The order, the dots'
   places and the timing are at the end of that script; `LENGTH` is the whole motion in seconds.
-- `src/sketch.js` draws any such file; another project needs its own script that writes the same
-  kind of file (the outline of the ink, the pen's path through it, the dots and the steps).
+- Tabesh Gold Gallery (the table mark, designed with AI): `node scripts/make-process-tabesh-gold-gallery.mjs`
+  makes it from the design chat's own drawings of each step
+  (`scripts/process-sources/tabesh-gold-gallery.board.json`). It takes four pages, one per row of
+  the process sheet: the diamond dots rubbed out for pencilled sparkles; the step-cut tablet and
+  the oval pencilled over each other and their shared outline inked as the frame; the steps
+  pencilled inside it, only the table inked, the steps rubbed out and the gold edge added; then,
+  on a navy page, the eraser cuts the two gaps that leave ت and the sparkles go in. The pace is at
+  the end of the script, sped up evenly to `LENGTH` seconds.
+- `src/sketch.js` draws both kinds of file. Another project needs its own script: like Tabesh
+  (the outline of the ink, the pen's path through it, the dots and the steps), or a file with
+  `"kind": "pages"` like Tabesh Gold Gallery (shapes on pages, each going in as a pen goes round
+  it, popping in, rubbed out, and the page turning; see the top of that script).
 - For tests, `?sketch-speed=4` in the address plays it four times faster.
 
 ## Updating the resume

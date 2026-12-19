@@ -1966,21 +1966,60 @@ test.describe('how it was made', () => {
     }
   });
 
+  // The table mark (Tabesh Gold Gallery) is put together over four pages; its last page is the mark
+  // itself, ivory and gold on navy, as in its picture. Points are page pixels of the 1080 square.
+  const gg = (page) => page.locator('[data-world="tabesh-gold-gallery"] [data-n3="sk"]');
+  const ggAt = (page, x, y) => page.evaluate(([x, y]) => {
+    const c = document.querySelector('[data-world="tabesh-gold-gallery"] [data-n3="skc"]');
+    return Array.from(c.getContext('2d').getImageData(Math.round((x / 1080) * c.width), Math.round((y / 1080) * c.height), 1, 1).data);
+  }, [x, y]);
+  const near = ([r, g, b], [R, G, B], d = 26) => Math.abs(r - R) < d && Math.abs(g - G) < d && Math.abs(b - B) < d;
+  const NAVY = [29, 43, 69], IVORY = [244, 239, 231], GOLD = [198, 156, 93];
+  const finishedMark = async (page) => {
+    expect(near(await ggAt(page, 150, 150), NAVY)).toBe(true); // the navy page
+    expect(near(await ggAt(page, 287, 540), IVORY)).toBe(true); // the frame's side
+    expect(near(await ggAt(page, 694, 432), GOLD)).toBe(true); // the edge facing the light
+    expect(near(await ggAt(page, 694, 580), GOLD)).toBe(true); // the upper sparkle, in the cut up the side
+    expect(near(await ggAt(page, 472, 793), NAVY)).toBe(true); // the cut across the bottom
+  };
+
+  test('the table mark is drawn over several pages and ends on the finished mark', async ({ page }) => {
+    const problems = watchProblems(page);
+    await page.goto('real/?sketch-speed=2#tabesh-gold-gallery');
+    await worldReady(page, 'tabesh-gold-gallery');
+    await expect(gg(page)).toHaveAttribute('data-state', 'playing');
+    // early on it is still a paper page of the notebook, not yet the navy one
+    expect(near(await ggAt(page, 150, 150), NAVY)).toBe(false);
+    await expect(gg(page)).toHaveAttribute('data-state', 'done', { timeout: 15000 });
+    await finishedMark(page);
+    expect(problems).toEqual([]);
+  });
+
+  test('visitors who asked for less motion see the finished table mark', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('real/en/#tabesh-gold-gallery');
+    await worldReady(page, 'tabesh-gold-gallery');
+    await expect(gg(page)).toHaveAttribute('data-state', 'done');
+    await finishedMark(page);
+    await expect(gg(page).locator('[data-n3="skplay"]')).toHaveAttribute('aria-label', 'Watch how it was made');
+  });
+
   for (const vp of [{ width: 1366, height: 768 }, { width: 1280, height: 720 }]) {
     test(`on a ${vp.width} × ${vp.height} laptop the sketchbook stays large and no picture reaches the dock`, async ({ page }, info) => {
       test.skip(info.project.name !== 'desktop' && !info.project.name.endsWith('-desktop'), 'a laptop-sized window');
       await page.setViewportSize(vp);
       await page.emulateMedia({ reducedMotion: 'reduce' }); // pictures at rest, the sketchbook on its last page
-      for (const url of ['real/#tabesh', 'real/en/#tabesh']) {
+      for (const [url, id] of [['real/#tabesh', 'tabesh'], ['real/en/#tabesh', 'tabesh'], ['real/#tabesh-gold-gallery', 'tabesh-gold-gallery'], ['real/en/#tabesh-gold-gallery', 'tabesh-gold-gallery']]) {
+        const sk = (page) => page.locator(`[data-world="${id}"] [data-n3="sk"]`);
         await page.goto(url);
-        await worldReady(page, 'tabesh');
+        await worldReady(page, id);
         await expect(sk(page)).toHaveAttribute('data-state', 'done');
         const side = (await sk(page).locator('.n3-skbox').boundingBox()).width;
         expect(side, url).toBeGreaterThanOrEqual(200);
         const dockTop = (await page.locator('.n3-dock').boundingBox()).y;
         const s = await sk(page).boundingBox();
         expect(s.y + s.height, url).toBeLessThanOrEqual(dockTop);
-        for (const b of await page.locator('[data-world="tabesh"] .n3-b:not([hidden])').all()) {
+        for (const b of await page.locator(`[data-world="${id}"] .n3-b:not([hidden])`).all()) {
           const r = await b.boundingBox();
           expect(r.y + r.height, url).toBeLessThanOrEqual(dockTop);
           // no picture lies over the sketchbook

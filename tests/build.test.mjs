@@ -170,18 +170,30 @@ test('a missing language page is reported', async (t) => {
   assert.ok((await checkDist(dir)).some((p) => /en\/index\.html/.test(p)));
 });
 
-test('the drawing of how Tabesh was made is published small under a hashed name, with the script that plays it', async () => {
-  const files = await readdir(path.join(out, 'assets', 'process'));
-  assert.equal(files.length, 1);
-  assert.match(files[0], /^tabesh\.[0-9a-f]{10}\.json$/);
-  const size = (await stat(path.join(out, 'assets', 'process', files[0]))).size;
-  assert.ok(size < 40 * 1024, `${files[0]} is ${size} bytes`);
-  const scene = JSON.parse(await readFile(path.join(out, 'assets', 'process', files[0]), 'utf8'));
-  assert.ok(scene.steps.reduce((a, s) => a + s.d, 0) < 10, 'the whole motion takes under 10 seconds');
+test('the drawings of how the two Tabesh logos were made are published small under hashed names, with the script that plays them', async () => {
+  const idOf = (f) => f.replace(/\.[0-9a-f]{10}\.json$/, '');
+  const files = (await readdir(path.join(out, 'assets', 'process'))).sort((a, b) => (idOf(a) < idOf(b) ? -1 : 1));
+  assert.deepEqual(files.map(idOf), ['tabesh', 'tabesh-gold-gallery']);
+  for (const file of files) {
+    assert.match(file, /^[a-z-]+\.[0-9a-f]{10}\.json$/);
+    const size = (await stat(path.join(out, 'assets', 'process', file))).size;
+    assert.ok(size < 40 * 1024, `${file} is ${size} bytes`);
+    const scene = JSON.parse(await readFile(path.join(out, 'assets', 'process', file), 'utf8'));
+    assert.ok(scene.steps.reduce((a, s) => a + s.d, 0) < 10, `${file}: the whole motion takes under 10 seconds`);
+  }
+  // the table mark is put together over several pages of the sketchbook
+  const table = JSON.parse(await readFile(path.join(out, 'assets', 'process', files[1]), 'utf8'));
+  assert.equal(table.kind, 'pages');
+  assert.ok(table.pages.length >= 3, 'several pages');
+  assert.equal(table.steps.filter((s) => s.k === 'turn').length, table.pages.length - 1, 'a turn between each two pages');
+  for (const k of ['draw', 'erase', 'turn']) assert.ok(table.steps.some((s) => s.k === k), `it ${k}s`);
   for (const page of ['index.html', 'en/index.html']) {
     const html = await readFile(path.join(out, page), 'utf8');
-    assert.match(html, new RegExp(`data-world="tabesh"[^>]* data-process="(\\.\\./)?assets/process/${files[0].replace(/\./g, '\\.')}"`), page);
-    assert.equal((html.match(/data-process=/g) || []).length, 1, `${page}: only Tabesh has one`);
+    for (const file of files) {
+      const id = file.replace(/\.[0-9a-f]{10}\.json$/, '');
+      assert.match(html, new RegExp(`data-world="${id}"[^>]* data-process="(\\.\\./)?assets/process/${file.replace(/\./g, '\\.')}"`), `${page}: ${id}`);
+    }
+    assert.equal((html.match(/data-process=/g) || []).length, 2, `${page}: only the two Tabesh projects have one`);
   }
   const script = (await readdir(path.join(out, 'assets'))).find((f) => /^app\.[0-9a-f]+\.js$/.test(f));
   assert.ok((await readFile(path.join(out, 'assets', script), 'utf8')).includes('var N3Sketch'));

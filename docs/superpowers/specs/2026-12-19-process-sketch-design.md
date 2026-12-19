@@ -128,3 +128,21 @@ Shown to the user as still pictures as the work goes on (no waiting on them):
 
 The exact timing of each step, the easing, the hand's drawing, the crumbs, and how the page curl
 is drawn, within the look approved from the stills.
+
+## Addendum (2026-12-19): the second Tabesh logo, over several pages
+
+The two Tabesh logos became two projects: Tabesh (the swirl, above) and Tabesh Gold Gallery
+(the table mark, designed with AI, in the slot Watchtyme had, which is hidden). The table mark's
+drawing shows its thinking over four pages, one per row of its process sheet (the dot, the frame,
+the table, the name), under 10 seconds (9.6 s, the natural pace sped up evenly).
+
+- Source: the design chat's own vector drawings of each step (board Round 35, "Design process"),
+  copied into `scripts/process-sources/`, so each page shows the shapes as they were drawn.
+- Engine: a second kind of drawing in `src/sketch.js` (`"kind": "pages"`): shapes on pages, each
+  revealed by a wedge sweeping round its centre while the hand follows its line; dots that pop
+  in; the eraser fading shapes out; a page turn between pages. It shares the hand, the paper and
+  the page turn with the swirl, whose frames were checked to stay pixel-identical.
+- Tests: the build publishes both drawings (each under 40 KB and 10 s; the second has a turn
+  between each two pages and draws, erases and turns); in the browser it ends on the finished
+  mark (navy page, ivory frame, gold edge and sparkle, the bottom cut), also with reduced motion,
+  and stays large on 1366 x 768 and 1280 x 720 laptops.

@@ -52,30 +52,35 @@ var N3Sketch = (function () {
   var HAND_ANGLE = 0.70; // the pen leans down and to the right, as a right hand holds it
   var HAND_SCALE = 0.58;
 
+  // what both kinds of drawing need: the canvases, the hand and its tools
+  function equip(self, canvas, scene, opts) {
+    self.cv = canvas;
+    self.sc = scene;
+    self.rtl = !!(opts && opts.rtl);
+    self.ctx = canvas.getContext('2d');
+    self.pg = document.createElement('canvas'); // the page being turned, drawn whole
+    self.mk = document.createElement('canvas'); // the ink being revealed as the pen goes
+    self.hand = {};
+    for (var k in HAND) if (Object.prototype.hasOwnProperty.call(HAND, k)) self.hand[k] = new Path2D(HAND[k]);
+    self.tools = {};
+    for (var t in TOOLS) if (Object.prototype.hasOwnProperty.call(TOOLS, t)) self.tools[t] = TOOLS[t].map(function (x) { return [x[0], new Path2D(x[1])]; });
+    self.px = 0;
+  }
+
   function Sketch(canvas, scene, opts) {
-    this.cv = canvas;
-    this.sc = scene;
-    this.rtl = !!(opts && opts.rtl);
-    this.ctx = canvas.getContext('2d');
-    this.pg = document.createElement('canvas'); // the first page, drawn whole, then turned
-    this.mk = document.createElement('canvas'); // the ink being revealed along the pen's path
+    equip(this, canvas, scene, opts);
     this.pieces = scene.pieces.map(function (d) { return new Path2D(d); });
     // the whole word as one path, and the four turned words as one path: a reveal keeps the ink
     // under the pen's path with a single fill (a second fill in 'source-in' would wipe the first)
     var o = scene.centre;
     this.word0 = new Path2D(scene.pieces.join(''));
     this.wordAll = new Path2D(scene.turns.map(function (deg) { return scene.pieces.map(function (d) { return turnPath(d, deg, o); }).join(''); }).join(''));
-    this.hand = {};
-    for (var k in HAND) if (Object.prototype.hasOwnProperty.call(HAND, k)) this.hand[k] = new Path2D(HAND[k]);
-    this.tools = {};
-    for (var t in TOOLS) if (Object.prototype.hasOwnProperty.call(TOOLS, t)) this.tools[t] = TOOLS[t].map(function (x) { return [x[0], new Path2D(x[1])]; });
     this.lens = scene.strokes.map(function (pts) {
       var acc = [0];
       for (var i = 1; i < pts.length; i++) acc.push(acc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
       return acc;
     });
     this.compile();
-    this.px = 0;
   }
 
   /** Sizes the canvas: side in CSS pixels, at the screen's pixel density. */
@@ -354,7 +359,7 @@ var N3Sketch = (function () {
     c.lineJoin = 'round'; c.lineCap = 'round';
     c.fillStyle = '#fbf8f2'; c.strokeStyle = '#55524d'; c.lineWidth = 5;
     c.fill(this.hand.palm); c.stroke(this.hand.palm);
-    tool.forEach(function (x) { c.fillStyle = x[0] === 'ink' ? col.ink : x[0]; c.fill(x[1]); });
+    tool.forEach(function (x) { c.fillStyle = x[0] === 'ink' ? (h.tip || col.ink) : x[0]; c.fill(x[1]); });
     c.fillStyle = '#fbf8f2';
     c.fill(this.hand.index); c.stroke(this.hand.index);
     c.fill(this.hand.thumb); c.stroke(this.hand.thumb);
@@ -414,7 +419,190 @@ var N3Sketch = (function () {
     }
   };
 
+  /* ---- A drawing over several pages (scene.kind "pages"): shapes come in as the pen goes round
+     them (a wedge from their centre sweeps open), dots pop in, the eraser rubs shapes out, and
+     the page turns to a new one. Each shape belongs to one page:
+       { id, p: page, d: path, c: colour name, a: opacity, lw: drawn as a line this wide,
+         show: there from the start, pop: [x, y] it grows from,
+         w: { c: [x, y], a0, a1 (radians), track: [[x, y], ...] the pen's way, even in angle } }
+     Steps: draw {i}, pop {i}, erase {i: [ids], at: [x, y], r: [rx, ry]}, tool {tool, tip},
+     enter {tool, tip}, leave, turn; each with its length d in seconds. */
+  function Pages(canvas, scene, opts) {
+    equip(this, canvas, scene, opts);
+    var by = {};
+    scene.items.forEach(function (it) { by[it.id] = { it: it, path: new Path2D(it.d) }; });
+    this.shapes = by;
+    this.compile();
+  }
+  Pages.prototype.size = Sketch.prototype.size;
+  Pages.prototype.base = Sketch.prototype.base;
+  Pages.prototype.paper = Sketch.prototype.paper;
+  Pages.prototype.drawHand = Sketch.prototype.drawHand;
+  Pages.prototype.turnPage = Sketch.prototype.turnPage;
+
+  // where the pen is on a shape's way round, a fraction p of it along
+  Pages.prototype.penAt = function (id, p) {
+    var tr = this.shapes[id].it.w.track, f = clamp01(p) * (tr.length - 1), i = Math.min(tr.length - 2, Math.floor(f)), u = f - i;
+    return [lerp(tr[i][0], tr[i + 1][0], u), lerp(tr[i][1], tr[i + 1][1], u)];
+  };
+
+  Pages.prototype.compile = function () {
+    var sc = this.sc, b = sc.box, self = this;
+    var off = [b[0] + b[2] * 1.25, b[1] + b[3] * 1.2];
+    var t = 0, items = [];
+    sc.steps.forEach(function (s) { items.push({ s: s, t0: t, t1: t + s.d }); t += s.d; });
+    this.items = items;
+    this.duration = t;
+    var startOf = function (s) {
+      if (s.k === 'draw') return self.penAt(s.i, 0);
+      if (s.k === 'pop') return self.shapes[s.i].it.pop.slice();
+      if (s.k === 'erase') return s.at.slice();
+      return null;
+    };
+    var at = off.slice(), tool = 'marker', tip = null;
+    items.forEach(function (it, n) {
+      var s = it.s;
+      if (s.tool) { tool = s.tool; tip = s.tip || null; }
+      it.tool = tool;
+      it.tip = tip ? sc.colors[tip] : null;
+      it.from = at.slice();
+      var next = null;
+      for (var j = n + 1; j < items.length && !next; j++) {
+        if (items[j].s.k === 'turn') break; // the hand does not reach across a turning page
+        next = startOf(items[j].s);
+      }
+      it.next = next || off;
+      var st = startOf(s);
+      if (st) it.start = st;
+      if (s.k === 'draw') at = self.penAt(s.i, 1);
+      else if (st) at = st.slice();
+      else if (s.k === 'enter' || s.k === 'tool') at = (next || off).slice();
+      else if (s.k === 'leave' || s.k === 'turn') at = off.slice();
+    });
+    this.off = off;
+  };
+
+  Pages.prototype.state = function (t) {
+    var sc = this.sc, self = this;
+    var st = { page: 0, turn: 0, prog: {}, alpha: {}, pop: {}, crumbs: [], hand: null };
+    sc.items.forEach(function (it) { st.prog[it.id] = it.show ? 1 : 0; st.alpha[it.id] = 1; st.pop[it.id] = it.show ? 1 : 0; });
+    var travel = function (it, u, from, to) {
+      var e = ease(u);
+      return { x: lerp(from[0], to[0], e), y: lerp(from[1], to[1], e), lift: Math.sin(Math.PI * u), tool: it.tool, tip: it.tip };
+    };
+    for (var n = 0; n < this.items.length; n++) {
+      var it = this.items[n], s = it.s;
+      if (t < it.t0) break;
+      var u = clamp01((t - it.t0) / s.d), now = t < it.t1;
+      var trv = Math.min(0.2, s.d * 0.3) / s.d;
+      var w = clamp01((u - trv) / (1 - trv));
+      var hand = null, at = function (p, lift) { return { x: p[0], y: p[1], lift: lift || 0, tool: it.tool, tip: it.tip }; };
+      if (s.k === 'enter') hand = travel(it, u, it.from, it.next);
+      else if (s.k === 'draw') {
+        st.prog[s.i] = ease(w) * 0.98 + w * 0.02;
+        hand = u < trv ? travel(it, u / trv, it.from, it.start) : at(this.penAt(s.i, st.prog[s.i]));
+      } else if (s.k === 'pop') {
+        st.pop[s.i] = easeOut(w);
+        hand = u < trv ? travel(it, u / trv, it.from, it.start) : at(it.start, 0.3 * (1 - w));
+      } else if (s.k === 'erase') {
+        var k = ease(w);
+        s.i.forEach(function (id) { st.alpha[id] = Math.min(st.alpha[id], 1 - k); });
+        hand = u < trv ? travel(it, u / trv, it.from, it.start)
+          : at([s.at[0] + s.r[0] * Math.sin(w * 26), s.at[1] + s.r[1] * Math.sin(w * 15 + 1)]);
+        var g = rnd(7 + n * 13);
+        for (var c = 0; c < 9; c++) {
+          var born = g() * 0.8, age = t - (it.t0 + born * s.d), ang = g() * TAU, dist = 0.6 + g() * 0.7, size = 3 + g() * 4;
+          if (age < 0 || age > 1.6) continue;
+          st.crumbs.push({ x: s.at[0] + Math.cos(ang) * s.r[0] * dist + age * 22, y: s.at[1] + Math.sin(ang) * s.r[1] * dist + age * age * 60, r: size, a: 1 - age / 1.6 });
+        }
+      } else if (s.k === 'tool') {
+        hand = u < 0.5 ? travel(this.items[Math.max(0, n - 1)], u * 2, it.from, this.off) : travel(it, (u - 0.5) * 2, this.off, it.next);
+      } else if (s.k === 'leave') hand = travel(it, u, it.from, this.off);
+      else if (s.k === 'turn') {
+        if (now) { st.turn = ease(u); if (u < 0.4) hand = travel(it, u / 0.4, it.from, this.off); }
+        else { st.page += 1; st.turn = 0; st.crumbs = []; }
+      }
+      if (now) st.hand = hand;
+    }
+    // the last crumbs are gone by the end: the finished page is clean
+    var left = clamp01((this.duration - t) / 0.3);
+    st.crumbs.forEach(function (k) { k.a *= left; });
+    return st;
+  };
+
+  Pages.prototype.paint = function (g, it, color) {
+    if (it.lw) { g.strokeStyle = color; g.lineWidth = it.lw; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(this.shapes[it.id].path); }
+    else { g.fillStyle = color; g.fill(this.shapes[it.id].path); }
+  };
+
+  Pages.prototype.shape = function (c, it, st) {
+    var col = this.sc.colors[it.c], a = st.alpha[it.id] * (it.a || 1);
+    if (a <= 0) return;
+    if (it.pop) {
+      var k = st.pop[it.id];
+      if (k <= 0) return;
+      var s = 0.5 + 0.5 * k;
+      c.save();
+      c.globalAlpha = a;
+      c.translate(it.pop[0], it.pop[1]); c.scale(s, s); c.translate(-it.pop[0], -it.pop[1]);
+      this.paint(c, it, col);
+      c.restore();
+      return;
+    }
+    var p = st.prog[it.id];
+    if (p <= 0) return;
+    if (p >= 1) { c.save(); c.globalAlpha = a; this.paint(c, it, col); c.restore(); return; }
+    // only the part the pen has gone round: a wedge from the shape's centre, opened so far
+    var m = this.mk.getContext('2d'), wd = it.w;
+    m.setTransform(1, 0, 0, 1, 0, 0);
+    m.globalCompositeOperation = 'source-over';
+    m.clearRect(0, 0, this.px, this.px);
+    this.base(m);
+    m.fillStyle = '#000';
+    m.beginPath();
+    m.moveTo(wd.c[0], wd.c[1]);
+    m.arc(wd.c[0], wd.c[1], 4000, wd.a0, wd.a0 + (wd.a1 - wd.a0) * p, wd.a1 < wd.a0);
+    m.closePath();
+    m.fill();
+    m.globalCompositeOperation = 'source-in';
+    this.paint(m, it, col);
+    m.globalCompositeOperation = 'source-over';
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = a;
+    c.drawImage(this.mk, 0, 0);
+    c.restore();
+  };
+
+  Pages.prototype.page = function (c, n, st) {
+    var sc = this.sc, pg = sc.pages[n], self = this;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    this.base(c);
+    this.paper(c, sc.colors[pg.bg], pg.rule || sc.colors.rule);
+    sc.items.forEach(function (it) { if (it.p === n) self.shape(c, it, st); });
+    if (n === st.page) st.crumbs.forEach(function (k) {
+      c.globalAlpha = k.a * 0.8;
+      c.fillStyle = '#c98c88';
+      c.beginPath(); c.arc(k.x, k.y, k.r, 0, TAU); c.fill();
+    });
+    c.globalAlpha = 1;
+  };
+
+  Pages.prototype.render = function (t) {
+    if (!this.px) return;
+    var st = this.state(t), c = this.ctx, px = this.px;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, px, px);
+    if (st.turn > 0) {
+      this.page(this.pg.getContext('2d'), st.page, st); // the page lifting away
+      this.page(c, st.page + 1, st); // the next one underneath
+      this.turnPage(c, st.turn);
+    } else this.page(c, st.page, st);
+    if (st.hand) this.drawHand(c, st.hand);
+    return st;
+  };
+
   return {
-    create: function (canvas, scene, opts) { return new Sketch(canvas, scene, opts); }
+    create: function (canvas, scene, opts) { return scene.kind === 'pages' ? new Pages(canvas, scene, opts) : new Sketch(canvas, scene, opts); }
   };
 })();
