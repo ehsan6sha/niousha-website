@@ -55,5 +55,7 @@
   "processLabel": "روند ساخت",
   "processReplay": "پخش دوباره",
   "processPlay": "تماشای روند ساخت",
-  "processAlt": "روند ساخت {title}، گام به گام در یک دفتر طراحی"
+  "processAlt": "روند ساخت {title}، گام به گام در یک دفتر طراحی",
+  "tapAgain": "برای باز کردن، دوباره بزنید",
+  "tapAgainClose": "بستن این راهنما"
 }

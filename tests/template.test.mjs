@@ -468,3 +468,17 @@ test('a project with a drawing of how it was made shows the sketchbook before it
   }
   assert.ok(!page('en', list).includes('data-process'), 'no drawings, no sketchbook');
 });
+
+test('the home page carries one hidden tip for fingers, to tap a dot again to open it, with a button to close it', () => {
+  for (const lang of ['en', 'fa']) {
+    const t = lang === 'fa' ? fa : en;
+    const html = page(lang, [item(1), item(2)]);
+    const tips = html.match(/<div class="n3-taptip"[^>]*>[\s\S]*?<\/div>/g) || [];
+    assert.equal(tips.length, 1, lang);
+    assert.match(tips[0], /^<div class="n3-taptip" data-n3="hint" role="status" hidden>/, lang);
+    assert.ok(tips[0].includes(t.tapAgain), lang);
+    assert.match(tips[0], new RegExp(`<button type="button" class="n3-taptipx" data-n3="hintx" aria-label="${t.tapAgainClose}"`), lang);
+  }
+  assert.equal(en.tapAgain, 'Tap again to open');
+  assert.equal(fa.tapAgain, 'برای باز کردن، دوباره بزنید');
+});

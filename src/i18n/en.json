@@ -55,5 +55,7 @@
   "processLabel": "How it was made",
   "processReplay": "Play again",
   "processPlay": "Watch how it was made",
-  "processAlt": "How {title} was made, sketched step by step in a notebook"
+  "processAlt": "How {title} was made, sketched step by step in a notebook",
+  "tapAgain": "Tap again to open",
+  "tapAgainClose": "Hide this tip"
 }

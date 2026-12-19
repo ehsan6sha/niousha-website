@@ -265,6 +265,7 @@
         if (S.auto && !S.hot && !S.open && !S.busy && S.firstKey && !isCaught(S.dotBy[S.firstKey])) setHot(S.firstKey, true);
       }, 1400);
     }
+    syncHint();
     S.dirty = true;
   }
   function cool() {
@@ -298,6 +299,44 @@
   // pressed since, counts (d.tapAt, per dot for two fingers, kept apart from S.press, which is gone
   // by the time the click comes).
   function tapHot(k) { setHot(k, false, true); }
+  // The second tap is easy to miss, so a finger's expanded dot also shows a small tip beside it:
+  // tap again to open. Its × hides it for the rest of the visit, and so does opening a project
+  // with a second tap (the visitor has found out). Only a finger expands a dot this way, so a
+  // mouse never sees it.
+  var hint = q('[data-n3="hint"]'), hintX = q('[data-n3="hintx"]');
+  function syncHint() {
+    if (!hint) return;
+    var show = !!(S.hot && root.hasAttribute('data-tap') && !S.hintOff && !S.open && S.dotBy[S.hot]);
+    if (show === S.hintOn) return;
+    S.hintOn = show;
+    if (show) { hint.hidden = false; placeHint(); hint.classList.add('is-on'); }
+    else { hint.classList.remove('is-on'); hint.hidden = true; }
+  }
+  /** Beside the expanded picture, on the side with room, else above it or below its label; never over either. */
+  function placeHint() {
+    var d = S.hintOn && S.dotBy[S.hot];
+    if (!d) return;
+    var big = d.el.querySelector('.n3-big'), tag = d.el.querySelector('.n3-tag');
+    if (!big) return;
+    var br = big.getBoundingClientRect(), cx = br.left + br.width / 2, cy = br.top + br.height / 2;
+    var bw = big.offsetWidth / 2, bh = big.offsetHeight / 2; // its full size, also while it grows in
+    var b = { l: cx - bw, r: cx + bw, t: cy - bh, b: cy + bh };
+    var tr = tag && tag.offsetWidth ? tag.getBoundingClientRect() : null;
+    var w = hint.offsetWidth, h = hint.offsetHeight, W = window.innerWidth, H = window.innerHeight, gap = 8, m = 6;
+    var fits = function (x, y) {
+      if (x < m || y < m || x + w > W - m || y + h > H - m) return false;
+      var over = function (o) { return !(x >= o.r || x + w <= o.l || y >= o.b || y + h <= o.t); };
+      return !over(b) && !(tr && over({ l: tr.left, r: tr.right, t: tr.top, b: tr.bottom }));
+    };
+    var midX = clamp(cx - w / 2, m, W - m - w), sideY = cy - h / 2;
+    var first = W - b.r >= b.l ? 'r' : 'l';
+    var spots = [first === 'r' ? [b.r + gap, sideY] : [b.l - gap - w, sideY], first === 'r' ? [b.l - gap - w, sideY] : [b.r + gap, sideY],
+      [midX, b.t - gap - h], [midX, (tr ? Math.max(b.b, tr.bottom) : b.b) + gap]];
+    var at = spots[spots.length - 1];
+    for (var i = 0; i < spots.length; i++) if (fits(spots[i][0], spots[i][1])) { at = spots[i]; break; }
+    hint.style.transform = 'translate(' + Math.round(at[0]) + 'px,' + Math.round(at[1]) + 'px)';
+  }
+  if (hintX) hintX.addEventListener('click', function () { S.hintOff = true; syncHint(); });
   function tappedHere(d) {
     var t = d.tapAt;
     d.tapAt = 0;
@@ -314,6 +353,7 @@
     if (Math.abs(e.clientX - a.x) + Math.abs(e.clientY - a.y) > 12) return;
     var d = S.hot ? S.dotBy[S.hot] : null;
     if (!root.hasAttribute('data-tap') || (d && e.target && d.el.contains(e.target))) return;
+    if (hint && e.target && hint.contains(e.target)) return; // the tip beside it, or its ×
     setHot(null);
   }
   // Holding a dot (mouse or finger, 0.4 s):
@@ -1098,6 +1138,7 @@
     S.hotEls.forEach(function (el) { el.classList.remove('is-hot'); });
     S.hotEls = [];
     root.removeAttribute('data-hot'); root.removeAttribute('data-hold'); root.removeAttribute('data-tap');
+    syncHint();
     if (fromHome) S.origin = (origin && origin.hasAttribute && origin.hasAttribute('data-tile')) ? origin : null;
     updateDock(k); // before measuring: the origin may be a dock button that was hidden
     S.z += 1;
@@ -1458,11 +1499,13 @@
     on(el, 'click', function () {
       if (performance.now() < S.pressUntil) return;
       // a finger's first tap expands the dot ("coming soon" dots keep their short peek)
-      if (tappedHere(d) && d.k.indexOf('soon-') !== 0 && !(S.hot === d.k && !root.hasAttribute('data-hold'))) {
+      var finger = tappedHere(d);
+      if (finger && d.k.indexOf('soon-') !== 0 && !(S.hot === d.k && !root.hasAttribute('data-hold'))) {
         autoStop();
         tapHot(d.k);
         return;
       }
+      if (finger && S.hot === d.k && root.hasAttribute('data-tap')) S.hintOff = true; // the second tap found
       activate(d.k);
     });
     // Only a visitor moving through the page with the Tab key: focus the page hands back (closing
@@ -1483,7 +1526,7 @@
     on(el, 'focus', onFocus);
     // only its own preview: a finger on another dot moves the focus there as it lifts, after that
     // dot has already expanded
-    on(el, 'blur', function () { if (S.hot === d.k) cool(); });
+    on(el, 'blur', function (e) { if (S.hot === d.k && !(hint && e.relatedTarget && hint.contains(e.relatedTarget))) cool(); });
   });
   qa('.n3-it').forEach(function (el) {
     on(el, 'click', function () { activate(el.getAttribute('data-k')); });
@@ -1580,6 +1623,7 @@
       if (S.rolling && !S.sraf && !S.open) dropDots(S.rollP);
       if (S.sim) stepSim(dt, t);
       if (SK.run) skStep(dt);
+      if (S.hintOn) placeHint(); // the dot floats and the page scrolls: the tip keeps beside it
     } catch (err) {}
   };
   window.requestAnimationFrame(tick);

@@ -413,6 +413,7 @@ ${hero}
 ${track}
 ${resumeHtml}
 </main>
+<div class="n3-taptip" data-n3="hint" role="status" hidden><span>${e(t.tapAgain)}</span><button type="button" class="n3-taptipx" data-n3="hintx" aria-label="${e(t.tapAgainClose)}"><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
 ${worlds}
 ${chrome}
 </div>

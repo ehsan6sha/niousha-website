@@ -59,6 +59,14 @@ a{color:inherit}
 .n3-tag{position:absolute;z-index:1;left:50%;top:calc(50% + clamp(60px,7.5cqw,115px) + 10px);translate:-50% 0;white-space:nowrap;background:#121413;color:#efede7;font-family:var(--f-body);font-size:13px;font-weight:600;line-height:1;padding:8px 12px;border-radius:999px;opacity:0;pointer-events:none;unicode-bidi:plaintext;transition:opacity .25s ease}
 
 .n3-dot.is-hot{z-index:6}
+/* the tip a finger's first tap shows beside the expanded dot: tap again to open (placed by app.js) */
+.n3-taptip{position:fixed;left:0;top:0;z-index:30;display:flex;align-items:center;gap:2px;padding-block:2px;padding-inline:12px 2px;background:#fbf8f2;color:#2f2c29;font-family:var(--f-body);font-size:12px;font-weight:400;line-height:1.2;white-space:nowrap;border-radius:999px;box-shadow:0 0 0 1px rgba(0,0,0,.07),0 6px 16px -8px rgba(0,0,0,.4);opacity:0;transition:opacity .2s}
+.n3-taptip[hidden]{display:none}
+.n3-taptip.is-on{opacity:1}
+.n3-taptipx{position:relative;display:grid;place-items:center;width:28px;height:28px;margin:0;padding:0;border:0;border-radius:50%;background:none;color:#6b6762;cursor:pointer}
+.n3-taptipx::before{content:"";position:absolute;inset:-8px}
+.n3-taptipx:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+@media (prefers-reduced-motion:reduce){.n3-taptip{transition:none}}
 @media (hover:hover){.n3-dot:hover{z-index:7}.n3-dot:hover .n3-big,.n3-dot:hover .n3-tag{scale:1;opacity:1}}
 .n3-dot.is-hot .n3-big{scale:1;opacity:1}
 .n3-dot.is-hot .n3-tag{opacity:1}

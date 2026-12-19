@@ -181,8 +181,14 @@ test.describe('the ten dots', () => {
     const r = document.querySelector('.n3-lock').getBoundingClientRect();
     for (let y = r.top + 4; y < r.bottom; y += 6) {
       for (let x = 4; x < 40; x += 6) {
+        // clear of anything to press by a finger's width too: a browser moves a touch that lands
+        // near a button onto that button (such as the × of the tap-again tip)
+        const clear = [[0, 0], [16, 0], [-16, 0], [0, 16], [0, -16], [12, 12], [-12, 12], [12, -12], [-12, -12]].every(([dx, dy]) => {
+          const el = document.elementFromPoint(x + dx, y + dy);
+          return !el || !el.closest('button, a, [data-dot], [data-n3="hint"]');
+        });
         const el = document.elementFromPoint(x, y);
-        if (el && !el.closest('button, a, [data-dot]')) return { x: Math.round(x), y: Math.round(y) };
+        if (el && clear) return { x: Math.round(x), y: Math.round(y) };
       }
     }
     return null;
@@ -332,6 +338,86 @@ test.describe('the ten dots', () => {
     await worldOpen(page, await page.locator('.n3-dot[data-dot="7"]').getAttribute('data-k')); // the second tap opens it
   });
 
+  // The second tap is easy to miss, so a finger's first tap also shows a small tip beside the
+  // expanded dot: tap again to open. Its × hides it for the rest of the visit; so does opening a
+  // project with a second tap (the visitor has found out). A mouse never sees it.
+  const TIP = { fa: 'برای باز کردن، دوباره بزنید', en: 'Tap again to open' };
+  const apart = (a, b) => a.x >= b.x + b.width || a.x + a.width <= b.x || a.y >= b.y + b.height || a.y + a.height <= b.y;
+  test('on a touch screen the first tap shows a small tip beside the dot to tap again, which its × closes', async ({ page, browserName }, info) => {
+    test.skip(!isPhone(info) || browserName !== 'chromium', 'real touch input is sent through Chromium on the phone size');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('n9/');
+    await page.waitForTimeout(800);
+    const pad = await touchPad(page);
+    const tip = page.locator('[data-n3="hint"]');
+    await expect(tip).toBeHidden(); // nothing before a tap
+    await pad.tap(await pad.centre('.n3-dot[data-dot="7"] .n3-fill'));
+    expect(await fullHot(page)).toBe('7');
+    await expect(tip).toBeVisible();
+    const lang = await page.evaluate(() => document.documentElement.lang);
+    await expect(tip).toContainText(TIP[lang.startsWith('fa') ? 'fa' : 'en']);
+    // small and quiet, beside the preview, not over it or its label
+    const look = await tip.evaluate((el) => { const s = getComputedStyle(el); return { size: parseFloat(s.fontSize), weight: parseInt(s.fontWeight, 10) }; });
+    expect(look.size).toBeLessThanOrEqual(13);
+    expect(look.weight).toBeLessThanOrEqual(500);
+    const tb = await tip.boundingBox();
+    expect(tb.height).toBeLessThanOrEqual(40);
+    for (const part of ['.n3-big', '.n3-tag']) expect(apart(tb, await page.locator(`.n3-dot[data-dot="7"] ${part}`).boundingBox()), part).toBe(true);
+    // the tip moves with the preview to another dot
+    await pad.tap(await pad.centre('.n3-dot[data-dot="3"] .n3-fill'));
+    expect(await fullHot(page)).toBe('3');
+    await expect(tip).toBeVisible();
+    for (const part of ['.n3-big', '.n3-tag']) expect(apart(await tip.boundingBox(), await page.locator(`.n3-dot[data-dot="3"] ${part}`).boundingBox()), part).toBe(true);
+    // its × hides the tip and leaves the preview as it is
+    const x = tip.locator('[data-n3="hintx"]');
+    await expect(x).toHaveAttribute('aria-label', /.+/);
+    const xb = await x.boundingBox();
+    expect(Math.min(xb.width, xb.height)).toBeGreaterThanOrEqual(24);
+    await pad.tap(await pad.centre('[data-n3="hintx"]'));
+    await expect(tip).toBeHidden();
+    expect(await fullHot(page)).toBe('3');
+    await expect(page.locator('.n3-world.n3-open')).toHaveCount(0);
+    // and it stays hidden for the rest of the visit
+    await pad.tap(await pad.centre('.n3-dot[data-dot="7"] .n3-fill'));
+    expect(await fullHot(page)).toBe('7');
+    await expect(tip).toBeHidden();
+  });
+
+  test('the tip goes away with the preview, and once a second tap has opened a project it does not come back', async ({ page, browserName }, info) => {
+    test.skip(!isPhone(info) || browserName !== 'chromium', 'real touch input is sent through Chromium on the phone size');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('n9/');
+    await page.waitForTimeout(800);
+    const pad = await touchPad(page);
+    const tip = page.locator('[data-n3="hint"]');
+    await pad.tap(await pad.centre('.n3-dot[data-dot="7"] .n3-fill'));
+    await expect(tip).toBeVisible();
+    await pad.tap(await emptySpot(page));
+    await expect(page.locator('.n3-dot.is-hot')).toHaveCount(0);
+    await expect(tip).toBeHidden(); // closed with the preview
+    await pad.tap(await pad.centre('.n3-dot[data-dot="7"] .n3-fill'));
+    await expect(tip).toBeVisible();
+    await pad.tap(await pad.centre('.n3-dot[data-dot="7"] .n3-fill'));
+    await worldOpen(page, await page.locator('.n3-dot[data-dot="7"]').getAttribute('data-k'));
+    await expect(tip).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.n3-world.n3-open')).toHaveCount(0);
+    await page.waitForTimeout(900);
+    await pad.tap(await pad.centre('.n3-dot[data-dot="3"] .n3-fill'));
+    expect(await fullHot(page)).toBe('3');
+    await expect(tip).toBeHidden(); // the visitor has found the second tap
+  });
+
+  test('a mouse never sees the tap-again tip', async ({ page }, info) => {
+    test.skip(isPhone(info), 'pointing needs a mouse');
+    await page.goto('n9/');
+    await page.waitForTimeout(800);
+    await page.locator('.n3-dot[data-dot="7"]').hover({ force: true });
+    await page.waitForTimeout(400);
+    await expect(page.locator('.n3-dot[data-dot="7"]')).toHaveClass(/is-hot/);
+    await expect(page.locator('[data-n3="hint"]')).toBeHidden();
+  });
+
   test('on a phone a tapped dot keeps its picture and its label inside the screen, even a dot at the edge', async ({ page, browserName }, info) => {
     test.skip(!isPhone(info) || browserName !== 'chromium', 'real touch input is sent through Chromium on the phone size');
     test.setTimeout(120000); // every dot, at two sizes
@@ -360,6 +446,17 @@ test.describe('the ten dots', () => {
           const b = await page.locator(`.n3-dot[data-dot="${n}"] ${part}`).boundingBox();
           expect(b.x, `${part} of dot ${n} at ${W}px`).toBeGreaterThanOrEqual(0);
           expect(b.x + b.width, `${part} of dot ${n} at ${W}px`).toBeLessThanOrEqual(W);
+        }
+        // the tap-again tip too, beside them, not over them
+        const tip = await page.locator('[data-n3="hint"]').boundingBox();
+        expect(tip, `tip of dot ${n} at ${W}px`).not.toBeNull();
+        expect(tip.x, `tip of dot ${n} at ${W}px`).toBeGreaterThanOrEqual(0);
+        expect(tip.x + tip.width, `tip of dot ${n} at ${W}px`).toBeLessThanOrEqual(W);
+        expect(tip.y, `tip of dot ${n} at ${W}px`).toBeGreaterThanOrEqual(0);
+        for (const part of ['.n3-big', '.n3-tag']) {
+          const b = await page.locator(`.n3-dot[data-dot="${n}"] ${part}`).boundingBox();
+          const off = tip.x >= b.x + b.width || tip.x + tip.width <= b.x || tip.y >= b.y + b.height || tip.y + tip.height <= b.y;
+          expect(off, `tip over ${part} of dot ${n} at ${W}px`).toBe(true);
         }
       }
     }
