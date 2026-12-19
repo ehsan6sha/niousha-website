@@ -64,6 +64,7 @@ var N3Sketch = (function () {
     for (var k in HAND) if (Object.prototype.hasOwnProperty.call(HAND, k)) self.hand[k] = new Path2D(HAND[k]);
     self.tools = {};
     for (var t in TOOLS) if (Object.prototype.hasOwnProperty.call(TOOLS, t)) self.tools[t] = TOOLS[t].map(function (x) { return [x[0], new Path2D(x[1])]; });
+    self.tools.hand = []; // nothing held: a finger that taps and drags
     self.px = 0;
   }
 
@@ -430,7 +431,15 @@ var N3Sketch = (function () {
   function Pages(canvas, scene, opts) {
     equip(this, canvas, scene, opts);
     var by = {};
-    scene.items.forEach(function (it) { by[it.id] = { it: it, path: new Path2D(it.d) }; });
+    // a shape may reuse another's outline (`same`: that shape's id), to keep the file small
+    scene.items.forEach(function (it) {
+      var sh = by[it.id] = { it: it };
+      if (it.img) { // a picture, drawn once it has loaded, decoded ahead so its first frame doesn't stall
+        sh.pic = new Image(); sh.pic.src = it.img;
+        if (sh.pic.decode) sh.pic.decode().catch(function () {});
+      }
+      else if (it.d || it.same) sh.path = it.d ? new Path2D(it.d) : by[it.same].path;
+    });
     this.shapes = by;
     this.compile();
   }
@@ -440,10 +449,29 @@ var N3Sketch = (function () {
   Pages.prototype.drawHand = Sketch.prototype.drawHand;
   Pages.prototype.turnPage = Sketch.prototype.turnPage;
 
+  // a point of a shape that belongs to a turning group, where the group's turn (rot, by group) puts it
+  Pages.prototype.turned = function (it, pt, rot) {
+    var g = it.g && this.sc.groups[it.g], r = g && rot ? rot[it.g] || 0 : 0;
+    if (!r) return pt;
+    var c = Math.cos(r), s = Math.sin(r), dx = pt[0] - g.c[0], dy = pt[1] - g.c[1];
+    return [g.c[0] + c * dx - s * dy, g.c[1] + s * dx + c * dy];
+  };
   // where the pen is on a shape's way round, a fraction p of it along
-  Pages.prototype.penAt = function (id, p) {
-    var tr = this.shapes[id].it.w.track, f = clamp01(p) * (tr.length - 1), i = Math.min(tr.length - 2, Math.floor(f)), u = f - i;
-    return [lerp(tr[i][0], tr[i + 1][0], u), lerp(tr[i][1], tr[i + 1][1], u)];
+  Pages.prototype.penAt = function (id, p, rot) {
+    var it = this.shapes[id].it, tr = it.w.track, f = clamp01(p) * (tr.length - 1), i = Math.min(tr.length - 2, Math.floor(f)), u = f - i;
+    return this.turned(it, [lerp(tr[i][0], tr[i + 1][0], u), lerp(tr[i][1], tr[i + 1][1], u)], rot);
+  };
+  Pages.prototype.mid = function (r) { return [r[0] + r[2] / 2, r[1] + r[3] / 2]; };
+  // where a picture being taken is, k of the way from where it was (from) to where it goes (rect)
+  Pages.prototype.place = function (it, k) {
+    if (!it.from) return it.rect;
+    return [0, 1, 2, 3].map(function (n) { return lerp(it.from[n], it.rect[n], k); });
+  };
+  // each turning group's starting angle, in radians
+  Pages.prototype.rot0 = function () {
+    var gs = this.sc.groups || {}, r = {};
+    Object.keys(gs).forEach(function (k) { r[k] = (gs[k].from || 0) * Math.PI / 180; });
+    return r;
   };
 
   Pages.prototype.compile = function () {
@@ -453,10 +481,12 @@ var N3Sketch = (function () {
     sc.steps.forEach(function (s) { items.push({ s: s, t0: t, t1: t + s.d }); t += s.d; });
     this.items = items;
     this.duration = t;
+    var rot = this.rot0();
     var startOf = function (s) {
-      if (s.k === 'draw') return self.penAt(s.i, 0);
-      if (s.k === 'pop') return self.shapes[s.i].it.pop.slice();
-      if (s.k === 'erase') return s.at.slice();
+      if (s.k === 'draw') return self.penAt(s.i, 0, rot);
+      if (s.k === 'pop') { var p = self.shapes[s.i].it; return self.turned(p, p.pop.slice(), rot); }
+      if (s.k === 'erase' && !s.quiet) return s.at.slice();
+      if (s.k === 'take') return self.mid(self.shapes[s.i].it.from);
       return null;
     };
     var at = off.slice(), tool = 'marker', tip = null;
@@ -468,23 +498,25 @@ var N3Sketch = (function () {
       it.from = at.slice();
       var next = null;
       for (var j = n + 1; j < items.length && !next; j++) {
-        if (items[j].s.k === 'turn') break; // the hand does not reach across a turning page
+        if (items[j].s.k === 'turn' || items[j].s.k === 'spin') break; // the hand does not reach across a turning page
         next = startOf(items[j].s);
       }
       it.next = next || off;
       var st = startOf(s);
       if (st) it.start = st;
-      if (s.k === 'draw') at = self.penAt(s.i, 1);
+      if (s.k === 'draw') at = self.penAt(s.i, 1, rot);
+      else if (s.k === 'take') at = self.mid(self.shapes[s.i].it.rect);
       else if (st) at = st.slice();
       else if (s.k === 'enter' || s.k === 'tool') at = (next || off).slice();
-      else if (s.k === 'leave' || s.k === 'turn') at = off.slice();
+      else if (s.k === 'leave' || s.k === 'turn' || s.k === 'spin' || s.k === 'erase') at = off.slice();
+      if (s.k === 'spin') rot[s.g] = (s.to || 0) * Math.PI / 180;
     });
     this.off = off;
   };
 
   Pages.prototype.state = function (t) {
     var sc = this.sc, self = this;
-    var st = { page: 0, turn: 0, prog: {}, alpha: {}, pop: {}, crumbs: [], hand: null };
+    var st = { page: 0, turn: 0, prog: {}, alpha: {}, pop: {}, crumbs: [], hand: null, rot: this.rot0(), move: {} };
     sc.items.forEach(function (it) { st.prog[it.id] = it.show ? 1 : 0; st.alpha[it.id] = 1; st.pop[it.id] = it.show ? 1 : 0; });
     var travel = function (it, u, from, to) {
       var e = ease(u);
@@ -500,13 +532,17 @@ var N3Sketch = (function () {
       if (s.k === 'enter') hand = travel(it, u, it.from, it.next);
       else if (s.k === 'draw') {
         st.prog[s.i] = ease(w) * 0.98 + w * 0.02;
-        hand = u < trv ? travel(it, u / trv, it.from, it.start) : at(this.penAt(s.i, st.prog[s.i]));
+        hand = u < trv ? travel(it, u / trv, it.from, it.start) : at(this.penAt(s.i, st.prog[s.i], st.rot));
       } else if (s.k === 'pop') {
         st.pop[s.i] = easeOut(w);
         hand = u < trv ? travel(it, u / trv, it.from, it.start) : at(it.start, 0.3 * (1 - w));
       } else if (s.k === 'erase') {
         var k = ease(w);
         s.i.forEach(function (id) { st.alpha[id] = Math.min(st.alpha[id], 1 - k); });
+        if (s.quiet) { // taken off the page, not rubbed out: the hand only goes away meanwhile
+          if (now) st.hand = u < 0.5 ? travel(it, u * 2, it.from, this.off) : null;
+          continue;
+        }
         hand = u < trv ? travel(it, u / trv, it.from, it.start)
           : at([s.at[0] + s.r[0] * Math.sin(w * 26), s.at[1] + s.r[1] * Math.sin(w * 15 + 1)]);
         var g = rnd(7 + n * 13);
@@ -518,7 +554,18 @@ var N3Sketch = (function () {
       } else if (s.k === 'tool') {
         hand = u < 0.5 ? travel(this.items[Math.max(0, n - 1)], u * 2, it.from, this.off) : travel(it, (u - 0.5) * 2, this.off, it.next);
       } else if (s.k === 'leave') hand = travel(it, u, it.from, this.off);
-      else if (s.k === 'turn') {
+      else if (s.k === 'take') { // the finger goes to a picture, presses on it, and draws it out onto the page
+        var pic = this.shapes[s.i].it, go = clamp01((u - 0.45) / 0.55), mv = ease(go);
+        st.move[s.i] = mv;
+        (s.fade || []).forEach(function (id) { st.alpha[id] = Math.min(st.alpha[id], 1 - mv); });
+        if (u < 0.3) hand = travel(it, u / 0.3, it.from, it.start);
+        else if (u < 0.45) hand = at(it.start, 0.35 * (1 - Math.sin(Math.PI * (u - 0.3) / 0.15)));
+        else hand = at(this.mid(this.place(pic, mv)), 0.25 * Math.sin(Math.PI * go));
+      } else if (s.k === 'spin') { // a group of shapes turns on the page about its point
+        var r0 = st.rot[s.g], r1 = (s.to || 0) * Math.PI / 180;
+        st.rot[s.g] = now ? lerp(r0, r1, ease(u)) : r1;
+        if (now && u < 0.4) hand = travel(it, u / 0.4, it.from, this.off);
+      } else if (s.k === 'turn') {
         if (now) { st.turn = ease(u); if (u < 0.4) hand = travel(it, u / 0.4, it.from, this.off); }
         else { st.page += 1; st.turn = 0; st.crumbs = []; }
       }
@@ -532,18 +579,45 @@ var N3Sketch = (function () {
 
   Pages.prototype.paint = function (g, it, color) {
     if (it.lw) { g.strokeStyle = color; g.lineWidth = it.lw; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(this.shapes[it.id].path); }
-    else { g.fillStyle = color; g.fill(this.shapes[it.id].path); }
+    else { g.fillStyle = color; g.fill(this.shapes[it.id].path, it.eo ? 'evenodd' : 'nonzero'); }
   };
 
   Pages.prototype.shape = function (c, it, st) {
     var col = this.sc.colors[it.c], a = st.alpha[it.id] * (it.a || 1);
     if (a <= 0) return;
+    if (it.img) { // a picture: where it has been taken to so far, gaining a white border as it comes
+      var pic = this.shapes[it.id].pic, mv = it.from ? st.move[it.id] || 0 : 1, rc = this.place(it, mv), b = (it.mat || 0) * mv;
+      c.save();
+      c.globalAlpha = a;
+      if (b) {
+        c.fillStyle = 'rgba(40,30,20,.16)'; c.fillRect(rc[0] - b + 7, rc[1] - b + 9, rc[2] + 2 * b, rc[3] + 2 * b);
+        c.fillStyle = '#fff'; c.fillRect(rc[0] - b, rc[1] - b, rc[2] + 2 * b, rc[3] + 2 * b);
+      }
+      if (pic.complete && pic.naturalWidth) c.drawImage(pic, rc[0], rc[1], rc[2], rc[3]);
+      c.restore();
+      return;
+    }
+    if (it.text) { // a line of words, such as a name
+      c.save();
+      c.globalAlpha = a;
+      c.fillStyle = col;
+      c.font = (it.weight || 600) + ' ' + it.size + 'px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+      c.textBaseline = 'middle';
+      c.textAlign = 'left';
+      if ('direction' in c) c.direction = 'ltr';
+      c.fillText(it.text, it.at[0], it.at[1]);
+      c.restore();
+      return;
+    }
+    var grp = it.g && this.sc.groups[it.g], r = grp ? st.rot[it.g] : 0;
+    var turn = function (g) { if (r) { g.translate(grp.c[0], grp.c[1]); g.rotate(r); g.translate(-grp.c[0], -grp.c[1]); } };
     if (it.pop) {
       var k = st.pop[it.id];
       if (k <= 0) return;
       var s = 0.5 + 0.5 * k;
       c.save();
       c.globalAlpha = a;
+      turn(c);
       c.translate(it.pop[0], it.pop[1]); c.scale(s, s); c.translate(-it.pop[0], -it.pop[1]);
       this.paint(c, it, col);
       c.restore();
@@ -551,13 +625,14 @@ var N3Sketch = (function () {
     }
     var p = st.prog[it.id];
     if (p <= 0) return;
-    if (p >= 1) { c.save(); c.globalAlpha = a; this.paint(c, it, col); c.restore(); return; }
+    if (p >= 1) { c.save(); c.globalAlpha = a; turn(c); this.paint(c, it, col); c.restore(); return; }
     // only the part the pen has gone round: a wedge from the shape's centre, opened so far
     var m = this.mk.getContext('2d'), wd = it.w;
     m.setTransform(1, 0, 0, 1, 0, 0);
     m.globalCompositeOperation = 'source-over';
     m.clearRect(0, 0, this.px, this.px);
     this.base(m);
+    turn(m);
     m.fillStyle = '#000';
     m.beginPath();
     m.moveTo(wd.c[0], wd.c[1]);

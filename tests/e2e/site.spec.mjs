@@ -2004,12 +2004,47 @@ test.describe('how it was made', () => {
     await expect(gg(page).locator('[data-n3="skplay"]')).toHaveAttribute('aria-label', 'Watch how it was made');
   });
 
+  // Parastoo: پ laid down and turned upright, the frame of the studio's reel, then letter and circle
+  // together on the mark's green. Points are the logo picture's pixels (the page shows 60..1140 by
+  // -15..1065 of them).
+  const pa = (page) => page.locator('[data-world="parastoo-dance-studio"] [data-n3="sk"]');
+  const paAt = (page, x, y) => page.evaluate(([x, y]) => {
+    const c = document.querySelector('[data-world="parastoo-dance-studio"] [data-n3="skc"]');
+    return Array.from(c.getContext('2d').getImageData(Math.round(((x - 60) / 1080) * c.width), Math.round(((y + 15) / 1080) * c.height), 1, 1).data);
+  }, [x, y]);
+  const GREEN = [24, 46, 43], PGOLD = [220, 148, 44];
+  const parastooMark = async (page) => {
+    expect(near(await paAt(page, 150, 150), GREEN)).toBe(true); // the green page
+    expect(near(await paAt(page, 760, 700), GREEN)).toBe(true); // inside the circle, away from the letter
+    expect(near(await paAt(page, 883, 520), PGOLD, 40)).toBe(true); // the circle's right side
+    expect(near(await paAt(page, 664, 400), PGOLD, 40)).toBe(true); // the letter, above its squares
+  };
+
+  test('Parastoo\'s mark is drawn over three pages, one of them her reel, and ends on the finished mark', async ({ page }) => {
+    const problems = watchProblems(page);
+    await page.goto('real/?sketch-speed=2#parastoo-dance-studio');
+    await worldReady(page, 'parastoo-dance-studio');
+    await expect(pa(page)).toHaveAttribute('data-state', 'playing');
+    expect(near(await paAt(page, 150, 150), GREEN)).toBe(false); // a paper page first
+    await expect(pa(page)).toHaveAttribute('data-state', 'done', { timeout: 15000 });
+    await parastooMark(page);
+    expect(problems).toEqual([]);
+  });
+
+  test('visitors who asked for less motion see Parastoo\'s finished mark', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('real/en/#parastoo-dance-studio');
+    await worldReady(page, 'parastoo-dance-studio');
+    await expect(pa(page)).toHaveAttribute('data-state', 'done');
+    await parastooMark(page);
+  });
+
   for (const vp of [{ width: 1366, height: 768 }, { width: 1280, height: 720 }]) {
     test(`on a ${vp.width} × ${vp.height} laptop the sketchbook stays large and no picture reaches the dock`, async ({ page }, info) => {
       test.skip(info.project.name !== 'desktop' && !info.project.name.endsWith('-desktop'), 'a laptop-sized window');
       await page.setViewportSize(vp);
       await page.emulateMedia({ reducedMotion: 'reduce' }); // pictures at rest, the sketchbook on its last page
-      for (const [url, id] of [['real/#tabesh', 'tabesh'], ['real/en/#tabesh', 'tabesh'], ['real/#tabesh-gold-gallery', 'tabesh-gold-gallery'], ['real/en/#tabesh-gold-gallery', 'tabesh-gold-gallery']]) {
+      for (const [url, id] of [['real/#tabesh', 'tabesh'], ['real/en/#tabesh', 'tabesh'], ['real/#tabesh-gold-gallery', 'tabesh-gold-gallery'], ['real/en/#tabesh-gold-gallery', 'tabesh-gold-gallery'], ['real/#parastoo-dance-studio', 'parastoo-dance-studio'], ['real/en/#parastoo-dance-studio', 'parastoo-dance-studio']]) {
         const sk = (page) => page.locator(`[data-world="${id}"] [data-n3="sk"]`);
         await page.goto(url);
         await worldReady(page, id);

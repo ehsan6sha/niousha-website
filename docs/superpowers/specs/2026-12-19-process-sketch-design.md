@@ -146,3 +146,19 @@ the table, the name), under 10 seconds (9.6 s, the natural pace sped up evenly).
   between each two pages and draws, erases and turns); in the browser it ends on the finished
   mark (navy page, ivory frame, gold edge and sparkle, the bottom cut), also with reduced motion,
   and stays large on 1366 x 768 and 1280 x 720 laptops.
+## Addendum (2026-12-19): Parastoo Dance Studio
+
+Asked for by the user: the dots of پ moved from under the letter onto its line, then the letter
+turned; the circle taken from a frame of the studio's own reel on Instagram (prst.dance), a dancer
+in a white skirt turning in sama, shown as a finger drawing that frame out of the reel on a phone;
+then letter and circle together. Under 10 seconds (9.6 s).
+
+- The letter, its squares and the circle are traced from the logo picture. The letter's line is
+  an S, so it is found row by row and fitted with a smooth curve; where the circle crosses it each
+  shape keeps only its own width, and the circle's band is carried on through the crossings.
+- New in the page engine (the earlier drawings checked pixel-identical after it): a group of
+  shapes that turns about a point (`spin`), a picture that a finger draws out of one place onto
+  the page with a white print border (`take`), a line of text, a bare hand, a quiet fade with no
+  eraser, even-odd fill for rings, and a shape that reuses another's outline (`same`).
+- The frame is embedded in the drawing file as a webp (about 42 KB); the drawing itself stays
+  under 40 KB, the whole file under 100 KB. It is fetched only when the project opens.

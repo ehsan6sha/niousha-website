@@ -90,7 +90,7 @@ seconds, with a button to play it again. Visitors who asked their device for les
 last page and a button to watch it. The drawing is fetched only when its project is opened.
 
 - It is the file `content/process/<project address>.json`; a project without one has no sketchbook.
-- Two projects have one so far. Tabesh (the swirl): `node scripts/make-process-tabesh.mjs` makes it from the logo
+- Three projects have one so far. Tabesh (the swirl): `node scripts/make-process-tabesh.mjs` makes it from the logo
   picture (`content/posts/tabesh/00.png`). The word تابش is written by hand with a calligraphy
   marker (strokes first, then the dots), the dots are ringed in pencil and erased, the word is
   pinned at its centre and turned a quarter three times (each turn leaves a light pencil trace),
@@ -99,11 +99,21 @@ last page and a button to watch it. The drawing is fetched only when its project
 - Tabesh Gold Gallery (the table mark, designed with AI): `node scripts/make-process-tabesh-gold-gallery.mjs`
   makes it from the design chat's own drawings of each step
   (`scripts/process-sources/tabesh-gold-gallery.board.json`). It takes four pages, one per row of
-  the process sheet: the diamond dots rubbed out for pencilled sparkles; the step-cut tablet and
+  the process sheet: a sparkle pencilled beside the diamond dots, the diamonds rubbed out and two
+  gold sparkles set in their place; the step-cut tablet and
   the oval pencilled over each other and their shared outline inked as the frame; the steps
   pencilled inside it, only the table inked, the steps rubbed out and the gold edge added; then,
   on a navy page, the eraser cuts the two gaps that leave ت and the sparkles go in. The pace is at
   the end of the script, sped up evenly to `LENGTH` seconds.
+- Parastoo Dance Studio: `node scripts/make-process-parastoo-dance-studio.mjs` makes it from the
+  logo picture (`content/posts/parastoo-dance-studio/00.png`) and a frame of the studio's reel on
+  Instagram (prst.dance), kept as `scripts/process-sources/parastoo-dance-studio.reel-frame.jpg`.
+  Three pages: پ is written lying down with its three dots under it, the dots are rubbed out and
+  set on the letter's line, and the letter is turned upright; a phone shows the reel, a finger
+  draws that frame out onto the page, the pencil follows the sweep of the dancer's skirt and
+  sleeves and the gold marker turns it into the circle; on the mark's green the letter is drawn
+  through the circle and its squares set in. The frame travels inside the drawing file as a small
+  webp.
 - `src/sketch.js` draws both kinds of file. Another project needs its own script: like Tabesh
   (the outline of the ink, the pen's path through it, the dots and the steps), or a file with
   `"kind": "pages"` like Tabesh Gold Gallery (shapes on pages, each going in as a pen goes round

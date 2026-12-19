@@ -170,30 +170,45 @@ test('a missing language page is reported', async (t) => {
   assert.ok((await checkDist(dir)).some((p) => /en\/index\.html/.test(p)));
 });
 
-test('the drawings of how the two Tabesh logos were made are published small under hashed names, with the script that plays them', async () => {
+test('the drawings of how the logos were made (two Tabesh, Parastoo) are published small under hashed names, with the script that plays them', async () => {
   const idOf = (f) => f.replace(/\.[0-9a-f]{10}\.json$/, '');
   const files = (await readdir(path.join(out, 'assets', 'process'))).sort((a, b) => (idOf(a) < idOf(b) ? -1 : 1));
-  assert.deepEqual(files.map(idOf), ['tabesh', 'tabesh-gold-gallery']);
+  assert.deepEqual(files.map(idOf), ['parastoo-dance-studio', 'tabesh', 'tabesh-gold-gallery']);
+  const sceneOf = async (id) => JSON.parse(await readFile(path.join(out, 'assets', 'process', files.find((f) => idOf(f) === id)), 'utf8'));
   for (const file of files) {
     assert.match(file, /^[a-z-]+\.[0-9a-f]{10}\.json$/);
     const size = (await stat(path.join(out, 'assets', 'process', file))).size;
-    assert.ok(size < 40 * 1024, `${file} is ${size} bytes`);
     const scene = JSON.parse(await readFile(path.join(out, 'assets', 'process', file), 'utf8'));
+    // the drawing itself is small; a photo in it (a frame of a video) is a small webp of its own
+    const pics = (scene.items || []).filter((it) => it.img).map((it) => it.img);
+    const drawing = JSON.stringify({ ...scene, items: (scene.items || []).map(({ img, ...rest }) => rest) }).length;
+    assert.ok(drawing < 40 * 1024, `${file}: the drawing is ${drawing} bytes`);
+    for (const p of pics) { assert.match(p, /^data:image\/webp;base64,/); assert.ok(p.length < 60 * 1024, `${file}: a photo of ${p.length} bytes`); }
+    assert.ok(size < 100 * 1024, `${file} is ${size} bytes`);
     assert.ok(scene.steps.reduce((a, s) => a + s.d, 0) < 10, `${file}: the whole motion takes under 10 seconds`);
   }
   // the table mark is put together over several pages of the sketchbook
-  const table = JSON.parse(await readFile(path.join(out, 'assets', 'process', files[1]), 'utf8'));
+  const table = await sceneOf('tabesh-gold-gallery');
   assert.equal(table.kind, 'pages');
   assert.ok(table.pages.length >= 3, 'several pages');
   assert.equal(table.steps.filter((s) => s.k === 'turn').length, table.pages.length - 1, 'a turn between each two pages');
   for (const k of ['draw', 'erase', 'turn']) assert.ok(table.steps.some((s) => s.k === k), `it ${k}s`);
+  // Parastoo: پ laid down, its dots moved onto its line and the letter turned upright; the frame of
+  // the studio's reel taken out of a phone; then letter and circle together
+  const pa = await sceneOf('parastoo-dance-studio');
+  assert.equal(pa.kind, 'pages');
+  assert.equal(pa.pages.length, 3);
+  assert.equal(pa.steps.filter((s) => s.k === 'turn').length, 2);
+  for (const k of ['draw', 'pop', 'erase', 'spin', 'take', 'turn']) assert.ok(pa.steps.some((s) => s.k === k), `Parastoo's drawing ${k}s`);
+  assert.ok(pa.items.some((it) => it.text === 'prst.dance'), 'the reel is shown under the studio\'s Instagram name');
+  assert.equal(pa.items.filter((it) => it.img).length, 1, 'one photo: the frame of the reel');
   for (const page of ['index.html', 'en/index.html']) {
     const html = await readFile(path.join(out, page), 'utf8');
     for (const file of files) {
       const id = file.replace(/\.[0-9a-f]{10}\.json$/, '');
       assert.match(html, new RegExp(`data-world="${id}"[^>]* data-process="(\\.\\./)?assets/process/${file.replace(/\./g, '\\.')}"`), `${page}: ${id}`);
     }
-    assert.equal((html.match(/data-process=/g) || []).length, 2, `${page}: only the two Tabesh projects have one`);
+    assert.equal((html.match(/data-process=/g) || []).length, 3, `${page}: only the projects with a drawing have one`);
   }
   const script = (await readdir(path.join(out, 'assets'))).find((f) => /^app\.[0-9a-f]+\.js$/.test(f));
   assert.ok((await readFile(path.join(out, 'assets', script), 'utf8')).includes('var N3Sketch'));
