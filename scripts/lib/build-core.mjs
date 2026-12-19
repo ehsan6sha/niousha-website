@@ -119,13 +119,21 @@ export async function build({ root, outDir, contentRoot, log = console.log, year
   // How a project was made (content/process/<id>.json, made by a scripts/make-process-*.mjs), for
   // the projects that have one; each is fetched only when its project is opened.
   const sketches = {};
+  const processSheets = {}; // id -> the project's pictures that are photographed process sheets (a drawing's "photos")
   const procDir = path.join(from, 'content', 'process');
   const ids = new Set(portfolio.items.map((it) => it.id));
   if (await exists(procDir)) {
     for (const file of (await readdir(procDir)).filter((f) => f.endsWith('.json')).sort()) {
       const id = file.slice(0, -5);
       if (!ids.has(id)) continue;
-      const body = Buffer.from(JSON.stringify(await readJson(path.join(procDir, file))));
+      const scene = await readJson(path.join(procDir, file));
+      const count = portfolio.items.find((it) => it.id === id).images.length;
+      if (Array.isArray(scene.photos)) {
+        const bad = scene.photos.filter((i) => !Number.isInteger(i) || i < 0 || i >= count);
+        if (bad.length) throw new Error(`content/process/${file}: "photos" names pictures ${bad.join(', ')}, but the project has ${count} (counted from 0)`);
+        processSheets[id] = scene.photos;
+      }
+      const body = Buffer.from(JSON.stringify(scene));
       const name = `assets/process/${id}.${short(body)}.json`;
       await mkdir(path.join(out, 'assets', 'process'), { recursive: true });
       await writeFile(path.join(out, name), body);
@@ -134,7 +142,7 @@ export async function build({ root, outDir, contentRoot, log = console.log, year
   }
 
   const assets = {
-    css: cssName, js: jsName, lid: 'assets/lid.webp', deck: 'assets/deck.webp', table: 'assets/table.webp', phoneBack: 'assets/phone-back.webp', favicon: 'assets/favicon.svg', fonts, resumePdf, process: sketches,
+    css: cssName, js: jsName, lid: 'assets/lid.webp', deck: 'assets/deck.webp', table: 'assets/table.webp', phoneBack: 'assets/phone-back.webp', favicon: 'assets/favicon.svg', fonts, resumePdf, process: sketches, processSheets,
     portrait: { src: portraitSet[portraitSet.length - 1].src, srcset: portraitSet.map((x) => `${x.src} ${x.w}w`).join(', ') },
   };
   const pages = [];

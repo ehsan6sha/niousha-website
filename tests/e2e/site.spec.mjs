@@ -2,6 +2,12 @@
 // GitHub project site is, so an address that only works at the site root fails here.
 import { test, expect } from '@playwright/test';
 
+// The film a project opens with has tests of its own (film.spec.mjs). Here it is off, as if every
+// project had already been seen in this visit, so a project opens straight onto its page.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => { try { window.sessionStorage.setItem('n3-film', 'off'); } catch (err) { /* storage refused: the film plays */ } });
+});
+
 const isPhone = (info) => info.project.name.endsWith('phone');
 /** The device shown at this width: the laptop on wide screens, the phone on narrow ones. */
 const screenOf = (info) => (isPhone(info) ? '[data-n3="scr2"]' : '[data-n3="scr"]');

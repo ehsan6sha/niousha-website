@@ -170,6 +170,9 @@ const scene = {
   pages: [{ bg: 'paper' }, { bg: 'paper' }, { bg: 'navy', rule: 'rgba(255,255,255,.035)' }, { bg: 'paper' }, { bg: 'navy', rule: 'rgba(255,255,255,.035)' }],
   items,
   steps,
+  // the project's photographed process sheet (its third picture, 02.jpg): the film lays it out with
+  // the sketches behind the finished work, and leaves it out of the pieces
+  photos: [2],
 };
 const json = JSON.stringify(scene);
 await writeFile(out, json + '\n');

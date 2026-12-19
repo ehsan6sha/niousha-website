@@ -52,7 +52,7 @@ test('with nine projects, nine dots open projects and one says coming soon', () 
 test('with no projects every dot says coming soon and the page still renders', () => {
   const html = page('en', []);
   assert.equal(count(html, /class="n3-dot[^"]*"[^>]*data-k="soon-\d+"/g), 10);
-  assert.equal(count(html, /class="n3-world"/g), 0);
+  assert.equal(count(html, /class="n3-world[ "]/g), 0);
   assert.ok(html.includes(en.captionNone));
 });
 
@@ -64,7 +64,7 @@ test('with more than ten projects the dots carry the latest ten tagged top', () 
 });
 
 test('every project gets its own full-screen view, on or off the dots', () => {
-  assert.equal(count(page('en', items(23)), /class="n3-world"/g), 23);
+  assert.equal(count(page('en', items(23)), /class="n3-world[ "]/g), 23);
 });
 
 test('every project appears once on the laptop screen and once on the phone screen', () => {
@@ -96,7 +96,7 @@ test('the full-screen views, their numbers and the dock follow the same order as
   const html = page('en', items(23, [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]));
   const scr = html.slice(html.indexOf('data-n3="scr"'), html.indexOf('data-n3="scr2"'));
   const onScreen = [...scr.matchAll(/class="n3-tile"[^>]*data-k="(p\d+)"/g)].map((m) => m[1]);
-  const worlds = [...html.matchAll(/class="n3-world" data-world="(p\d+)"[\s\S]*?class="n3-up n3-eyebrow"[^>]*>(\d+)/g)];
+  const worlds = [...html.matchAll(/class="n3-world[^"]*" data-world="(p\d+)"[\s\S]*?class="n3-up n3-eyebrow"[^>]*>(\d+)/g)];
   assert.deepEqual(worlds.map((m) => m[1]), onScreen);
   assert.deepEqual(worlds.map((m) => Number(m[2])), onScreen.map((_, i) => i + 1)); // dot 3's project is project 03
   const dock = [...html.matchAll(/class="n3-mini" data-k="(p\d+)"/g)].map((m) => m[1]);
@@ -464,9 +464,73 @@ test('a project with a drawing of how it was made shows the sketchbook before it
     assert.match(info, /<canvas[^>]*data-n3="skc"/);
     assert.ok(info.includes(`data-n3="skplay"`) && info.includes(`aria-label="${t.processReplay}"`), lang);
     assert.ok(info.includes(t.processLabel), lang);
-    assert.ok(!/data-process|n3-sk/.test(world('p2')), `${lang}: a project without a drawing has no sketchbook`);
+    const p2 = world('p2');
+    assert.ok(!/data-process|data-n3="skc"/.test(p2), `${lang}: a project without a drawing has no drawing`);
+    assert.match(p2, /<figure class="[^"]*\bn3-sk\b[\s\S]*?<img class="n3-skimg"[^>]* data-src="(\.\.\/)?media\/p2i1-s\d+\.webp"/, `${lang}: its box holds its first picture instead`);
   }
   assert.ok(!page('en', list).includes('data-process'), 'no drawings, no sketchbook');
+});
+
+// The film a project opens with (src/app.js plays it): every project lists its scenes in a <template>,
+// so none of the pictures load before it plays.
+const filmOf = (html, id) => {
+  const w = new RegExp(`<section class="n3-world[^"]*" data-world="${id}"[^>]*>[\\s\\S]*?</section>`).exec(html)[0];
+  const tpl = /<template data-n3="filmlist">([\s\S]*?)<\/template>/.exec(w);
+  return { w, tpl: tpl ? tpl[1] : null, pieces: tpl ? [...tpl[1].matchAll(/<img data-fp\b([^>]*)>/g)].map((m) => m[1]) : [], sheets: tpl ? [...tpl[1].matchAll(/<img data-sheet\b([^>]*)>/g)].map((m) => m[1]) : [] };
+};
+
+test('every project lists its film: its pieces in order, none loaded until it plays', () => {
+  const html = page('en', [item(1), item(2)]);
+  for (const id of ['p1', 'p2']) {
+    const f = filmOf(html, id);
+    assert.ok(f.tpl !== null, `${id} has a film`);
+    assert.equal(f.pieces.length, 2, `${id}: a project that is not a logo shows all its pictures`);
+    assert.match(f.pieces[0], /data-src="(\.\.\/)?media\/p\d+i1-v900\.webp"/);
+    assert.match(f.pieces[0], /data-alt="Picture 1 of project \d"/);
+    assert.ok(!/\ssrc=/.test(f.tpl), 'nothing in it loads before it plays');
+    assert.equal(f.sheets.length, 0, 'no drawing, no sketches behind the pieces');
+  }
+  // one film layer for the whole page, with the skip button and a polite announcer
+  assert.equal(count(html, /class="n3-film"/g), 1);
+  assert.match(html, /<div class="n3-film"[^>]*data-n3="film"[\s\S]*?data-n3="fskip"[^>]*>[^<]*Skip/);
+  assert.match(html, /data-n3="flive"[^>]*aria-live="polite"|aria-live="polite"[^>]*data-n3="flive"/);
+});
+
+test('a logo project leaves its logo board out of the film (the drawing ends on it) and its stories are marked tall', () => {
+  const tall = { contain: false, alt: { en: 'A story', fa: 'یک استوری' }, w: 1080, h: 1920, sq: { 160: 'media/st-s160.webp' }, view: [{ w: 1080, h: 1920, src: 'media/st-v1080.webp' }] };
+  const p1 = item(1, { category: 'logo' });
+  p1.images = [...p1.images, tall];
+  const html = page('en', [p1]);
+  const f = filmOf(html, 'p1');
+  assert.equal(f.pieces.length, 2, 'the board (first picture) is not a piece');
+  assert.match(f.pieces[0], /p1i2-v900/);
+  assert.match(f.pieces[1], /data-tall="1"/);
+  assert.ok(!/data-tall/.test(f.pieces[0]));
+});
+
+test('a drawing brings its photographed process sheets behind the pieces, and they are not pieces themselves', () => {
+  const p1 = item(1, { category: 'logo' });
+  p1.images = [...p1.images, { ...p1.images[1], alt: { en: 'The process sheet', fa: 'برگه‌ی روند' }, view: [{ w: 800, h: 1000, src: 'media/p1i3-v900.webp' }] }];
+  const withSketch = { ...assets, process: { p1: 'assets/process/p1.0123456789.json' }, processSheets: { p1: [2] } };
+  const html = renderPage({ lang: 'en', config, items: [p1], resume, strings: en, slots, lockup, assets: withSketch, year: 2026 });
+  const f = filmOf(html, 'p1');
+  assert.equal(f.sheets.length, 1);
+  assert.match(f.sheets[0], /p1i3-v900/);
+  assert.equal(f.pieces.length, 1, 'neither the board nor the sheet is a piece');
+  assert.match(f.pieces[0], /p1i2-v900/);
+});
+
+test('mockups join the end of the film, each marked as a mockup', () => {
+  const p1 = item(1, { category: 'logo', mockups: [{ alt: { en: 'Mockup: the mark on a tote bag', fa: 'ماکت: نشان روی کیف پارچه‌ای' }, w: 1200, h: 1500, view: [{ w: 1200, h: 1500, src: 'media/p1-mock1-v1200.webp' }] }] });
+  for (const lang of ['en', 'fa']) {
+    const t = lang === 'fa' ? fa : en;
+    const f = filmOf(page(lang, [p1]), 'p1');
+    assert.equal(f.pieces.length, 2);
+    assert.match(f.pieces[1], /data-mock="1"/);
+    assert.match(f.pieces[1], /p1-mock1-v1200/);
+    assert.ok(!/data-mock/.test(f.pieces[0]));
+    assert.ok(page(lang, [p1]).includes(`>${t.filmMockup}<`), `${lang}: the chip text is on the page`);
+  }
 });
 
 test('the home page carries one hidden tip for fingers, to tap a dot again to open it, with a button to close it', () => {

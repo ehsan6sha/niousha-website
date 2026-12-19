@@ -369,7 +369,7 @@ var N3Sketch = (function () {
   };
 
   /** Draws the sketchbook as it is t seconds into the timeline. */
-  Sketch.prototype.render = function (t) {
+  Sketch.prototype.render = function (t, bare) {
     if (!this.px) return;
     var st = this.state(t), c = this.ctx, px = this.px, col = this.sc.colors;
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -385,7 +385,7 @@ var N3Sketch = (function () {
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.drawImage(this.pg, 0, 0);
     }
-    if (st.hand) this.drawHand(c, st.hand);
+    if (st.hand && !bare) this.drawHand(c, st.hand);
     return st;
   };
 
@@ -663,7 +663,7 @@ var N3Sketch = (function () {
     c.globalAlpha = 1;
   };
 
-  Pages.prototype.render = function (t) {
+  Pages.prototype.render = function (t, bare) {
     if (!this.px) return;
     var st = this.state(t), c = this.ctx, px = this.px;
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -673,9 +673,25 @@ var N3Sketch = (function () {
       this.page(c, st.page + 1, st); // the next one underneath
       this.turnPage(c, st.turn);
     } else this.page(c, st.page, st);
-    if (st.hand) this.drawHand(c, st.hand);
+    if (st.hand && !bare) this.drawHand(c, st.hand);
     return st;
   };
+
+  // The moments the film lays out as sketches behind the finished work: on each page, just before
+  // its first rubbing out (the pencil still there) and just before it turns. The last page is the
+  // finished one, which the film shows itself.
+  function sheetTimes() {
+    var out = [], has = false;
+    var add = function (t) { t = Math.max(0, t - 0.02); if (!out.length || t - out[out.length - 1] > 0.3) out.push(t); };
+    this.items.forEach(function (it) {
+      var k = it.s.k;
+      if (k === 'erase' && !has) { add(it.t0); has = true; }
+      if (k === 'turn') { add(it.t0); has = false; }
+    });
+    return out;
+  }
+  Sketch.prototype.sheets = sheetTimes;
+  Pages.prototype.sheets = sheetTimes;
 
   return {
     create: function (canvas, scene, opts) { return scene.kind === 'pages' ? new Pages(canvas, scene, opts) : new Sketch(canvas, scene, opts); }

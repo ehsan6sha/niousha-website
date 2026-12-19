@@ -56,6 +56,10 @@
   "processReplay": "Play again",
   "processPlay": "Watch how it was made",
   "processAlt": "How {title} was made, sketched step by step in a notebook",
+  "filmAria": "The film of {title}: how it was made and where it lives. Tap the right half for the next scene, the left half for the one before; hold to pause.",
+  "filmSkip": "Skip",
+  "filmWatch": "Watch the film",
+  "filmMockup": "Mockup",
   "tapAgain": "Tap again to open",
   "tapAgainClose": "Hide this tip"
 }

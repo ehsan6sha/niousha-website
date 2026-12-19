@@ -1144,6 +1144,9 @@
     S.z += 1;
     w.style.zIndex = String(20 + S.z);
     w.scrollTop = 0;
+    filmStop(true);
+    var playFilm = filmWanted(k);
+    if (playFilm) w.setAttribute('data-filming', ''); // the page waits under the film
     skOpen(w);
     if (home) home.setAttribute('inert', ''); // out of reach of keyboard and screen readers while it is being covered
     var finish = function () {
@@ -1153,6 +1156,7 @@
       S.open = k;
       S.busy = false;
       skGo(w);
+      if (playFilm && S.goal === k) filmStart(w);
     };
     if (byAddress) langTo(k);
     else setAddress(k, fromHome);
@@ -1184,6 +1188,7 @@
     var k = S.open;
     S.goal = null;
     var w = worlds[k];
+    filmStop(true);
     skStop();
     var dd = S.dotBy[k];
     // Go back to where the visitor came from if it is still on screen, else to the dot, else to the centre.
@@ -1263,6 +1268,7 @@
         SK.t = SK.sk.duration; skDraw(); skState('done');
         return;
       }
+      if (w.hasAttribute('data-filming') || (F.on && F.w === w)) { SK.t = SK.sk.duration; skDraw(); skState('done'); return; } // the film plays it; the box keeps the finished mark
       SK.t = 0; skDraw(); skState('ready');
       if (SK.go) skPlay();
     };
@@ -1276,6 +1282,7 @@
   function skGo(w) {
     if (SK.w !== w) return;
     SK.go = true;
+    if (w.hasAttribute('data-filming')) return;
     if (SK.sk && !reduced && !SK.run) skPlay();
   }
   function skStep(dt) {
@@ -1285,9 +1292,364 @@
     if (SK.t >= SK.sk.duration) { SK.run = false; skState('done'); }
   }
   qa('[data-n3="skplay"]').forEach(function (b) {
-    b.addEventListener('click', function () { if (SK.fig && SK.fig.contains(b)) skPlay(); });
+    b.addEventListener('click', function () {
+      var w = S.open ? worlds[S.open] : null;
+      if (!w || !w.contains(b)) return;
+      if (filmOn && filmHas(w)) { filmStart(w, true); return; }
+      if (SK.fig && SK.fig.contains(b)) skPlay();
+    });
   });
-  window.addEventListener('resize', function () { if (SK.sk) { skSize(); skDraw(); } });
+  window.addEventListener('resize', function () { if (SK.sk) { skSize(); skDraw(); } if (F.on) filmLayout(); });
+
+  // ---------------------------------------------------------------- the film a project opens with
+  // Like a reel: a logo's drawing plays full screen and ends on the finished mark; the sketches made on
+  // the way (the drawing at its busiest moments, and any photographed process sheet) burst out from
+  // behind it and cover the screen; then the finished pieces, and the mockups made from the logo, cut
+  // in over them one by one. Then the film shrinks into the box at the top of the page, and the page
+  // comes in. A project without a drawing starts at the pieces. It plays by itself the first time a
+  // project is opened in a visit; the box's button plays it again. A tap on the right half goes on, on
+  // the left half back (mirrored in Farsi), holding it pauses, Skip or Esc lands at once. Visitors who
+  // asked for less motion step through it by hand. ?film=off turns it off (the box behaves as before),
+  // ?film-speed=4 plays it faster (for the tests).
+  var fParams = new URLSearchParams(window.location.search);
+  var filmSpeed = clamp(Number(fParams.get('film-speed')) || 1, 0.25, 50);
+  var filmOn = fParams.get('film') !== 'off';
+  try { if (window.sessionStorage.getItem('n3-film') === 'off') filmOn = false; } catch (err) {}
+  var filmEl = q('[data-n3="film"]');
+  if (!filmEl) filmOn = false;
+  if (!filmOn) root.setAttribute('data-nofilm', ''); // the boxes keep their drawings; a picture's box has nothing to play
+  var fe = filmEl ? {
+    pile: filmEl.querySelector('[data-n3="fpile"]'), stage: filmEl.querySelector('[data-n3="fstage"]'), cv: filmEl.querySelector('[data-n3="fcv"]'),
+    card: filmEl.querySelector('[data-n3="fcard"]'), pic: filmEl.querySelector('[data-n3="fpic"]'), img: filmEl.querySelector('[data-n3="fimg"]'),
+    chip: filmEl.querySelector('[data-n3="fchip"]'), bar: filmEl.querySelector('[data-n3="fbar"]'), live: filmEl.querySelector('[data-n3="flive"]'), skip: filmEl.querySelector('[data-n3="fskip"]')
+  } : {};
+  var PIECE = 0.9, BURST = 0.9; // seconds a piece stays; seconds the sketches take to come out
+  var F = { on: false, w: null, scenes: [], i: 0, t: 0, held: false, manual: false, sk: null, gen: 0, sheets: [], landT: 0, down: null, holdT: 0, wait: 0, segs: [] };
+  function filmScenesOf(w) {
+    var tpl = w.querySelector('template[data-n3="filmlist"]');
+    var root2 = tpl ? (tpl.content || tpl) : null;
+    return {
+      pieces: root2 ? qa('img[data-fp]', root2) : [],
+      photos: root2 ? qa('img[data-sheet]', root2) : []
+    };
+  }
+  function filmHas(w) { return !!(w && (w.getAttribute('data-process') || filmScenesOf(w).pieces.length)); }
+  function seenFilms() { try { return JSON.parse(window.sessionStorage.getItem('n3-film-seen') || '{}') || {}; } catch (err) { return {}; } }
+  function markSeen(k) { try { var s = seenFilms(); s[k] = 1; window.sessionStorage.setItem('n3-film-seen', JSON.stringify(s)); } catch (err) {} }
+  /** Whether opening project k plays its film by itself. */
+  function filmWanted(k) { return filmOn && !reduced && filmHas(worlds[k]) && !seenFilms()[k]; }
+  // fetches a drawing once, for the box and the film alike
+  function sceneAt(url) {
+    if (skScenes[url]) return Promise.resolve(skScenes[url]);
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (scene) { skScenes[url] = scene; return scene; });
+  }
+  function fSide() { return Math.max(120, Math.min(filmEl.clientWidth * 0.9, filmEl.clientHeight * 0.82)); }
+  function filmLayout() {
+    var side = fSide();
+    fe.stage.style.width = side + 'px'; fe.stage.style.height = side + 'px';
+    if (F.sk) { F.sk.size(side, window.devicePixelRatio || 1); filmPaint(); }
+    placeSheets(F.scenes[F.i] && F.scenes[F.i].kind === 'burst' ? clamp(F.t / BURST, 0, 1) : (F.i > F.burstAt ? 1 : 0));
+  }
+  function filmStart(w, byHand) {
+    if (!filmEl || !w) return;
+    filmStop(true);
+    var k = w.getAttribute('data-world');
+    var list = filmScenesOf(w);
+    var url = w.getAttribute('data-process');
+    F.gen += 1;
+    var gen = F.gen;
+    F.on = true; F.w = w; F.i = 0; F.t = 0; F.held = false; F.manual = !!reduced; F.sk = null; F.sheets = []; F.landT = 0; F.wait = 0;
+    F.scenes = [];
+    if (url) { F.scenes.push({ kind: 'draw', d: 9.6 }); F.scenes.push({ kind: 'burst', d: BURST }); }
+    F.burstAt = url ? 1 : -1;
+    list.pieces.forEach(function (img) { F.scenes.push({ kind: 'piece', d: PIECE, src: img }); });
+    markSeen(k);
+    w.setAttribute('data-filming', '');
+    root.setAttribute('data-film', '');
+    filmEl.style.background = w.getAttribute('data-bg') || INK;
+    filmEl.style.color = w.getAttribute('data-fg') || '#ffffff';
+    filmEl.setAttribute('aria-label', w.getAttribute('data-film-aria') || '');
+    filmEl.style.clipPath = '';
+    filmEl.removeAttribute('data-landing');
+    filmEl.toggleAttribute('data-manual', F.manual);
+    filmEl.hidden = false;
+    fe.pile.innerHTML = '';
+    fe.card.removeAttribute('data-on');
+    fe.stage.hidden = !url;
+    fe.stage.style.transform = '';
+    // the progress: one stretch for the drawing and its sketches, one for each piece
+    var nSegs = (url ? 1 : 0) + list.pieces.length;
+    fe.bar.innerHTML = new Array(nSegs + 1).join('<i><b></b></i>');
+    F.segs = qa('b', fe.bar);
+    // the photographed process sheets join the sketches
+    list.photos.forEach(function (ph) {
+      var im = document.createElement('img');
+      im.className = 'n3-fsheet'; im.alt = ''; im.decoding = 'async';
+      im.setAttribute('sizes', '50vw');
+      im.setAttribute('srcset', ph.getAttribute('data-srcset') || '');
+      im.src = ph.getAttribute('data-src');
+      F.sheets.push({ el: im, photo: true });
+    });
+    if (url) {
+      sceneAt(url).then(function (scene) {
+        if (gen !== F.gen) return;
+        F.sk = N3Sketch.create(fe.cv, scene, { rtl: rtl });
+        F.scenes[0].d = F.sk.duration;
+        filmLayout();
+        if (F.manual) { F.t = F.sk.duration; filmPaint(); }
+        makeSheets(scene, gen);
+      }).catch(function () {
+        if (gen !== F.gen) return;
+        // no drawing after all: straight to the pieces
+        F.scenes = F.scenes.filter(function (s) { return s.kind === 'piece'; });
+        F.burstAt = -1; fe.stage.hidden = true;
+        if (F.segs.length > F.scenes.length) { fe.bar.removeChild(fe.bar.firstChild); F.segs = qa('b', fe.bar); }
+        if (!F.scenes.length) filmLand(true); else filmGo(0);
+      });
+    }
+    filmLayout();
+    if (!F.scenes.length) { filmLand(true); return; }
+    filmGo(0);
+    focusEl(filmEl);
+    void byHand;
+  }
+  // the sketches: the drawing at its busiest moments, drawn once into small canvases of their own
+  function makeSheets(scene, gen) {
+    var times = F.sk && F.sk.sheets ? F.sk.sheets() : [];
+    var off = document.createElement('canvas');
+    var sk2 = N3Sketch.create(off, scene, { rtl: rtl });
+    var px = Math.min(720, Math.round(fSide() * Math.min(window.devicePixelRatio || 1, 2) * 0.6));
+    sk2.size(px, 1);
+    var made = times.slice(0, 6).map(function (t) {
+      var c = document.createElement('canvas');
+      c.width = px; c.height = px; c.className = 'n3-fsheet';
+      return { el: c, t: t, sk: sk2 };
+    });
+    // draw them a few at a time while the drawing plays, so no frame takes all of it (flushSheets
+    // draws whatever is left when they are needed)
+    F.todo = made.slice();
+    F.drawOne = function () {
+      var m = F.todo.shift();
+      if (!m) return false;
+      try { sk2.render(m.t, true); m.el.getContext('2d').drawImage(off, 0, 0); } catch (err) {}
+      return true;
+    };
+    var one = function () { if (gen === F.gen && F.drawOne && F.drawOne()) window.setTimeout(one, 60); };
+    window.setTimeout(one, 200);
+    F.sheets = made.map(function (m) { return { el: m.el }; }).concat(F.sheets);
+  }
+  function filmStop(quiet) {
+    if (!F.on) return;
+    F.gen += 1;
+    F.on = false;
+    if (F.holdT) { window.clearTimeout(F.holdT); F.holdT = 0; }
+    if (F.w) F.w.removeAttribute('data-filming');
+    root.removeAttribute('data-film');
+    if (filmEl) { filmEl.hidden = true; filmEl.removeAttribute('data-landing'); filmEl.removeAttribute('data-held'); filmEl.style.clipPath = ''; filmEl.style.opacity = ''; }
+    if (fe.pile) fe.pile.innerHTML = '';
+    if (fe.img) { fe.img.removeAttribute('srcset'); fe.img.removeAttribute('src'); }
+    F.sk = null; F.sheets = []; F.w = null; F.todo = []; F.drawOne = null; F.held = false; F.down = null;
+    void quiet;
+  }
+  // the sketches' places when they cover the screen: a loose grid of tilted sheets, with the finished
+  // page settling among them
+  function sheetSpots(n) {
+    var W = filmEl.clientWidth, H = filmEl.clientHeight;
+    var sz = Math.max(W, H) * 0.46;
+    var cols = Math.max(2, Math.ceil(W / (sz * 0.75))), rows = Math.max(2, Math.ceil(H / (sz * 0.75)));
+    var seed = 7, rnd = function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    var spots = [];
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        spots.push({
+          x: (c + 0.5) * W / cols + (rnd() - 0.5) * sz * 0.24,
+          y: (r + 0.5) * H / rows + (rnd() - 0.5) * sz * 0.24,
+          a: (rnd() - 0.5) * 22, sz: sz * (0.92 + rnd() * 0.16), k: rnd()
+        });
+      }
+    }
+    void n;
+    return spots;
+  }
+  function placeSheets(u) {
+    if (!filmEl || !F.on) return;
+    if (!F.sheets.length || u <= 0) { if (fe.pile) fe.pile.hidden = true; settleStage(0); return; }
+    var spots = sheetSpots();
+    if (!fe.pile.childNodes.length) {
+      while (F.drawOne && F.drawOne()) {} // every sketch drawn before any is copied
+      // fill every place, going round the sketches (never the same one twice in a row)
+      spots.forEach(function (sp, j) {
+        var src = F.sheets[j % F.sheets.length].el;
+        var el = j < F.sheets.length ? src : src.cloneNode(true);
+        if (el.tagName === 'CANVAS' && el !== src) el.getContext('2d').drawImage(src, 0, 0);
+        el.classList.add('n3-fsheet');
+        F.sheets[j % F.sheets.length].copies = (F.sheets[j % F.sheets.length].copies || []).concat([el]);
+        fe.pile.appendChild(el);
+      });
+    }
+    fe.pile.hidden = false;
+    var W = filmEl.clientWidth, H = filmEl.clientHeight;
+    var kids = fe.pile.childNodes;
+    for (var j = 0; j < kids.length; j++) {
+      var sp = spots[j % spots.length];
+      var lag = Math.min(0.35, sp.k * 0.35); // each leaves a moment after the one before
+      var v = reduced ? 1 : clamp((u - lag) / (1 - lag), 0, 1);
+      var e2 = 1 - Math.pow(1 - v, 3);
+      var x = W / 2 + (sp.x - W / 2) * e2, y = H / 2 + (sp.y - H / 2) * e2;
+      var s = 0.55 + 0.45 * e2;
+      kids[j].style.width = sp.sz + 'px';
+      kids[j].style.transform = 'translate(' + (x - sp.sz / 2).toFixed(1) + 'px,' + (y - sp.sz / 2).toFixed(1) + 'px) rotate(' + (sp.a * e2).toFixed(2) + 'deg) scale(' + s.toFixed(3) + ')';
+    }
+    settleStage(u);
+    filmEl.style.setProperty('--dim', (0.42 * clamp((u - 0.4) / 0.6, 0, 1)).toFixed(3));
+  }
+  function settleStage(u) {
+    if (!fe.stage) return;
+    var e2 = reduced ? (u > 0 ? 1 : 0) : 1 - Math.pow(1 - u, 3);
+    fe.stage.style.transform = u > 0 ? 'rotate(' + (-3 * e2).toFixed(2) + 'deg) scale(' + (1 - 0.3 * e2).toFixed(3) + ')' : '';
+    if (u <= 0) filmEl.style.setProperty('--dim', '0');
+  }
+  function filmPaint() {
+    if (!F.sk) return;
+    var s = F.scenes[F.i];
+    try { F.sk.render(s && s.kind === 'draw' ? Math.min(F.t, F.sk.duration) : F.sk.duration); } catch (err) {}
+  }
+  // shows scene i from its start
+  function filmGo(i) {
+    if (!F.on) return;
+    i = clamp(i, 0, F.scenes.length - 1);
+    F.i = i; F.t = 0; F.wait = 0;
+    var s = F.scenes[i];
+    if (F.manual && s.kind === 'draw') F.t = F.sk ? F.sk.duration : 0;
+    filmEl.setAttribute('data-scene', s.kind);
+    filmEl.setAttribute('data-i', String(i));
+    if (s.kind === 'draw') { placeSheets(0); filmPaint(); }
+    else if (s.kind === 'burst') { filmPaint(); placeSheets(F.manual ? 1 : 0); }
+    else { if (F.burstAt >= 0) { filmPaint(); placeSheets(1); } showPiece(s); }
+    if (s.kind !== 'piece') { fe.card.removeAttribute('data-on'); if (fe.live) fe.live.textContent = ''; }
+    // preload the next piece
+    var nx = F.scenes[i + 1];
+    if (nx && nx.kind === 'piece') loadPiece(nx);
+    if (s.kind !== 'piece' && F.scenes[i + 2] && F.scenes[i + 2].kind === 'piece') loadPiece(F.scenes[i + 2]);
+    filmBar();
+  }
+  function loadPiece(s) {
+    if (s.pre) return s.pre;
+    var im = new Image();
+    im.decoding = 'async';
+    im.setAttribute('sizes', '(max-width: 700px) 86vw, 70vh');
+    im.setAttribute('srcset', s.src.getAttribute('data-srcset') || '');
+    im.src = s.src.getAttribute('data-src');
+    s.pre = im;
+    return im;
+  }
+  function showPiece(s) {
+    var im = loadPiece(s);
+    var src = s.src;
+    fe.img.setAttribute('sizes', im.getAttribute('sizes'));
+    fe.img.setAttribute('srcset', im.getAttribute('srcset'));
+    fe.img.src = im.src;
+    fe.img.width = Number(src.getAttribute('data-w')) || 800;
+    fe.img.height = Number(src.getAttribute('data-h')) || 800;
+    fe.pic.classList.toggle('is-tall', src.hasAttribute('data-tall'));
+    fe.chip.hidden = !src.hasAttribute('data-mock');
+    fe.card.setAttribute('data-on', '');
+    fe.card.removeAttribute('data-cut');
+    void fe.card.offsetWidth; // restart the settle
+    fe.card.setAttribute('data-cut', '');
+    if (fe.live) fe.live.textContent = src.getAttribute('data-alt') || ''; // a mockup's alt says it is one
+  }
+  function filmBar() {
+    var seg = F.burstAt >= 0 ? (F.i <= F.burstAt ? 0 : F.i - F.burstAt) : F.i;
+    var s = F.scenes[F.i];
+    var frac;
+    if (!s) frac = 1;
+    else if (F.burstAt >= 0 && F.i <= F.burstAt) {
+      var total = F.scenes[0].d + F.scenes[1].d;
+      frac = ((F.i === 1 ? F.scenes[0].d : 0) + F.t) / total;
+    } else frac = F.t / s.d;
+    for (var j = 0; j < F.segs.length; j++) F.segs[j].style.width = (j < seg ? 100 : j === seg ? clamp(frac, 0, 1) * 100 : 0).toFixed(1) + '%';
+  }
+  function filmNext(dir) {
+    if (!F.on || F.landT) return;
+    var i = F.i;
+    // the drawing and its sketches count as one stretch
+    if (dir > 0) { if (i === 0 && F.burstAt === 1) i = 1; i += 1; }
+    else { i -= 1; if (i === F.burstAt) i = 0; }
+    if (i >= F.scenes.length) { filmLand(); return; }
+    filmGo(Math.max(0, i));
+  }
+  function filmStep(dt) {
+    if (!F.on) return;
+    if (F.landT) { stepLand(); return; }
+    if (F.held || F.manual || document.hidden) return;
+    var s = F.scenes[F.i];
+    if (!s) return;
+    if (s.kind === 'draw' && !F.sk) return; // waits for its drawing
+    if (s.kind === 'piece' && s.pre && !s.pre.complete && F.wait < 1.5) { F.wait += dt; return; } // waits for its picture (a little)
+    F.t += dt * filmSpeed;
+    if (s.kind === 'draw') filmPaint();
+    else if (s.kind === 'burst') placeSheets(clamp(F.t / s.d, 0, 1));
+    if (F.t >= s.d) {
+      if (F.i + 1 >= F.scenes.length) { filmLand(); return; }
+      filmGo(F.i + 1);
+      return;
+    }
+    filmBar();
+  }
+  // lands in the box at the top of the page; then the page comes in
+  function filmLand(now) {
+    if (!F.on || F.landT) return;
+    var w = F.w;
+    var box = w && w.querySelector('.n3-skbox');
+    if (now || reduced || !box) { filmDone(); return; }
+    w.removeAttribute('data-filming'); // the box (and the page) start coming in under it
+    var r = box.getBoundingClientRect(), fr = filmEl.getBoundingClientRect();
+    var top = r.top - fr.top, left = r.left - fr.left;
+    F.landT = performance.now();
+    F.land = { top: top, left: left, right: fr.width - (left + r.width), bottom: fr.height - (top + r.height) };
+    filmEl.setAttribute('data-landing', '');
+    stepLand();
+  }
+  function stepLand() {
+    var u = clamp((performance.now() - F.landT) / (650 / Math.min(filmSpeed, 4)), 0, 1);
+    var e2 = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+    var L = F.land;
+    filmEl.style.clipPath = 'inset(' + (L.top * e2).toFixed(1) + 'px ' + (L.right * e2).toFixed(1) + 'px ' + (L.bottom * e2).toFixed(1) + 'px ' + (L.left * e2).toFixed(1) + 'px round ' + (10 * e2).toFixed(1) + 'px)';
+    filmEl.style.opacity = String(1 - Math.max(0, (u - 0.6) / 0.4));
+    if (u >= 1) filmDone();
+  }
+  function filmDone() {
+    var w = F.w;
+    filmStop(true);
+    if (filmEl) filmEl.style.opacity = '';
+    if (w && S.open === w.getAttribute('data-world')) focusEl(closeBtn);
+  }
+  if (filmEl) {
+    on(fe.skip, 'click', function (e) { e.stopPropagation(); filmLand(); });
+    on(filmEl, 'pointerdown', function (e) {
+      if (!F.on || F.landT || e.target === fe.skip || (e.button !== undefined && e.button > 0)) return;
+      F.down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+      try { filmEl.setPointerCapture(e.pointerId); } catch (err) {} // a hold let go outside the film still ends
+      if (F.holdT) window.clearTimeout(F.holdT);
+      F.holdT = window.setTimeout(function () { F.holdT = 0; if (F.down) { F.held = true; filmEl.setAttribute('data-held', ''); } }, 220);
+    });
+    var lift = function (e, cancel) {
+      if (!F.down || (e && e.pointerId !== F.down.id)) return;
+      var d = F.down;
+      F.down = null;
+      if (F.holdT) { window.clearTimeout(F.holdT); F.holdT = 0; }
+      if (F.held) { F.held = false; filmEl.removeAttribute('data-held'); return; }
+      if (cancel || !e || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 14) return;
+      var fr = filmEl.getBoundingClientRect();
+      var right = e.clientX - fr.left > fr.width / 2;
+      filmNext(right !== rtl ? 1 : -1);
+    };
+    on(filmEl, 'pointerup', function (e) { lift(e, false); });
+    on(filmEl, 'pointercancel', function (e) { lift(e, true); });
+    on(filmEl, 'contextmenu', function (e) { if (F.on) e.preventDefault(); });
+  }
 
   // ---------------------------------------------------------------- bubbles: the pictures inside a world
   function startSim(w) {
@@ -1295,6 +1657,8 @@
     if (!w) return;
     var logo = w.querySelector('.n3-logo img');
     if (logo) hydrate(logo);
+    var boxPic = w.querySelector('.n3-skimg');
+    if (boxPic) hydrate(boxPic);
     var box = w.querySelector('[data-n3="bub"]');
     if (!box) return;
     var all = qa('[data-b]', box);
@@ -1567,6 +1931,11 @@
   });
   on(root, 'pointerleave', function () { S.ptr.on = false; S.dirty = true; });
   on(document, 'keydown', function (e) {
+    if (F.on) {
+      if (e.key === 'Escape') { filmLand(); e.preventDefault(); return; }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { filmNext((e.key === 'ArrowRight') !== rtl ? 1 : -1); e.preventDefault(); return; }
+      if (e.key === ' ' && document.activeElement === filmEl) { F.held = !F.held; filmEl.toggleAttribute('data-held', F.held); e.preventDefault(); return; }
+    }
     if (e.key === 'Escape') { if (S.pv) vClose(); else if (S.open) close(); return; }
     if (S.pv && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       var forward = (e.key === 'ArrowRight') !== rtl;
@@ -1623,6 +1992,7 @@
       if (S.rolling && !S.sraf && !S.open) dropDots(S.rollP);
       if (S.sim) stepSim(dt, t);
       if (SK.run) skStep(dt);
+      if (F.on) filmStep(dt);
       if (S.hintOn) placeHint(); // the dot floats and the page scrolls: the tip keeps beside it
     } catch (err) {}
   };

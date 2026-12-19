@@ -353,10 +353,30 @@ ${r.skills.map((x) => `<div class="n3-row n3-row-s"><span class="n3-role" dir="l
       : '';
     // the drawing of how it was made (content/process/<id>.json): a sketchbook played on opening
     const proc = assets.process && assets.process[it.id];
+    const isLogo = it.category === 'logo';
+    const replay = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.6h4.6"/></svg>`;
+    // The box at the top of the page, which the film lands in: the drawing where there is one, else the
+    // first picture (for a logo, its board), from the same square files as its circle.
+    const first = it.images[0];
     const sketch = proc
-      ? `<figure class="n3-up n3-sk" data-n3="sk" style="animation-delay:.3s"><div class="n3-skbox"><canvas class="n3-skc" data-n3="skc" role="img" aria-label="${e(fill(t.processAlt, { title: tx.title }))}"></canvas><button type="button" class="n3-skplay" data-n3="skplay" aria-label="${e(t.processReplay)}" title="${e(t.processReplay)}" data-watch="${e(t.processPlay)}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.6h4.6"/></svg></button></div><figcaption class="n3-skcap">${e(t.processLabel)}</figcaption></figure>`
-      : '';
-    const logo = !proc && it.logo
+      ? `<figure class="n3-up n3-sk" data-n3="sk" style="animation-delay:.3s"><div class="n3-skbox"><canvas class="n3-skc" data-n3="skc" role="img" aria-label="${e(fill(t.processAlt, { title: tx.title }))}"></canvas><button type="button" class="n3-skplay" data-n3="skplay" aria-label="${e(t.processReplay)}" title="${e(t.processReplay)}" data-watch="${e(t.processPlay)}" data-film-label="${e(t.filmWatch)}">${replay}</button></div><figcaption class="n3-skcap">${e(t.processLabel)}</figcaption></figure>`
+      : first
+        ? `<figure class="n3-up n3-sk n3-skpic" data-n3="sk" style="animation-delay:.3s"><div class="n3-skbox"><img class="n3-skimg" alt="${e(first.alt[lang] || first.alt.en || '')}" data-src="${p}${e(pick(first, 320))}" data-srcset="${e(srcset(squares(first)))}" sizes="(max-width: 700px) 92vw, 300px" width="320" height="320"><button type="button" class="n3-skplay" data-n3="skplay" aria-label="${e(t.filmWatch)}" title="${e(t.filmWatch)}">${replay}</button></div></figure>`
+        : '';
+    // The film's scenes (played by src/app.js): sketches photographed during the design, behind the
+    // pieces; then the pieces, her own first (a logo's board is left out: the drawing ends on it), then
+    // the mockups made from the logo. A <template> keeps every picture from loading until it plays.
+    const sheetIdx = new Set(proc && assets.processSheets && assets.processSheets[it.id] ? assets.processSheets[it.id] : []);
+    const filmImg = (img, attrs) => {
+      const v = img.view[img.view.length - 1];
+      const tall = Number(v.h) / Number(v.w) > 1.6;
+      return `<img ${attrs} data-src="${p}${e(v.src)}" data-srcset="${e(img.view.map((x) => `${p}${x.src} ${x.w}w`).join(', '))}" data-w="${Number(v.w)}" data-h="${Number(v.h)}" data-alt="${e(img.alt[lang] || img.alt.en || '')}"${tall ? ' data-tall="1"' : ''}>`;
+    };
+    const sheets = it.images.map((img, i) => (sheetIdx.has(i) ? filmImg(img, 'data-sheet') : '')).join('');
+    const pieces = it.images.map((img, i) => ((isLogo && i === 0) || sheetIdx.has(i) ? '' : filmImg(img, 'data-fp'))).join('')
+      + (it.mockups || []).map((m) => filmImg(m, 'data-fp data-mock="1"')).join('');
+    const film = `<template data-n3="filmlist">${sheets}${pieces}</template>`;
+    const logo = !proc && !isLogo && it.logo
       ?`<div class="n3-up n3-hide-n n3-logo" style="animation-delay:.36s"><img alt="${e(fill(t.logoAlt, { title: tx.title }))}" width="${Number(it.logo.w) || 100}" height="${Number(it.logo.h) || 50}" data-src="${p}${e(it.logo.src)}"></div>`
       : '';
     const bubbles = it.images.map((img, i) => {
@@ -365,8 +385,8 @@ ${r.skills.map((x) => `<div class="n3-row n3-row-s"><span class="n3-role" dir="l
       const full = img.view[img.view.length - 1];
       return `<button type="button" class="n3-b" data-b="${i}" aria-label="${e(fill(t.openPiece, { alt }))}"><img draggable="false"${img.contain ? ' class="n3-lt"' : ''} alt="${e(alt)}" data-src="${p}${e(pick(img, 320))}" data-srcset="${e(srcset(squares(img)))}" data-full="${p}${e(full.src)}" data-fullset="${e(view)}" data-w="${Number(full.w)}" data-h="${Number(full.h)}" style="animation-delay:${(0.35 + i * 0.08).toFixed(2)}s"></button>`;
     }).join('');
-    return `<section class="n3-world${proc ? ' n3-wsk' : ''}" data-world="${e(it.id)}"${proc ? ` data-process="${p}${e(proc)}"` : ''} data-bg="${bg}" data-fg="${fg}" aria-label="${e(tx.title)}" style="background:${bg};color:${fg}">
-${sketch}<div class="n3-info">
+    return `<section class="n3-world${sketch ? ' n3-wsk' : ''}" data-world="${e(it.id)}"${proc ? ` data-process="${p}${e(proc)}"` : ''} data-bg="${bg}" data-fg="${fg}" data-film-aria="${e(fill(t.filmAria, { title: tx.title }))}" aria-label="${e(tx.title)}" style="background:${bg};color:${fg}">
+${sketch}${film}<div class="n3-info">
 ${logo}<p class="n3-up n3-eyebrow" style="color:${color(it.colors.accent, fg)};animation-delay:.4s">${num(pad2(n))}${label ? ' — ' + e(label) : ''}</p>
 <h2 class="n3-up n3-wtitle" dir="auto" style="animation-delay:.46s${it.colors.title ? ';color:' + color(it.colors.title, fg) : ''}">${e(tx.title)}</h2>
 ${tx.description ? `<p class="n3-up n3-wdesc" dir="auto" style="animation-delay:.52s">${e(tx.description).replace(/\n/g, '<br>')}</p>` : ''}
@@ -392,6 +412,15 @@ ${link ? `<a class="n3-up n3-post" style="animation-delay:.7s" href="${e(link)}"
 </div>
 </div>
 <button type="button" class="n3-pillbtn n3-solid n3-back n3-vclose n3-flip" data-n3="vclose">${ARROW_BACK} ${e(t.backToDots)}</button>
+</div>
+<div class="n3-film" data-n3="film" role="group" tabindex="-1" hidden>
+<div class="n3-fpile" data-n3="fpile" aria-hidden="true"></div>
+<div class="n3-fstage" data-n3="fstage" aria-hidden="true"><canvas class="n3-fcv" data-n3="fcv"></canvas></div>
+<div class="n3-fscrim" aria-hidden="true"></div>
+<figure class="n3-fcard" data-n3="fcard" aria-hidden="true"><div class="n3-fpic" data-n3="fpic"><img class="n3-fimg" data-n3="fimg" alt="" draggable="false"></div><span class="n3-fchip" data-n3="fchip">${e(t.filmMockup)}</span></figure>
+<div class="n3-fbar" data-n3="fbar" aria-hidden="true"></div>
+<p class="n3-sr" data-n3="flive" aria-live="polite"></p>
+<button type="button" class="n3-pillbtn n3-solid n3-back n3-fskip" data-n3="fskip">${e(t.filmSkip)}</button>
 </div>
 <button type="button" class="n3-chrome n3-close n3-solid n3-back n3-flip" data-n3="close">${ARROW_BACK} ${e(t.backToName)}</button>
 <div class="n3-chrome n3-dock" role="group" aria-label="${e(t.dockAria)}">
