@@ -120,6 +120,37 @@ last page and a button to watch it. The drawing is fetched only when its project
   it, popping in, rubbed out, and the page turning; see the top of that script).
 - For tests, `?sketch-speed=4` in the address plays it four times faster.
 
+### How a project page plays (the film)
+
+The first time a project is opened in a visit, it plays as a short film on the project's colour,
+the way a studio shows a logo on Instagram:
+
+1. **How it was made** (projects with a drawing): the sketchbook plays full screen.
+2. **The sketches burst out** from behind the finished mark and cover the screen, tilted and
+   overlapping, then dim to become the background. They are the drawing's pages, each at its
+   busiest moment, plus any photographed sheet among her pictures (a drawing names those with
+   `"photos": [2]`, counted from 0; that picture then leaves the pieces).
+3. **The pieces**, one by one, about 0.9 s each: her own pictures (a logo project leaves out its
+   first picture, the logo board), then the mockups. Tall story pictures sit in a phone frame.
+   Projects without a drawing start here.
+4. **It lands** in the box at the top of the page (the finished mark, or the first picture), and
+   the title, text and round pieces come in. The box's ▶ button plays it again.
+
+A visitor can tap the right half to go on and the left half to go back (the other way round on
+the Farsi page), hold to pause, press **Skip** or Escape to land at once, and use the arrow keys.
+Visitors who asked for less motion get no film by itself; the ▶ button lets them step through it.
+`?film=off` in the address turns it off; `?film-speed=4` plays it four times faster (for tests).
+
+**Mockups.** `node scripts/make-mockups.mjs` puts each logo on a few objects (a tote bag, a paper
+bag, a box, a sign, a bottle, a coffee pouch) and writes them to `content/mockups/<project
+address>/` with a `meta.json` of alt texts. The marks are hers, unchanged: the outlines her
+drawings end on, or the logo board with its white taken out. The objects are drawn in that script
+in HTML and CSS and photographed by the browser the tests use; nothing is downloaded. Every mockup
+carries a «ماکت» / "Mockup" label in the film and says so in its alt text, and none of them is
+among the round pieces. Run it again with a project's address (`node scripts/make-mockups.mjs
+tabesh`) after changing its objects; the table of objects per project is near the end of the
+script.
+
 ## Updating the resume
 
 Replace `content/resume.pdf` (GitHub: open the file, *Add file → Upload files*, same name) and

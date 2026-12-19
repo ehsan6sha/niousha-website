@@ -164,3 +164,29 @@ then letter and circle together. Under 10 seconds (9.6 s).
   eraser, even-odd fill for rings, and a shape that reuses another's outline (`same`).
 - The frame is embedded in the drawing file as a webp (about 42 KB); the drawing itself stays
   under 40 KB, the whole file under 100 KB. It is fetched only when the project opens.
+
+## Addendum (2026-12-19): the project page as a film, and mockups
+
+Asked for by the user, after a reel by a design studio: a project should open like that reel. The
+logo's drawing plays full screen; when it ends, the sketches come out from behind the finished
+logo and fill the screen as the background; then the objects made with the logo appear on that
+background one by one. Projects without a drawing start at the objects. Then the film shrinks into
+the box at the top of the page and the page follows as before.
+
+- Every project gets the box (a drawing's finished mark, or the first picture), with a button to
+  watch again. It plays by itself once per project per visit (sessionStorage); never by itself
+  for visitors who asked for less motion, who step through it by hand.
+- Sketches: the drawing rendered at the moment before each erase and each page turn, without the
+  hand, plus any photographed process sheet the drawing names in `"photos"`; the pile is a seeded
+  jittered grid that covers any screen shape, dimmed under the pieces.
+- Pieces: her pictures (a logo project leaves out its board, which the box shows), 0.9 s each,
+  stories in a phone frame; then the mockups, each labelled «ماکت» / "Mockup" and saying so in
+  its alt text. Mockups are never among the bubbles.
+- Controls like a story: segments, tap halves (mirrored in Farsi), hold to pause, Skip / Escape,
+  arrow keys, a polite live region with each piece's alt.
+- Mockups (logo projects only) are drawn by `scripts/make-mockups.mjs` in HTML/CSS and
+  photographed by the tests' Chromium; the marks are her own outlines or her board keyed off
+  white; nothing downloaded. Published as two webp sizes, each well under 150 KB.
+- Length: the drawing stays under 10 s; the whole film runs longer (Parastoo about 14 s with four
+  pieces); Skip is always there.
+- `?film=off` turns it off (the existing browser tests run with it off); `?film-speed=N` for tests.
