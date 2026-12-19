@@ -133,8 +133,10 @@ is drawn, within the look approved from the stills.
 
 The two Tabesh logos became two projects: Tabesh (the swirl, above) and Tabesh Gold Gallery
 (the table mark, designed with AI, in the slot Watchtyme had, which is hidden). The table mark's
-drawing shows its thinking over four pages, one per row of its process sheet (the dot, the frame,
-the table, the name), under 10 seconds (9.6 s, the natural pace sped up evenly).
+drawing shows its thinking over five pages: the frame, the table, the name (the cuts and two
+diamond dots), then last the dots turned into sparkles close up, and the finished mark; under 10
+seconds (9.6 s, the natural pace sped up evenly). The dots-to-sparkles step was first put at the
+start (the order of the process sheet's rows); the user corrected it to the end.
 
 - Source: the design chat's own vector drawings of each step (board Round 35, "Design process"),
   copied into `scripts/process-sources/`, so each page shows the shapes as they were drawn.

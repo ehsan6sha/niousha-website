@@ -98,12 +98,12 @@ last page and a button to watch it. The drawing is fetched only when its project
   places and the timing are at the end of that script; `LENGTH` is the whole motion in seconds.
 - Tabesh Gold Gallery (the table mark, designed with AI): `node scripts/make-process-tabesh-gold-gallery.mjs`
   makes it from the design chat's own drawings of each step
-  (`scripts/process-sources/tabesh-gold-gallery.board.json`). It takes four pages, one per row of
-  the process sheet: a sparkle pencilled beside the diamond dots, the diamonds rubbed out and two
-  gold sparkles set in their place; the step-cut tablet and
+  (`scripts/process-sources/tabesh-gold-gallery.board.json`). Five pages: the step-cut tablet and
   the oval pencilled over each other and their shared outline inked as the frame; the steps
-  pencilled inside it, only the table inked, the steps rubbed out and the gold edge added; then,
-  on a navy page, the eraser cuts the two gaps that leave ت and the sparkles go in. The pace is at
+  pencilled inside it, only the table inked, the steps rubbed out and the gold edge added; on a
+  navy page the eraser cuts the two gaps that leave ت and two diamond dots go in the side cut;
+  then, last, the dot close up: a sparkle pencilled beside the diamonds, the diamonds rubbed out
+  and two gold sparkles set in their place; and the finished mark. The pace is at
   the end of the script, sped up evenly to `LENGTH` seconds.
 - Parastoo Dance Studio: `node scripts/make-process-parastoo-dance-studio.mjs` makes it from the
   logo picture (`content/posts/parastoo-dance-studio/00.png`) and a frame of the studio's reel on
