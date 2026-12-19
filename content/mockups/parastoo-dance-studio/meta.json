@@ -1,0 +1,19 @@
+{
+  "note": "Made by scripts/make-mockups.mjs: her mark on objects drawn there. Shown in the film after her own pieces, marked as mockups.",
+  "items": [
+    {
+      "file": "01-tote.jpg",
+      "alt": {
+        "en": "Mockup: the Parastoo mark printed on a canvas tote bag",
+        "fa": "ماکت: نشان پرستو چاپ‌شده روی کیف پارچه‌ای"
+      }
+    },
+    {
+      "file": "02-studio-wall.jpg",
+      "alt": {
+        "en": "Mockup: the Parastoo mark as gold letters on the studio’s green wall",
+        "fa": "ماکت: نشان پرستو با حروف طلایی روی دیوار سبز استودیو"
+      }
+    }
+  ]
+}

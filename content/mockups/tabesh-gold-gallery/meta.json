@@ -1,0 +1,19 @@
+{
+  "note": "Made by scripts/make-mockups.mjs: her mark on objects drawn there. Shown in the film after her own pieces, marked as mockups.",
+  "items": [
+    {
+      "file": "01-paper-bag.jpg",
+      "alt": {
+        "en": "Mockup: the Tabesh Gold Gallery mark in gold foil on a navy paper shopping bag",
+        "fa": "ماکت: نشان گالری طلای تابش با فویل طلایی روی کیسه‌ی خرید کاغذی سرمه‌ای"
+      }
+    },
+    {
+      "file": "02-shop-sign.jpg",
+      "alt": {
+        "en": "Mockup: the Tabesh Gold Gallery mark on a navy sign hanging outside the shop",
+        "fa": "ماکت: نشان گالری طلای تابش روی تابلوی سرمه‌ای آویخته بیرون مغازه"
+      }
+    }
+  ]
+}

@@ -71,6 +71,19 @@ test.describe('the film a project opens with', () => {
     await expect(film(page)).toHaveAttribute('data-scene', 'piece');
   });
 
+  test('her pieces come first, then the mockups, each labelled as one', async ({ page }) => {
+    await page.goto('real/en/?film-speed=0.25#melino-coffee');
+    await expect(film(page)).toHaveAttribute('data-i', '0');
+    await expect(page.locator('[data-n3="fcard"]')).toBeVisible();
+    await expect(page.locator('[data-n3="fchip"]')).toBeHidden();
+    const last = String(await film(page).evaluate((el) => el.querySelectorAll('[data-n3="fbar"] > *').length - 1));
+    for (let i = 0; i < 6 && (await film(page).getAttribute('data-i')) !== last; i++) await tapAt(page, 0.8);
+    await expect(film(page)).toHaveAttribute('data-i', last);
+    await expect(page.locator('[data-n3="fchip"]')).toBeVisible();
+    await expect(page.locator('[data-n3="fchip"]')).toHaveText('Mockup');
+    await expect(page.locator('[data-n3="flive"]')).toContainText('Mockup');
+  });
+
   test('a project without a drawing starts at its pieces, on its own colour', async ({ page }) => {
     await page.goto('real/en/?film-speed=0.5#melino-coffee');
     await expect(film(page)).toBeVisible();

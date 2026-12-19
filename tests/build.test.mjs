@@ -87,6 +87,7 @@ test('only images that a project uses are copied', async () => {
     for (const img of it.images) { Object.values(img.sq).forEach((f) => used.add(path.basename(f))); img.view.forEach((v) => used.add(path.basename(v.src))); }
     if (it.logo) used.add(path.basename(it.logo.src));
   }
+  for (const f of await mockupFiles()) used.add(f);
   assert.deepEqual((await readdir(path.join(out, 'media'))).sort(), [...used].sort());
 });
 
@@ -212,4 +213,39 @@ test('the drawings of how the logos were made (two Tabesh, Parastoo) are publish
   }
   const script = (await readdir(path.join(out, 'assets'))).find((f) => /^app\.[0-9a-f]+\.js$/.test(f));
   assert.ok((await readFile(path.join(out, 'assets', script), 'utf8')).includes('var N3Sketch'));
+});
+// ---- the mockups a logo's film ends with (content/mockups/<id>/, made by scripts/make-mockups.mjs) ----
+
+const sectionOf = (html, id) => { const at = html.indexOf(`data-world="${id}"`); return html.slice(at, html.indexOf('</section>', at)); };
+async function mockupFiles() {
+  const names = [];
+  for (const page of ['index.html', 'en/index.html']) {
+    const html = await readFile(path.join(out, page), 'utf8');
+    for (const m of html.matchAll(/<img data-fp data-mock="1"[^>]*>/g)) for (const s of m[0].matchAll(/media\/([^" ,]+\.webp)/g)) names.push(s[1]);
+  }
+  return [...new Set(names)];
+}
+
+test('each logo project ends its film with the mockups made for it: small pictures, said to be mockups in both languages', async () => {
+  const dir = path.join(root, 'content', 'mockups');
+  const ids = (await readdir(dir)).sort();
+  assert.deepEqual(ids, ['melino-coffee', 'nirvana-home-gym', 'parastoo-dance-studio', 'tabesh', 'tabesh-gold-gallery']);
+  for (const [page, word] of [['index.html', 'ماکت'], ['en/index.html', 'Mockup']]) {
+    const html = await readFile(path.join(out, page), 'utf8');
+    for (const id of ids) {
+      const meta = JSON.parse(await readFile(path.join(dir, id, 'meta.json'), 'utf8'));
+      const mocks = [...sectionOf(html, id).matchAll(/<img data-fp data-mock="1"[^>]*>/g)].map((m) => m[0]);
+      assert.equal(mocks.length, meta.items.length, `${page}: ${id}`);
+      for (const tag of mocks) {
+        assert.ok(/data-alt="[^"]*/.exec(tag)[0].includes(word), `${page}: ${id}: ${tag}`);
+        for (const s of tag.matchAll(/media\/[^" ,]+\.webp/g)) {
+          const size = (await stat(path.join(out, s[0]))).size;
+          assert.ok(size <= 150 * 1024, `${s[0]} is ${size} bytes`);
+        }
+      }
+    }
+  }
+  // the other projects have none
+  const en = await readFile(path.join(out, 'en', 'index.html'), 'utf8');
+  assert.equal((en.match(/data-mock="1"/g) || []).length, (await Promise.all(ids.map(async (id) => JSON.parse(await readFile(path.join(dir, id, 'meta.json'), 'utf8')).items.length))).reduce((a, b) => a + b, 0));
 });

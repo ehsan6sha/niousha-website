@@ -116,6 +116,35 @@ export async function build({ root, outDir, contentRoot, log = console.log, year
     await copyFile(source, path.join(out, rel));
   }
 
+  // The mockups made for a logo (content/mockups/<id>/, by scripts/make-mockups.mjs): the last part
+  // of its film, never among its own pieces. Each picture is published in two sizes.
+  const mockDir = path.join(from, 'content', 'mockups');
+  if (await exists(mockDir)) {
+    for (const id of (await readdir(mockDir)).sort()) {
+      const it = portfolio.items.find((x) => x.id === id);
+      if (!it) continue;
+      const meta = await readJson(path.join(mockDir, id, 'meta.json'));
+      it.mockups = [];
+      for (const m of meta.items) {
+        if (!m.alt || !m.alt.en || !m.alt.fa) throw new Error(`content/mockups/${id}/meta.json: ${m.file} needs an alt text in English and in Farsi`);
+        const buffer = await readFile(path.join(mockDir, id, m.file));
+        const info = await sharp(buffer).metadata();
+        const hash = short(buffer);
+        const view = [];
+        for (const size of [900, 1600]) {
+          const scale = Math.min(1, size / Math.max(info.width, info.height));
+          const w = Math.round(info.width * scale);
+          const h = Math.round(info.height * scale);
+          if (view.some((v) => v.w === w)) continue;
+          const src = `media/mk-${hash}-v${size}.webp`;
+          await writeFile(path.join(out, src), await sharp(buffer).resize(w, h, { fit: 'fill' }).webp({ quality: 80, effort: 5 }).toBuffer());
+          view.push({ w, h, src });
+        }
+        it.mockups.push({ alt: m.alt, w: info.width, h: info.height, view });
+      }
+    }
+  }
+
   // How a project was made (content/process/<id>.json, made by a scripts/make-process-*.mjs), for
   // the projects that have one; each is fetched only when its project is opened.
   const sketches = {};

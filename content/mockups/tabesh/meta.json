@@ -1,0 +1,19 @@
+{
+  "note": "Made by scripts/make-mockups.mjs: her mark on objects drawn there. Shown in the film after her own pieces, marked as mockups.",
+  "items": [
+    {
+      "file": "01-jewellery-box.jpg",
+      "alt": {
+        "en": "Mockup: the Tabesh mark in gold foil on the lid of a navy jewellery box",
+        "fa": "ماکت: نشان تابش با فویل طلایی روی درِ جعبه‌ی جواهر سرمه‌ای"
+      }
+    },
+    {
+      "file": "02-paper-bag.jpg",
+      "alt": {
+        "en": "Mockup: the Tabesh mark on a sand-coloured paper shopping bag",
+        "fa": "ماکت: نشان تابش روی کیسه‌ی خرید کاغذی به رنگ شنی"
+      }
+    }
+  ]
+}

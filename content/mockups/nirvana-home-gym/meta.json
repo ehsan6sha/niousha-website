@@ -1,0 +1,19 @@
+{
+  "note": "Made by scripts/make-mockups.mjs: her mark on objects drawn there. Shown in the film after her own pieces, marked as mockups.",
+  "items": [
+    {
+      "file": "01-bottle.jpg",
+      "alt": {
+        "en": "Mockup: the Nirvana Home Gym mark printed on a white sports bottle",
+        "fa": "ماکت: نشان باشگاه خانگی نیروانا چاپ‌شده روی قمقمه‌ی ورزشی سفید"
+      }
+    },
+    {
+      "file": "02-gym-tote.jpg",
+      "alt": {
+        "en": "Mockup: the Nirvana Home Gym mark printed in white on a teal tote bag",
+        "fa": "ماکت: نشان باشگاه خانگی نیروانا به رنگ سفید روی کیف پارچه‌ای سبزآبی"
+      }
+    }
+  ]
+}
