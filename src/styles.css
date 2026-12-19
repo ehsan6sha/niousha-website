@@ -248,8 +248,27 @@ html[dir="rtl"] .n3-catsel{padding:0 14px 0 30px;background-position:left 12px c
 .n3-b[data-more]::after{content:attr(data-more);position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:rgba(18,20,19,.62);color:#ffffff;font-family:var(--f-display);font-weight:700;font-size:clamp(18px,2.4cqw,30px);pointer-events:none}
 .n3-world.n3-open .n3-b img{animation:n3-pop .7s cubic-bezier(.3,1.5,.5,1) both}
 .n3-world.n3-open .n3-up{animation:n3-up .7s cubic-bezier(.2,.7,.2,1) both}
-
-/* ---- resume ---- */
+/* the sketchbook: how the project was made (src/sketch.js draws it) */
+/* on a wide screen it heads the picture side, the bubbles below it; the text keeps its column */
+.n3-wsk{grid-template-rows:auto minmax(0,1fr);grid-template-areas:"info sk" "info bub"}
+.n3-wsk .n3-info{grid-area:info}
+.n3-wsk .n3-bub{grid-area:bub}
+.n3-sk{grid-area:sk;justify-self:start;margin:0;display:flex;flex-direction:column;gap:6px;width:min(300px,34cqh)}
+.n3-skbox{position:relative;width:100%;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:#f5f0e6;box-shadow:0 18px 40px -22px rgba(0,0,0,.55)}
+.n3-skc{display:block;width:100%;height:100%}
+.n3-skplay{position:absolute;bottom:8px;inset-inline-end:8px;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:rgba(29,43,69,.86);color:#ffffff;cursor:pointer;transition:opacity .3s}
+.n3-skplay:focus-visible{outline:2px solid #ffffff;outline-offset:2px}
+.n3-sk[data-state="playing"] .n3-skplay{opacity:.4}
+.n3-sk[data-state="playing"] .n3-skplay:hover,.n3-sk[data-state="playing"] .n3-skplay:focus-visible{opacity:1}
+.n3-sk[data-state="loading"] .n3-skplay{visibility:hidden}
+.n3-sk[data-state="error"]{display:none}
+.n3-skcap{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;opacity:.8}
+html[lang="fa"] .n3-skcap{letter-spacing:0;text-transform:none;font-size:13px}
+/* on a shorter wide screen there is no room above the bubbles: it stands between the text and them */
+@container n3 (min-width:861px) and (max-height:879px){
+.n3-wsk{grid-template-columns:minmax(280px,34cqw) auto minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"info sk bub"}
+.n3-wsk .n3-sk{align-self:center;width:min(300px,44cqh)}
+}/* ---- resume ---- */
 .n3-res{box-sizing:border-box;min-height:100cqh;padding:clamp(36px,6cqh,64px) clamp(20px,3.9cqw,56px) 0;position:relative;background:#4b665e;color:#f3efe6}
 .n3-resbar{max-width:1240px;margin:0 auto clamp(28px,5cqh,48px);display:flex;justify-content:flex-end}
 .n3-dl,.n3-soc{border-color:#f3efe6;color:#f3efe6;transition:background-color .25s ease,color .25s ease}
@@ -368,6 +387,9 @@ html[lang="fa"] .n3-when{white-space:nowrap}
 .n3-root[data-tap] .n3-dot.is-hot .n3-tag{display:block;top:calc(50% + 60px);font-size:12px;padding:6px 10px}
 .n3-world{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);align-items:start;padding:80px 20px 86px;gap:10px;overflow-y:auto}
 .n3-info{gap:10px}
+/* on a phone it comes first, above the title */
+.n3-wsk{grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"sk" "info" "bub"}
+.n3-sk{width:min(320px,100%)}
 .n3-bub{min-height:max(300px,42cqh)}
 .n3-resbar{justify-content:flex-start}
 .n3-megrid{grid-template-columns:minmax(0,1fr)}

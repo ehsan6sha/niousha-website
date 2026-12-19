@@ -82,6 +82,24 @@ Commit and push; the site rebuilds. The nine starter projects in `content/posts/
 this. **Delete a starter folder once the same project is on Instagram with `#portfolio`,**
 otherwise it appears twice.
 
+### How it was made (the sketchbook)
+
+A project can show how it was made: a small sketchbook at the top of its page (above the title on
+a phone, heading the pictures on a wide screen) that plays when the project opens, about 10
+seconds, with a button to play it again. Visitors who asked their device for less motion see the
+last page and a button to watch it. The drawing is fetched only when its project is opened.
+
+- It is the file `content/process/<project address>.json`; a project without one has no sketchbook.
+- So far only Tabesh has one: `node scripts/make-process-tabesh.mjs` makes it from the logo
+  picture (`content/posts/tabesh/00.png`). The word تابش is written by hand with a calligraphy
+  marker (strokes first, then the dots), the dots are ringed in pencil and erased, the word is
+  pinned at its centre and turned a quarter three times (each turn leaves a light pencil trace),
+  then the page turns and the four arms are inked together on a clean page. The order, the dots'
+  places and the timing are at the end of that script; `LENGTH` is the whole motion in seconds.
+- `src/sketch.js` draws any such file; another project needs its own script that writes the same
+  kind of file (the outline of the ink, the pen's path through it, the dots and the steps).
+- For tests, `?sketch-speed=4` in the address plays it four times faster.
+
 ## Updating the resume
 
 Replace `content/resume.pdf` (GitHub: open the file, *Add file → Upload files*, same name) and

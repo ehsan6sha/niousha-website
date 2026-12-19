@@ -1,6 +1,6 @@
 // Builds the static site into an output folder. No network access: everything comes from the repo.
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import { renderPage } from '../../src/template.mjs';
@@ -51,7 +51,8 @@ export async function build({ root, outDir, contentRoot, log = console.log, year
 
   // Stylesheet and script, named by content so a new deploy is never served stale.
   const css = await readFile(path.join(root, 'src', 'styles.css'));
-  const js = await readFile(path.join(root, 'src', 'app.js'));
+  // the sketchbook player (src/sketch.js) goes in front of the page's script, in one file
+  const js = Buffer.concat([await readFile(path.join(root, 'src', 'sketch.js')), Buffer.from('\n'), await readFile(path.join(root, 'src', 'app.js'))]);
   const cssName = `assets/styles.${short(css)}.css`;
   const jsName = `assets/app.${short(js)}.js`;
   await writeFile(path.join(out, cssName), css);
@@ -115,8 +116,25 @@ export async function build({ root, outDir, contentRoot, log = console.log, year
     await copyFile(source, path.join(out, rel));
   }
 
+  // How a project was made (content/process/<id>.json, made by a scripts/make-process-*.mjs), for
+  // the projects that have one; each is fetched only when its project is opened.
+  const sketches = {};
+  const procDir = path.join(from, 'content', 'process');
+  const ids = new Set(portfolio.items.map((it) => it.id));
+  if (await exists(procDir)) {
+    for (const file of (await readdir(procDir)).filter((f) => f.endsWith('.json')).sort()) {
+      const id = file.slice(0, -5);
+      if (!ids.has(id)) continue;
+      const body = Buffer.from(JSON.stringify(await readJson(path.join(procDir, file))));
+      const name = `assets/process/${id}.${short(body)}.json`;
+      await mkdir(path.join(out, 'assets', 'process'), { recursive: true });
+      await writeFile(path.join(out, name), body);
+      sketches[id] = name;
+    }
+  }
+
   const assets = {
-    css: cssName, js: jsName, lid: 'assets/lid.webp', deck: 'assets/deck.webp', table: 'assets/table.webp', phoneBack: 'assets/phone-back.webp', favicon: 'assets/favicon.svg', fonts, resumePdf,
+    css: cssName, js: jsName, lid: 'assets/lid.webp', deck: 'assets/deck.webp', table: 'assets/table.webp', phoneBack: 'assets/phone-back.webp', favicon: 'assets/favicon.svg', fonts, resumePdf, process: sketches,
     portrait: { src: portraitSet[portraitSet.length - 1].src, srcset: portraitSet.map((x) => `${x.src} ${x.w}w`).join(', ') },
   };
   const pages = [];

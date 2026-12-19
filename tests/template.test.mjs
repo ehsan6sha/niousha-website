@@ -449,3 +449,22 @@ test('the sticker sheet on the table carries the colours of the projects on the 
   const colours = cells.map((c) => (/background:(#[0-9a-f]{6})/i.exec(c) || [])[1]).filter(Boolean);
   assert.deepEqual(colours, ['#111111', '#222222']); // the other ten cells are empty: stickers already used, or projects still to come
 });
+
+test('a project with a drawing of how it was made shows the sketchbook before its text, with a replay button', () => {
+  const list = [item(1), item(2)];
+  const withSketch = { ...assets, process: { p1: 'assets/process/p1.0123456789.json' } };
+  for (const lang of ['en', 'fa']) {
+    const t = lang === 'fa' ? fa : en;
+    const html = renderPage({ lang, config, items: list, resume, strings: t, slots, lockup, assets: withSketch, year: 2026 });
+    const world = (id) => new RegExp(`<section class="n3-world[^"]*" data-world="${id}"[^>]*>[\\s\\S]*?</section>`).exec(html)[0];
+    const p1 = world('p1');
+    assert.match(p1, /^<section class="n3-world n3-wsk"[^>]* data-process="(\.\.\/)?assets\/process\/p1\.0123456789\.json"/, lang);
+    const info = /^<section[^>]*>\s*([\s\S]*?)<div class="n3-info">/.exec(p1)[1];
+    assert.match(info, /^<figure class="[^"]*\bn3-sk\b/, `${lang}: the sketchbook comes before the text`);
+    assert.match(info, /<canvas[^>]*data-n3="skc"/);
+    assert.ok(info.includes(`data-n3="skplay"`) && info.includes(`aria-label="${t.processReplay}"`), lang);
+    assert.ok(info.includes(t.processLabel), lang);
+    assert.ok(!/data-process|n3-sk/.test(world('p2')), `${lang}: a project without a drawing has no sketchbook`);
+  }
+  assert.ok(!page('en', list).includes('data-process'), 'no drawings, no sketchbook');
+});

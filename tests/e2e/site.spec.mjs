@@ -1763,3 +1763,134 @@ test.describe('reduced motion', () => {
     await expect(page.locator(`${screenOf(info)} .n3-tile:not([hidden])`).first()).toBeVisible();
   });
 });
+
+// The Tabesh project (real site) has a drawing of how it was made: a sketchbook that plays on opening.
+test.describe('how it was made', () => {
+  const sk = (page) => page.locator('[data-world="tabesh"] [data-n3="sk"]');
+  /** The colour of the sketchbook's canvas at a point of the drawing (logo picture pixels). */
+  const colourAt = (page, x, y) => page.evaluate(([x, y]) => {
+    const c = document.querySelector('[data-world="tabesh"] [data-n3="skc"]');
+    // the scene shows the square 60..1140 of the logo picture
+    const px = Math.round(((x - 60) / 1080) * c.width), py = Math.round(((y - 60) / 1080) * c.height);
+    return Array.from(c.getContext('2d').getImageData(px, py, 1, 1).data);
+  }, [x, y]);
+  const isInk = ([r, g, b]) => r < 90 && g < 100 && b < 130; // the navy of the finished mark
+  const isSand = ([r, g, b]) => Math.abs(r - 212) < 18 && Math.abs(g - 198) < 18 && Math.abs(b - 172) < 18; // the clean second page, #d4c6ac
+
+  test('the drawing is fetched only when its project opens, then plays to the finished mark', async ({ page }) => {
+    const problems = watchProblems(page);
+    const fetched = [];
+    page.on('request', (r) => { if (r.url().includes('/assets/process/')) fetched.push(r.url()); });
+    await page.goto('real/?sketch-speed=8');
+    await page.waitForTimeout(1500);
+    expect(fetched).toEqual([]);
+    await page.locator('.n3-it[data-k="dr-mirmojarabian"]').click();
+    await worldReady(page, 'dr-mirmojarabian');
+    expect(fetched).toEqual([]); // a project without one fetches nothing
+    await page.locator('[data-n3="close"]').click();
+    await expect(page.locator('.n3-world.n3-open')).toHaveCount(0);
+    await page.locator('.n3-it[data-k="tabesh"]').click();
+    await worldReady(page, 'tabesh');
+    await expect(sk(page)).toHaveAttribute('data-state', 'playing');
+    await expect(sk(page)).toHaveAttribute('data-state', 'done', { timeout: 10000 });
+    expect(fetched).toHaveLength(1);
+    expect(isInk(await colourAt(page, 600, 300))).toBe(true); // the top arm
+    expect(isInk(await colourAt(page, 896, 600))).toBe(true); // the same arm turned a quarter
+    expect(isSand(await colourAt(page, 150, 150))).toBe(true);
+    expect(problems).toEqual([]);
+  });
+
+  test('its button plays it again from the start', async ({ page }) => {
+    await page.goto('real/?sketch-speed=8#tabesh');
+    await worldReady(page, 'tabesh');
+    await expect(sk(page)).toHaveAttribute('data-state', 'done', { timeout: 10000 });
+    const button = sk(page).locator('[data-n3="skplay"]');
+    const box = await button.boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(43.5); // 44px (Firefox measures 43.99998)
+    expect(box.height).toBeGreaterThanOrEqual(43.5);
+    await button.click();
+    await expect(sk(page)).toHaveAttribute('data-state', 'playing');
+    expect(isSand(await colourAt(page, 600, 300))).toBe(false); // back on the first page, the arm not yet bold on sand
+    await expect(sk(page)).toHaveAttribute('data-state', 'done', { timeout: 10000 });
+  });
+
+  test('closing the project stops it, and opening it again starts it from the beginning', async ({ page }) => {
+    const problems = watchProblems(page);
+    await page.goto('real/?sketch-speed=0.5#tabesh');
+    await worldReady(page, 'tabesh');
+    await expect(sk(page)).toHaveAttribute('data-state', 'playing');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.n3-world.n3-open')).toHaveCount(0);
+    await expect(sk(page)).toHaveAttribute('data-state', 'stopped');
+    await page.locator('.n3-it[data-k="tabesh"]').click();
+    await worldReady(page, 'tabesh');
+    await expect(sk(page)).toHaveAttribute('data-state', 'playing');
+    expect(problems).toEqual([]);
+  });
+
+  test('it waits while a picture is open full size', async ({ page }) => {
+    await page.goto('real/?sketch-speed=4#tabesh');
+    await worldReady(page, 'tabesh');
+    await expect(sk(page)).toHaveAttribute('data-state', 'playing');
+    await page.locator('.n3-world.n3-open .n3-b[data-b="0"]').dispatchEvent('click');
+    await expect(page.locator('[data-n3="view"]')).toHaveClass(/n3-open/);
+    await page.waitForTimeout(3500); // longer than the whole drawing at this speed
+    await expect(sk(page)).toHaveAttribute('data-state', 'playing');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-n3="view"]')).not.toHaveClass(/n3-open/);
+    await expect(sk(page)).toHaveAttribute('data-state', 'done', { timeout: 10000 });
+  });
+
+  test('visitors who asked for less motion see the finished mark and a button to watch it', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('real/#tabesh');
+    await worldReady(page, 'tabesh');
+    await expect(sk(page)).toHaveAttribute('data-state', 'done');
+    expect(isInk(await colourAt(page, 600, 300))).toBe(true);
+    const button = sk(page).locator('[data-n3="skplay"]');
+    await expect(button).toHaveAttribute('aria-label', 'تماشای روند ساخت');
+    await button.click();
+    await expect(sk(page)).toHaveAttribute('data-state', 'playing');
+  });
+
+  test('on the English page it is labelled in English and sits above the title on a phone, beside the text on a wide screen', async ({ page }, info) => {
+    await page.goto('real/en/?sketch-speed=8#tabesh');
+    await worldReady(page, 'tabesh');
+    await expect(sk(page).locator('.n3-skcap')).toHaveText('How it was made');
+    await expect(sk(page).locator('[data-n3="skplay"]')).toHaveAttribute('aria-label', 'Play again');
+    const s = await sk(page).boundingBox();
+    const title = await page.locator('[data-world="tabesh"] .n3-wtitle').boundingBox();
+    if (isPhone(info)) expect(s.y + s.height).toBeLessThanOrEqual(title.y);
+    else expect(s.x).toBeGreaterThanOrEqual(title.x + title.width);
+    // the whole text stays on screen on a wide screen (it scrolls on a phone)
+    if (!isPhone(info)) {
+      const last = await page.locator('[data-world="tabesh"] .n3-info > *').last().boundingBox();
+      expect(last.y + last.height).toBeLessThanOrEqual(page.viewportSize().height - 80);
+    }
+  });
+
+  for (const vp of [{ width: 1366, height: 768 }, { width: 1280, height: 720 }]) {
+    test(`on a ${vp.width} × ${vp.height} laptop the sketchbook stays large and no picture reaches the dock`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'desktop' && !info.project.name.endsWith('-desktop'), 'a laptop-sized window');
+      await page.setViewportSize(vp);
+      await page.emulateMedia({ reducedMotion: 'reduce' }); // pictures at rest, the sketchbook on its last page
+      for (const url of ['real/#tabesh', 'real/en/#tabesh']) {
+        await page.goto(url);
+        await worldReady(page, 'tabesh');
+        await expect(sk(page)).toHaveAttribute('data-state', 'done');
+        const side = (await sk(page).locator('.n3-skbox').boundingBox()).width;
+        expect(side, url).toBeGreaterThanOrEqual(200);
+        const dockTop = (await page.locator('.n3-dock').boundingBox()).y;
+        const s = await sk(page).boundingBox();
+        expect(s.y + s.height, url).toBeLessThanOrEqual(dockTop);
+        for (const b of await page.locator('[data-world="tabesh"] .n3-b:not([hidden])').all()) {
+          const r = await b.boundingBox();
+          expect(r.y + r.height, url).toBeLessThanOrEqual(dockTop);
+          // no picture lies over the sketchbook
+          const apart = r.x >= s.x + s.width || r.x + r.width <= s.x || r.y >= s.y + s.height || r.y + r.height <= s.y;
+          expect(apart, url).toBe(true);
+        }
+      }
+    });
+  }
+});

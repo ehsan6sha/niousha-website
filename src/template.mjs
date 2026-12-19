@@ -351,8 +351,13 @@ ${r.skills.map((x) => `<div class="n3-row n3-row-s"><span class="n3-role" dir="l
     const chips = (it.chips || []).length
       ? `<ul class="n3-up n3-hide-n n3-chips" style="animation-delay:.58s">${it.chips.map((c) => `<li dir="auto">${e(c)}</li>`).join('')}</ul>`
       : '';
-    const logo = it.logo
-      ? `<div class="n3-up n3-hide-n n3-logo" style="animation-delay:.36s"><img alt="${e(fill(t.logoAlt, { title: tx.title }))}" width="${Number(it.logo.w) || 100}" height="${Number(it.logo.h) || 50}" data-src="${p}${e(it.logo.src)}"></div>`
+    // the drawing of how it was made (content/process/<id>.json): a sketchbook played on opening
+    const proc = assets.process && assets.process[it.id];
+    const sketch = proc
+      ? `<figure class="n3-up n3-sk" data-n3="sk" style="animation-delay:.3s"><div class="n3-skbox"><canvas class="n3-skc" data-n3="skc" role="img" aria-label="${e(fill(t.processAlt, { title: tx.title }))}"></canvas><button type="button" class="n3-skplay" data-n3="skplay" aria-label="${e(t.processReplay)}" title="${e(t.processReplay)}" data-watch="${e(t.processPlay)}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.6h4.6"/></svg></button></div><figcaption class="n3-skcap">${e(t.processLabel)}</figcaption></figure>`
+      : '';
+    const logo = !proc && it.logo
+      ?`<div class="n3-up n3-hide-n n3-logo" style="animation-delay:.36s"><img alt="${e(fill(t.logoAlt, { title: tx.title }))}" width="${Number(it.logo.w) || 100}" height="${Number(it.logo.h) || 50}" data-src="${p}${e(it.logo.src)}"></div>`
       : '';
     const bubbles = it.images.map((img, i) => {
       const alt = img.alt[lang] || img.alt.en || '';
@@ -360,8 +365,8 @@ ${r.skills.map((x) => `<div class="n3-row n3-row-s"><span class="n3-role" dir="l
       const full = img.view[img.view.length - 1];
       return `<button type="button" class="n3-b" data-b="${i}" aria-label="${e(fill(t.openPiece, { alt }))}"><img draggable="false"${img.contain ? ' class="n3-lt"' : ''} alt="${e(alt)}" data-src="${p}${e(pick(img, 320))}" data-srcset="${e(srcset(squares(img)))}" data-full="${p}${e(full.src)}" data-fullset="${e(view)}" data-w="${Number(full.w)}" data-h="${Number(full.h)}" style="animation-delay:${(0.35 + i * 0.08).toFixed(2)}s"></button>`;
     }).join('');
-    return `<section class="n3-world" data-world="${e(it.id)}" data-bg="${bg}" data-fg="${fg}" aria-label="${e(tx.title)}" style="background:${bg};color:${fg}">
-<div class="n3-info">
+    return `<section class="n3-world${proc ? ' n3-wsk' : ''}" data-world="${e(it.id)}"${proc ? ` data-process="${p}${e(proc)}"` : ''} data-bg="${bg}" data-fg="${fg}" aria-label="${e(tx.title)}" style="background:${bg};color:${fg}">
+${sketch}<div class="n3-info">
 ${logo}<p class="n3-up n3-eyebrow" style="color:${color(it.colors.accent, fg)};animation-delay:.4s">${num(pad2(n))}${label ? ' — ' + e(label) : ''}</p>
 <h2 class="n3-up n3-wtitle" dir="auto" style="animation-delay:.46s${it.colors.title ? ';color:' + color(it.colors.title, fg) : ''}">${e(tx.title)}</h2>
 ${tx.description ? `<p class="n3-up n3-wdesc" dir="auto" style="animation-delay:.52s">${e(tx.description).replace(/\n/g, '<br>')}</p>` : ''}

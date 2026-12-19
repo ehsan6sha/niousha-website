@@ -51,5 +51,9 @@
   "prevDot": "پروژه‌ی قبلی",
   "nextDot": "پروژه‌ی بعدی",
   "goTo": "رفتن به {title}",
-  "footer": "© {year} نیوشا فاطمی"
+  "footer": "© {year} نیوشا فاطمی",
+  "processLabel": "روند ساخت",
+  "processReplay": "پخش دوباره",
+  "processPlay": "تماشای روند ساخت",
+  "processAlt": "روند ساخت {title}، گام به گام در یک دفتر طراحی"
 }

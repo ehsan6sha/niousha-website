@@ -1103,6 +1103,7 @@
     S.z += 1;
     w.style.zIndex = String(20 + S.z);
     w.scrollTop = 0;
+    skOpen(w);
     if (home) home.setAttribute('inert', ''); // out of reach of keyboard and screen readers while it is being covered
     var finish = function () {
       w.style.clipPath = 'none';
@@ -1110,6 +1111,7 @@
       if (home) { home.style.visibility = 'hidden'; home.setAttribute('inert', ''); }
       S.open = k;
       S.busy = false;
+      skGo(w);
     };
     if (byAddress) langTo(k);
     else setAddress(k, fromHome);
@@ -1141,6 +1143,7 @@
     var k = S.open;
     S.goal = null;
     var w = worlds[k];
+    skStop();
     var dd = S.dotBy[k];
     // Go back to where the visitor came from if it is still on screen, else to the dot, else to the centre.
     var oel = null;
@@ -1183,6 +1186,67 @@
     updateDock(next);
     open(next, minis[next], false);
   }
+
+  // ---------------------------------------------------------------- how it was made: the sketchbook
+  // A project with a drawing of how it was made (data-process; src/sketch.js draws it) plays it in
+  // its sketchbook once the project has finished opening, from the start each time; its button plays
+  // it again. The drawing is fetched only when its project opens. Visitors who asked for less motion
+  // see the finished page and a button to watch it. ?sketch-speed=4 plays it faster (for the tests).
+  var skSpeed = clamp(Number(new URLSearchParams(window.location.search).get('sketch-speed')) || 1, 0.25, 50);
+  var skScenes = {}; // address -> the drawing, once fetched
+  var SK = { w: null, fig: null, sk: null, gen: 0, t: 0, run: false, go: false };
+  function skState(s) { if (SK.fig) SK.fig.setAttribute('data-state', s); }
+  function skDraw() { try { SK.sk.render(SK.t); } catch (err) { SK.run = false; skState('error'); } }
+  function skSize() {
+    var box = SK.fig && SK.fig.querySelector('.n3-skbox');
+    var side = box ? box.clientWidth : 0;
+    if (SK.sk && side > 0) SK.sk.size(side, window.devicePixelRatio || 1);
+  }
+  function skStop() { if (SK.run) skState('stopped'); SK.gen += 1; SK.run = false; SK.go = false; SK.w = null; SK.fig = null; SK.sk = null; }
+  function skPlay() { if (!SK.sk) return; SK.t = 0; SK.run = true; skState('playing'); skDraw(); }
+  function skOpen(w) {
+    skStop();
+    var url = w.getAttribute('data-process');
+    var fig = w.querySelector('[data-n3="sk"]');
+    if (!url || !fig || typeof N3Sketch === 'undefined') return;
+    var gen = SK.gen;
+    SK.w = w; SK.fig = fig;
+    var ready = function (scene) {
+      if (gen !== SK.gen) return; // closed, or another project opened, before it came
+      if (!w.n3sk) w.n3sk = N3Sketch.create(fig.querySelector('[data-n3="skc"]'), scene, { rtl: rtl });
+      SK.sk = w.n3sk;
+      skSize();
+      if (reduced) {
+        var b = fig.querySelector('[data-n3="skplay"]');
+        if (b && b.getAttribute('data-watch')) { b.setAttribute('aria-label', b.getAttribute('data-watch')); b.setAttribute('title', b.getAttribute('data-watch')); }
+        SK.t = SK.sk.duration; skDraw(); skState('done');
+        return;
+      }
+      SK.t = 0; skDraw(); skState('ready');
+      if (SK.go) skPlay();
+    };
+    if (skScenes[url]) { ready(skScenes[url]); return; }
+    skState('loading');
+    fetch(url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (scene) { skScenes[url] = scene; ready(scene); })
+      .catch(function () { if (gen === SK.gen) skState('error'); });
+  }
+  // the project has finished opening
+  function skGo(w) {
+    if (SK.w !== w) return;
+    SK.go = true;
+    if (SK.sk && !reduced && !SK.run) skPlay();
+  }
+  function skStep(dt) {
+    if (!SK.sk || S.pv || document.hidden) return; // waits while a picture is open full size
+    SK.t = Math.min(SK.sk.duration, SK.t + dt * skSpeed);
+    skDraw();
+    if (SK.t >= SK.sk.duration) { SK.run = false; skState('done'); }
+  }
+  qa('[data-n3="skplay"]').forEach(function (b) {
+    b.addEventListener('click', function () { if (SK.fig && SK.fig.contains(b)) skPlay(); });
+  });
+  window.addEventListener('resize', function () { if (SK.sk) { skSize(); skDraw(); } });
 
   // ---------------------------------------------------------------- bubbles: the pictures inside a world
   function startSim(w) {
@@ -1515,6 +1579,7 @@
       // a caught dot still settling onto the line keeps up with its dot (unless a scroll is about to draw it anyway)
       if (S.rolling && !S.sraf && !S.open) dropDots(S.rollP);
       if (S.sim) stepSim(dt, t);
+      if (SK.run) skStep(dt);
     } catch (err) {}
   };
   window.requestAnimationFrame(tick);

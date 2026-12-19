@@ -51,5 +51,9 @@
   "prevDot": "Previous project",
   "nextDot": "Next project",
   "goTo": "Go to {title}",
-  "footer": "© {year} Niousha Fatemi"
+  "footer": "© {year} Niousha Fatemi",
+  "processLabel": "How it was made",
+  "processReplay": "Play again",
+  "processPlay": "Watch how it was made",
+  "processAlt": "How {title} was made, sketched step by step in a notebook"
 }
