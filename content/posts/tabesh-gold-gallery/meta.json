@@ -1,0 +1,17 @@
+{
+  "date": "2025-06-08",
+  "short": { "en": "Tabesh Gold", "fa": "طلای تابش" },
+  "colors": { "dot": "#1d2b45", "bg": "#1d2b45", "fg": "#f3efe6", "accent": "#c69c5d" },
+  "alts": {
+    "en": [
+      "The table mark: the table of a cut stone in ivory and gold on navy",
+      "The table mark above the Persian name and TABESH Gold Gallery",
+      "How the table mark was made: the dot, the frame, the table and the name"
+    ],
+    "fa": [
+      "نشان سطح رویی: سطح رویی یک سنگ تراش‌خورده به رنگ عاجی و طلایی روی سرمه‌ای",
+      "نشان سطح رویی بالای نام فارسی و TABESH Gold Gallery",
+      "فرایند طراحی نشان سطح رویی: نقطه، قاب، سطح رویی و نام"
+    ]
+  }
+}

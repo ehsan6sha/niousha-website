@@ -13,9 +13,9 @@
         "Design process"
       ],
       "en": {
-        "title": "Tabesh Gold Gallery",
+        "title": "Tabesh",
         "short": "Tabesh",
-        "description": "Two logos for a gold shop on Instagram. A word that shines: تابش, hand-lettered without its dots and turned four times around one centre, like rays from a gold medallion. The table: a cut stone's top facet, framed by two crown-jewel diamonds, with ت cut from its edge.",
+        "description": "A logo for a gold shop on Instagram. A word that shines: تابش, hand-lettered without its dots and turned four times around one centre, like rays from a gold medallion.",
         "details": [
           {
             "key": "Field",
@@ -24,9 +24,9 @@
         ]
       },
       "fa": {
-        "title": "گالری طلای تابش",
+        "title": "تابش",
         "short": "تابش",
-        "description": "دو لوگو برای یک طلافروشی اینستاگرامی. «تابش در واژه»: واژه‌ی تابش، دست‌نویس و بی‌نقطه، چهار بار گرد یک مرکز چرخیده، مثل پرتوهای یک مدال طلا. «سطح رویی»: رویه‌ی یک سنگ تراش‌خورده در قاب دو الماس جواهرات ملی، با «ت»ی که از لبه‌اش بریده شده.",
+        "description": "لوگویی برای یک طلافروشی اینستاگرامی. «تابش در واژه»: واژه‌ی تابش، دست‌نویس و بی‌نقطه، چهار بار گرد یک مرکز چرخیده، مثل پرتوهای یک مدال طلا.",
         "details": [
           {
             "key": "حوزه",
@@ -126,99 +126,6 @@
               "w": 1389,
               "h": 1600,
               "src": "media/9173b328e36c-v1600.webp"
-            }
-          ],
-          "dom": [
-            29,
-            43,
-            69
-          ]
-        },
-        {
-          "contain": false,
-          "alt": {
-            "en": "The table mark: the table of a cut stone in ivory and gold on navy",
-            "fa": "نشان سطح رویی: سطح رویی یک سنگ تراش‌خورده به رنگ عاجی و طلایی روی سرمه‌ای"
-          },
-          "w": 1200,
-          "h": 1200,
-          "sq": {
-            "160": "media/f748305988ef-s160.webp",
-            "320": "media/f748305988ef-s320.webp",
-            "640": "media/f748305988ef-s640.webp"
-          },
-          "view": [
-            {
-              "w": 900,
-              "h": 900,
-              "src": "media/f748305988ef-v900.webp"
-            },
-            {
-              "w": 1200,
-              "h": 1200,
-              "src": "media/f748305988ef-v1600.webp"
-            }
-          ],
-          "dom": [
-            29,
-            43,
-            69
-          ]
-        },
-        {
-          "contain": false,
-          "alt": {
-            "en": "The table mark above the Persian name and TABESH Gold Gallery",
-            "fa": "نشان سطح رویی بالای نام فارسی و TABESH Gold Gallery"
-          },
-          "w": 1200,
-          "h": 1200,
-          "sq": {
-            "160": "media/ec619e1095d7-s160.webp",
-            "320": "media/ec619e1095d7-s320.webp",
-            "640": "media/ec619e1095d7-s640.webp"
-          },
-          "view": [
-            {
-              "w": 900,
-              "h": 900,
-              "src": "media/ec619e1095d7-v900.webp"
-            },
-            {
-              "w": 1200,
-              "h": 1200,
-              "src": "media/ec619e1095d7-v1600.webp"
-            }
-          ],
-          "dom": [
-            29,
-            43,
-            69
-          ]
-        },
-        {
-          "contain": false,
-          "alt": {
-            "en": "How the table mark was made: the dot, the frame, the table and the name",
-            "fa": "فرایند طراحی نشان سطح رویی: نقطه، قاب، سطح رویی و نام"
-          },
-          "w": 1555,
-          "h": 1600,
-          "sq": {
-            "160": "media/b62dd1d7bb63-s160.webp",
-            "320": "media/b62dd1d7bb63-s320.webp",
-            "640": "media/b62dd1d7bb63-s640.webp"
-          },
-          "view": [
-            {
-              "w": 875,
-              "h": 900,
-              "src": "media/b62dd1d7bb63-v900.webp"
-            },
-            {
-              "w": 1555,
-              "h": 1600,
-              "src": "media/b62dd1d7bb63-v1600.webp"
             }
           ],
           "dom": [
@@ -399,206 +306,137 @@
       }
     },
     {
-      "id": "watchtyme",
+      "id": "tabesh-gold-gallery",
       "source": "folder",
       "date": "2025-06-08T00:00:00.000Z",
       "permalink": null,
       "isTop": true,
-      "category": "socialmedia",
+      "category": "logo",
       "chips": [
-        "Highlights",
-        "Highlight covers",
-        "Posts",
-        "Carousel"
+        "Gold",
+        "Design process",
+        "AI Design"
       ],
       "en": {
-        "title": "watchtyme",
-        "short": "watchtyme",
-        "description": "Electric green and violet ribbons, 3D characters and bilingual headlines — a feed that practises the content marketing it sells.",
+        "title": "Tabesh Gold Gallery",
+        "short": "Tabesh Gold",
+        "description": "A logo for a gold shop on Instagram. The table: a cut stone's top facet, framed by two crown-jewel diamonds, with ت cut from its edge.",
         "details": [
           {
             "key": "Field",
-            "value": "Content marketing"
+            "value": "Gold jewellery"
           }
         ]
       },
       "fa": {
-        "title": "واچ‌تایم",
-        "short": "واچ‌تایم",
-        "description": "نوارهای سبز برقی و بنفش، شخصیت‌های سه‌بعدی و تیترهای دوزبانه؛ صفحه‌ای که خودش همان بازاریابی محتوایی را اجرا می‌کند که می‌فروشد.",
+        "title": "گالری طلای تابش",
+        "short": "طلای تابش",
+        "description": "لوگویی برای یک طلافروشی اینستاگرامی. «سطح رویی»: رویه‌ی یک سنگ تراش‌خورده در قاب دو الماس جواهرات ملی، با «ت»ی که از لبه‌اش بریده شده.",
         "details": [
           {
             "key": "حوزه",
-            "value": "بازاریابی محتوا"
+            "value": "طلا و جواهر"
           }
         ]
       },
       "colors": {
-        "dot": "#7a60ec",
-        "bg": "#6a4be6",
-        "fg": "#ffffff",
-        "accent": "#ffffff"
+        "dot": "#1d2b45",
+        "bg": "#1d2b45",
+        "fg": "#f3efe6",
+        "accent": "#c69c5d"
       },
       "images": [
         {
           "contain": false,
           "alt": {
-            "en": "The watchtyme mark: a green letter y on violet",
-            "fa": "نشان واچ‌تایم: حرف y سبز روی بنفش"
+            "en": "The table mark: the table of a cut stone in ivory and gold on navy",
+            "fa": "نشان سطح رویی: سطح رویی یک سنگ تراش‌خورده به رنگ عاجی و طلایی روی سرمه‌ای"
           },
           "w": 1200,
           "h": 1200,
           "sq": {
-            "160": "media/0d468ca01b4a-s160.webp",
-            "320": "media/0d468ca01b4a-s320.webp",
-            "640": "media/0d468ca01b4a-s640.webp"
+            "160": "media/f748305988ef-s160.webp",
+            "320": "media/f748305988ef-s320.webp",
+            "640": "media/f748305988ef-s640.webp"
           },
           "view": [
             {
               "w": 900,
               "h": 900,
-              "src": "media/0d468ca01b4a-v900.webp"
+              "src": "media/f748305988ef-v900.webp"
             },
             {
               "w": 1200,
               "h": 1200,
-              "src": "media/0d468ca01b4a-v1600.webp"
+              "src": "media/f748305988ef-v1600.webp"
             }
           ],
           "dom": [
-            122,
-            96,
-            236
+            29,
+            43,
+            69
           ]
         },
         {
           "contain": false,
           "alt": {
-            "en": "Post with a 3D yak character in sunglasses",
-            "fa": "پست با شخصیت سه‌بعدی یاک با عینک آفتابی"
+            "en": "The table mark above the Persian name and TABESH Gold Gallery",
+            "fa": "نشان سطح رویی بالای نام فارسی و TABESH Gold Gallery"
           },
-          "w": 460,
-          "h": 575,
+          "w": 1200,
+          "h": 1200,
           "sq": {
-            "160": "media/5d8a6e8703bc-s160.webp",
-            "320": "media/5d8a6e8703bc-s320.webp",
-            "640": "media/5d8a6e8703bc-s640.webp"
+            "160": "media/ec619e1095d7-s160.webp",
+            "320": "media/ec619e1095d7-s320.webp",
+            "640": "media/ec619e1095d7-s640.webp"
           },
           "view": [
             {
-              "w": 460,
-              "h": 575,
-              "src": "media/5d8a6e8703bc-v900.webp"
+              "w": 900,
+              "h": 900,
+              "src": "media/ec619e1095d7-v900.webp"
+            },
+            {
+              "w": 1200,
+              "h": 1200,
+              "src": "media/ec619e1095d7-v1600.webp"
             }
           ],
           "dom": [
-            124,
-            98,
-            238
+            29,
+            43,
+            69
           ]
         },
         {
           "contain": false,
           "alt": {
-            "en": "Highlight explaining what watchtyme does",
-            "fa": "هایلایتی که توضیح می‌دهد واچ‌تایم چه می‌کند"
+            "en": "How the table mark was made: the dot, the frame, the table and the name",
+            "fa": "فرایند طراحی نشان سطح رویی: نقطه، قاب، سطح رویی و نام"
           },
-          "w": 460,
-          "h": 820,
+          "w": 1555,
+          "h": 1600,
           "sq": {
-            "160": "media/30542a1e669e-s160.webp",
-            "320": "media/30542a1e669e-s320.webp",
-            "640": "media/30542a1e669e-s640.webp"
+            "160": "media/b62dd1d7bb63-s160.webp",
+            "320": "media/b62dd1d7bb63-s320.webp",
+            "640": "media/b62dd1d7bb63-s640.webp"
           },
           "view": [
             {
-              "w": 460,
-              "h": 820,
-              "src": "media/30542a1e669e-v900.webp"
-            }
-          ],
-          "dom": [
-            5,
-            23,
-            61
-          ]
-        },
-        {
-          "contain": false,
-          "alt": {
-            "en": "Post with a 3D frog character in a bucket hat",
-            "fa": "پست با شخصیت سه‌بعدی قورباغه با کلاه باکت"
-          },
-          "w": 460,
-          "h": 575,
-          "sq": {
-            "160": "media/864900713999-s160.webp",
-            "320": "media/864900713999-s320.webp",
-            "640": "media/864900713999-s640.webp"
-          },
-          "view": [
+              "w": 875,
+              "h": 900,
+              "src": "media/b62dd1d7bb63-v900.webp"
+            },
             {
-              "w": 460,
-              "h": 575,
-              "src": "media/864900713999-v900.webp"
+              "w": 1555,
+              "h": 1600,
+              "src": "media/b62dd1d7bb63-v1600.webp"
             }
           ],
           "dom": [
-            216,
-            249,
-            232
-          ]
-        },
-        {
-          "contain": false,
-          "alt": {
-            "en": "Contact highlight with a green ribbon",
-            "fa": "هایلایت تماس با نوار سبز"
-          },
-          "w": 460,
-          "h": 821,
-          "sq": {
-            "160": "media/3f85d2b0acb2-s160.webp",
-            "320": "media/3f85d2b0acb2-s320.webp",
-            "640": "media/3f85d2b0acb2-s640.webp"
-          },
-          "view": [
-            {
-              "w": 460,
-              "h": 821,
-              "src": "media/3f85d2b0acb2-v900.webp"
-            }
-          ],
-          "dom": [
-            5,
-            23,
-            61
-          ]
-        },
-        {
-          "contain": false,
-          "alt": {
-            "en": "Post with a 3D fox character in a hoodie",
-            "fa": "پست با شخصیت سه‌بعدی روباه با هودی"
-          },
-          "w": 460,
-          "h": 577,
-          "sq": {
-            "160": "media/b8b107275f97-s160.webp",
-            "320": "media/b8b107275f97-s320.webp",
-            "640": "media/b8b107275f97-s640.webp"
-          },
-          "view": [
-            {
-              "w": 460,
-              "h": 577,
-              "src": "media/b8b107275f97-v900.webp"
-            }
-          ],
-          "dom": [
-            216,
-            249,
-            232
+            29,
+            43,
+            69
           ]
         }
       ],
@@ -607,11 +445,7 @@
         "fa": false,
         "en": false
       },
-      "logo": {
-        "src": "media/945c35614edf-logo.webp",
-        "w": 140,
-        "h": 50
-      }
+      "logo": null
     },
     {
       "id": "chiako",
