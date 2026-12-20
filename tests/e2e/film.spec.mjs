@@ -57,7 +57,7 @@ test.describe('the film a project opens with', () => {
   });
 
   test('it plays by itself once a visit; the box button plays it again', async ({ page }) => {
-    await page.goto('real/en/?film-speed=8#melino-coffee');
+    await page.goto('real/en/?film-speed=2#melino-coffee');
     await expect(film(page)).toBeVisible();
     await expect(film(page)).toBeHidden({ timeout: 20000 });
     await page.locator('[data-n3="close"]').click();
@@ -121,15 +121,41 @@ test.describe('the film a project opens with', () => {
     });
   }
 
-  test('holding it pauses, letting go goes on', async ({ page }) => {
-    await page.goto('real/en/?film-speed=3#posters');
+  test('each piece lands somewhere new, over the ones before, which stay in view; going back takes the top one off', async ({ page }) => {
+    await page.goto('real/en/?film-speed=0.25#posters');
     await expect(film(page)).toHaveAttribute('data-i', '0');
+    const cards = page.locator('.n3-fcard[data-on]');
+    await expect(cards).toHaveCount(1);
+    const centre = async (loc) => { const b = await loc.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+    const vw = page.viewportSize();
+    // the whole card on the screen (a few pixels' grace for its tilt)
+    const inside = async (loc) => { const b = await loc.boundingBox(); expect(b.x).toBeGreaterThan(-10); expect(b.x + b.width).toBeLessThan(vw.width + 10); expect(b.y).toBeGreaterThan(-10); expect(b.y + b.height).toBeLessThan(vw.height + 10); };
+    await page.waitForTimeout(300); // its arrival settles
+    const first = await centre(cards.nth(0));
+    await tapAt(page, 0.8);
+    await expect(film(page)).toHaveAttribute('data-i', '1');
+    await expect(cards).toHaveCount(2);
+    await page.waitForTimeout(300);
+    const second = await centre(cards.nth(1));
+    expect(Math.hypot(second[0] - first[0], second[1] - first[1])).toBeGreaterThan(40);
+    await inside(cards.nth(0)); await inside(cards.nth(1));
+    // the newest is the one in front, and the one the page speaks of
+    await expect(cards.nth(1)).toHaveAttribute('data-n3', 'fcard');
+    await expect(page.locator('[data-n3="fcard"]')).toHaveCount(1);
+    await tapAt(page, 0.2);
+    await expect(film(page)).toHaveAttribute('data-i', '0');
+    await expect(cards).toHaveCount(1);
+  });
+
+  test('holding it pauses, letting go goes on', async ({ page }) => {
+    await page.goto('real/en/#posters');
+    await expect(film(page)).toHaveAttribute('data-scene', 'piece');
     const b = await film(page).boundingBox();
     await page.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.5);
     await page.mouse.down();
     await expect(film(page)).toHaveAttribute('data-held', '');
     const at = await film(page).getAttribute('data-i');
-    await page.waitForTimeout(1500); // several pieces' worth at this speed
+    await page.waitForTimeout(2000); // two pieces' worth
     await expect(film(page)).toHaveAttribute('data-i', at);
     await page.mouse.up();
     await expect(film(page)).not.toHaveAttribute('data-held', '');

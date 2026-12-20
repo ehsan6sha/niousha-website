@@ -1323,8 +1323,12 @@
     card: filmEl.querySelector('[data-n3="fcard"]'), pic: filmEl.querySelector('[data-n3="fpic"]'), img: filmEl.querySelector('[data-n3="fimg"]'),
     chip: filmEl.querySelector('[data-n3="fchip"]'), bar: filmEl.querySelector('[data-n3="fbar"]'), live: filmEl.querySelector('[data-n3="flive"]'), skip: filmEl.querySelector('[data-n3="fskip"]')
   } : {};
+  // the card a piece is shown on; each piece gets a copy of its own, and the pieces pile up
+  var cardTpl = fe.card || null;
+  if (cardTpl && cardTpl.parentNode) cardTpl.parentNode.removeChild(cardTpl);
+  fe.card = fe.pic = fe.img = fe.chip = null;
   var PIECE = 0.9, BURST = 0.9; // seconds a piece stays; seconds the sketches take to come out
-  var F = { on: false, w: null, scenes: [], i: 0, t: 0, held: false, manual: false, sk: null, gen: 0, sheets: [], landT: 0, down: null, holdT: 0, wait: 0, segs: [] };
+  var F = { on: false, w: null, scenes: [], i: 0, t: 0, held: false, manual: false, sk: null, gen: 0, sheets: [], landT: 0, down: null, holdT: 0, wait: 0, segs: [], cards: [] };
   function filmScenesOf(w) {
     var tpl = w.querySelector('template[data-n3="filmlist"]');
     var root2 = tpl ? (tpl.content || tpl) : null;
@@ -1349,6 +1353,7 @@
     var side = fSide();
     fe.stage.style.width = side + 'px'; fe.stage.style.height = side + 'px';
     if (F.sk) { F.sk.size(side, window.devicePixelRatio || 1); filmPaint(); }
+    F.cards.forEach(layCard);
     placeSheets(F.scenes[F.i] && F.scenes[F.i].kind === 'burst' ? clamp(F.t / BURST, 0, 1) : (F.i > F.burstAt ? 1 : 0));
   }
   function filmStart(w, byHand) {
@@ -1375,7 +1380,7 @@
     filmEl.toggleAttribute('data-manual', F.manual);
     filmEl.hidden = false;
     fe.pile.innerHTML = '';
-    fe.card.removeAttribute('data-on');
+    clearCards();
     fe.stage.hidden = !url;
     fe.stage.style.transform = '';
     // the progress: one stretch for the drawing and its sketches, one for each piece
@@ -1448,7 +1453,7 @@
     root.removeAttribute('data-film');
     if (filmEl) { filmEl.hidden = true; filmEl.removeAttribute('data-landing'); filmEl.removeAttribute('data-held'); filmEl.style.clipPath = ''; filmEl.style.opacity = ''; }
     if (fe.pile) fe.pile.innerHTML = '';
-    if (fe.img) { fe.img.removeAttribute('srcset'); fe.img.removeAttribute('src'); }
+    clearCards();
     F.sk = null; F.sheets = []; F.w = null; F.todo = []; F.drawOne = null; F.held = false; F.down = null;
     void quiet;
   }
@@ -1526,8 +1531,8 @@
     filmEl.setAttribute('data-i', String(i));
     if (s.kind === 'draw') { placeSheets(0); filmPaint(); }
     else if (s.kind === 'burst') { filmPaint(); placeSheets(F.manual ? 1 : 0); }
-    else { if (F.burstAt >= 0) { filmPaint(); placeSheets(1); } showPiece(s); }
-    if (s.kind !== 'piece') { fe.card.removeAttribute('data-on'); if (fe.live) fe.live.textContent = ''; }
+    else { if (F.burstAt >= 0) { filmPaint(); placeSheets(1); } showPiece(s, i); }
+    if (s.kind !== 'piece') { clearCards(); if (fe.live) fe.live.textContent = ''; }
     // preload the next piece
     var nx = F.scenes[i + 1];
     if (nx && nx.kind === 'piece') loadPiece(nx);
@@ -1538,29 +1543,100 @@
     if (s.pre) return s.pre;
     var im = new Image();
     im.decoding = 'async';
-    im.setAttribute('sizes', '(max-width: 700px) 86vw, 70vh');
+    im.setAttribute('sizes', '(max-width: 700px) 72vw, 62vh');
     im.setAttribute('srcset', s.src.getAttribute('data-srcset') || '');
     im.src = s.src.getAttribute('data-src');
     s.pre = im;
     return im;
   }
-  function showPiece(s) {
+  // The pieces pile up like prints dropped on the desk: each lands at a spot of its own, chosen away
+  // from the one before, over the earlier ones, which stay in view. Only the top card carries the
+  // names (data-n3) the page looks things up by; the cards under it keep theirs as data-n3r.
+  function nameCard(el, on) {
+    var from = on ? 'data-n3r' : 'data-n3', to = on ? 'data-n3' : 'data-n3r';
+    [el].concat(Array.prototype.slice.call(el.querySelectorAll('[' + from + ']'))).forEach(function (x) {
+      var v = x.getAttribute(from);
+      if (v !== null) { x.setAttribute(to, v); x.removeAttribute(from); }
+    });
+    if (on) { fe.card = el; fe.pic = el.querySelector('[data-n3="fpic"]'); fe.img = el.querySelector('[data-n3="fimg"]'); fe.chip = el.querySelector('[data-n3="fchip"]'); }
+  }
+  /** Takes off the cards of scene `from` and later (all of them without it). */
+  function clearCards(from) {
+    F.cards = F.cards.filter(function (c) {
+      if (from !== undefined && c.idx < from) return true;
+      if (c.el.parentNode) c.el.parentNode.removeChild(c.el);
+      return false;
+    });
+    var top = F.cards[F.cards.length - 1];
+    if (top) nameCard(top.el, true); else fe.card = fe.pic = fe.img = fe.chip = null;
+  }
+  // where a card's centre may go: clear of the bar and buttons at the top and the dock at the bottom
+  function cardRoom(c) {
+    var W = filmEl.clientWidth, H = filmEl.clientHeight;
+    var cw = c.el.offsetWidth, ch = c.el.offsetHeight;
+    var rx = Math.max(0, (W - cw) / 2 - 14);
+    var y0 = 70 + ch / 2 - H / 2, y1 = H / 2 - Math.min(104, H * 0.13) - ch / 2;
+    if (y0 > y1) y0 = y1 = (y0 + y1) / 2;
+    return { rx: rx, y0: y0, y1: y1 };
+  }
+  function cardAt(c, fx, fy) { var r = cardRoom(c); return [fx * r.rx, r.y0 + (fy + 1) / 2 * (r.y1 - r.y0)]; }
+  // a card's size comes from its picture's own, so it is known before the picture arrives (the same
+  // limits as .n3-fimg in styles.css)
+  function sizeCard(c) {
+    var W = filmEl.clientWidth, H = filmEl.clientHeight;
+    var mw = Math.min(W * 0.72, 860), mh = c.tall ? Math.min(H * 0.64, 700) : Math.min(H * 0.6, 660);
+    var k = Math.min(mw / c.w, mh / c.h);
+    var img = c.el.querySelector('img');
+    img.style.width = Math.round(c.w * k) + 'px'; img.style.height = Math.round(c.h * k) + 'px';
+  }
+  function layCard(c) {
+    sizeCard(c);
+    var p = cardAt(c, c.fx, c.fy);
+    c.el.style.setProperty('--fx', p[0].toFixed(1) + 'px');
+    c.el.style.setProperty('--fy', p[1].toFixed(1) + 'px');
+    c.el.style.setProperty('--fa', c.a.toFixed(2) + 'deg');
+  }
+  function placeCard(c, prev) {
+    var best = null, far = -1;
+    for (var n = 0; n < (prev ? 10 : 1); n++) {
+      var fx = Math.random() * 2 - 1, fy = Math.random() * 2 - 1;
+      var p = cardAt(c, fx, fy), d = prev ? Math.hypot(p[0] - prev[0], p[1] - prev[1]) : 0;
+      if (d > far) { far = d; best = [fx, fy]; }
+    }
+    c.fx = best[0]; c.fy = best[1];
+    c.a = (Math.random() * 2 - 1) * 5;
+    layCard(c);
+  }
+  function showPiece(s, idx) {
     var im = loadPiece(s);
     var src = s.src;
-    fe.img.setAttribute('sizes', im.getAttribute('sizes'));
-    fe.img.setAttribute('srcset', im.getAttribute('srcset'));
-    fe.img.src = im.src;
-    fe.img.width = Number(src.getAttribute('data-w')) || 800;
-    fe.img.height = Number(src.getAttribute('data-h')) || 800;
-    fe.pic.classList.toggle('is-tall', src.hasAttribute('data-tall'));
-    fe.chip.hidden = !src.hasAttribute('data-mock');
-    fe.card.setAttribute('data-on', '');
-    fe.card.removeAttribute('data-cut');
-    void fe.card.offsetWidth; // restart the settle
-    fe.card.setAttribute('data-cut', '');
+    clearCards(idx + 1); // going back takes the later ones off
+    var top = F.cards[F.cards.length - 1];
+    if (top && top.idx === idx) { nameCard(top.el, true); }
+    else {
+      if (!cardTpl) return;
+      if (top) nameCard(top.el, false);
+      var el = cardTpl.cloneNode(true);
+      var c = { el: el, idx: idx, w: Number(src.getAttribute('data-w')) || 800, h: Number(src.getAttribute('data-h')) || 800, tall: src.hasAttribute('data-tall') };
+      nameCard(el, true);
+      fe.img.setAttribute('sizes', im.getAttribute('sizes'));
+      fe.img.setAttribute('srcset', im.getAttribute('srcset'));
+      fe.img.src = im.src;
+      fe.img.width = Number(src.getAttribute('data-w')) || 800;
+      fe.img.height = Number(src.getAttribute('data-h')) || 800;
+      fe.pic.classList.toggle('is-tall', src.hasAttribute('data-tall'));
+      fe.chip.hidden = !src.hasAttribute('data-mock');
+      el.setAttribute('data-on', '');
+      filmEl.insertBefore(el, fe.bar);
+      F.cards.push(c);
+      sizeCard(c);
+      if (F.cards.length > 8) { var old = F.cards.shift(); if (old.el.parentNode) old.el.parentNode.removeChild(old.el); }
+      placeCard(c, top ? cardAt(top, top.fx, top.fy) : null);
+      void el.offsetWidth; // start its arrival
+      el.setAttribute('data-cut', '');
+    }
     if (fe.live) fe.live.textContent = src.getAttribute('data-alt') || ''; // a mockup's alt says it is one
-  }
-  function filmBar() {
+  }  function filmBar() {
     var seg = F.burstAt >= 0 ? (F.i <= F.burstAt ? 0 : F.i - F.burstAt) : F.i;
     var s = F.scenes[F.i];
     var frac;
