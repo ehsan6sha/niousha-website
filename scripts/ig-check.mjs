@@ -21,7 +21,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const config = JSON.parse(await readFile(path.join(root, 'site.config.json'), 'utf8'));
 const token = (process.env.IG_TOKEN || '').trim();
 if (!token) {
-  console.error('Set IG_TOKEN first (see README, section "Instagram").');
+  console.error('Set IG_TOKEN first (see docs/TECHNICAL.md, section "Instagram").');
   process.exit(1);
 }
 const line = (ok, text) => console.log(`${ok ? '  OK  ' : ' FAIL '} ${text}`);
@@ -75,7 +75,7 @@ if (process.argv.includes('--refresh')) {
     line(true, `Token refresh works; it is valid for about ${out.expiresInDays} more days.`);
     line(true, same
       ? 'Refreshing returned the SAME token value, so nothing has to be stored back: the sync can refresh in place.'
-      : 'Refreshing returned a NEW token value. The sync needs the GH_SECRETS_PAT secret so it can store the new value (see README).');
+      : 'Refreshing returned a NEW token value. The sync needs the GH_SECRETS_PAT secret so it can store the new value (see docs/TECHNICAL.md).');
   } catch (err) {
     line(false, `Token refresh: ${err.message} (a token can only be refreshed once it is at least 24 hours old).`);
   }

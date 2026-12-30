@@ -36,7 +36,7 @@ await handOn(fresh.token);
 
 if (fresh.token === token) { await note(`Instagram token extended; valid for about ${fresh.expiresInDays} days. Its value did not change.`); process.exit(0); }
 if (!pat) {
-  console.log('::warning title=Instagram token changed but could not be stored::Add the GH_SECRETS_PAT secret (README, section "Instagram") or the sync will stop when the old token expires.');
+  console.log('::warning title=Instagram token changed but could not be stored::Add the GH_SECRETS_PAT secret (docs/TECHNICAL.md, section "Instagram") or the sync will stop when the old token expires.');
   await note('Instagram token changed value but GH_SECRETS_PAT is not set, so the new value could not be stored.');
   process.exit(0);
 }

@@ -1,7 +1,7 @@
 # Reads Instagram once a day, saves new portfolio posts into the repository, and publishes.
 #
 # Secrets (Settings > Secrets and variables > Actions):
-#   IG_TOKEN         the long-lived Instagram token (README, section "Instagram"). Without it this
+#   IG_TOKEN         the long-lived Instagram token (docs/TECHNICAL.md, section "Instagram"). Without it this
 #                    workflow still runs but does not contact Instagram.
 #   GH_SECRETS_PAT   optional: lets the workflow store a refreshed Instagram token. Only needed if
 #                    "npm run ig:check -- --refresh" says the refresh returns a new value.
