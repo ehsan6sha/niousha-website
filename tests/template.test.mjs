@@ -252,6 +252,7 @@ test('Instagram and LinkedIn are linked, and one left empty in the settings is n
   const both = withSocials({ instagram, linkedin });
   assert.ok(both.includes(`href="${instagram}"`));
   assert.ok(both.includes(`href="${linkedin}"`));
+  assert.ok(both.includes(`>${en.linkedin}<`));
   const one = withSocials({ instagram, linkedin: '' });
   assert.ok(one.includes(`href="${instagram}"`));
   assert.ok(!one.includes(`>${en.linkedin}<`));

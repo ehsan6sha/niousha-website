@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from '../scripts/lib/build-core.mjs';
 import { checkDist } from '../scripts/lib/check-core.mjs';
+import { escapeHtml } from '../scripts/lib/item.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const exists = (p) => stat(p).then(() => true, () => false);
@@ -15,7 +16,7 @@ let result;
 // The deploy runs these tests before it publishes, and the owner edits the content by hand, so
 // nothing here may insist on today's projects: what is expected is read from content/ itself.
 const readJson = async (file) => JSON.parse((await readFile(file, 'utf8')).replace(/^\ufeff/, ''));
-const listDir = (dir) => readdir(dir).then((names) => names.sort(), () => []);
+const listDir = async (dir) => { try { return (await readdir(dir)).sort(); } catch (err) { if (err.code === 'ENOENT') return []; throw err; } };
 const projectIds = async () => new Set((await readJson(path.join(root, 'data', 'portfolio.json'))).items.map((it) => it.id));
 
 before(async () => {
@@ -84,8 +85,9 @@ test('nothing private or oversized ends up in the published folder', async () =>
   assert.ok(!names.some((n) => /portfolio\.pdf$/i.test(n)));
   assert.ok(!names.some((n) => /\.(mp4|mov|psd|ai)$/i.test(n)));
   // the resume, and a Farsi one if the owner added content/resume.fa.pdf
-  const pdfs = (await exists(path.join(root, 'content', 'resume.fa.pdf'))) ? 2 : 1;
-  assert.equal(names.filter((n) => n.endsWith('.pdf')).length, pdfs);
+  const pdfs = ['Niousha-Fatemi-Resume.pdf'];
+  if (await exists(path.join(root, 'content', 'resume.fa.pdf'))) pdfs.unshift('Niousha-Fatemi-Resume-fa.pdf');
+  assert.deepEqual(names.filter((n) => /\.pdf$/i.test(n)).sort(), pdfs);
 });
 
 test('only images that a project uses are copied', async () => {
@@ -240,28 +242,22 @@ async function mockupFiles() {
   return [...new Set(names)];
 }
 
-test('a project with mockups ends its film with them; those our script makes are small and say they are mockups in both languages', async () => {
+test('a project with mockups ends its film with them, each with its alt text in the language of the page', async () => {
   const dir = path.join(root, 'content', 'mockups');
   const projects = await projectIds();
   const ids = (await listDir(dir)).filter((id) => projects.has(id));
-  for (const [page, word] of [['index.html', 'ماکت'], ['en/index.html', 'Mockup']]) {
+  for (const [page, lang] of [['index.html', 'fa'], ['en/index.html', 'en']]) {
     const html = await readFile(path.join(out, page), 'utf8');
     for (const id of ids) {
-      const meta = JSON.parse(await readFile(path.join(dir, id, 'meta.json'), 'utf8'));
+      const meta = await readJson(path.join(dir, id, 'meta.json'));
       const mocks = [...sectionOf(html, id).matchAll(/<img data-fp data-mock="1"[^>]*>/g)].map((m) => m[0]);
       assert.equal(mocks.length, meta.items.length, `${page}: ${id}`);
-      // a picture the owner adds by hand has only the publishing check's 2 MB limit
-      if (!/scripts\/make-mockups\.mjs/.test(meta.note || '')) continue;
-      for (const tag of mocks) {
-        assert.ok(/data-alt="[^"]*/.exec(tag)[0].includes(word), `${page}: ${id}: ${tag}`);
-        for (const s of tag.matchAll(/media\/[^" ,]+\.webp/g)) {
-          const size = (await stat(path.join(out, s[0]))).size;
-          assert.ok(size <= 150 * 1024, `${s[0]} is ${size} bytes`);
-        }
-      }
+      // how small they must be is up to scripts/make-mockups.mjs: a photo the owner adds by hand has
+      // only the publishing check's 2 MB limit, so it can never stop her from publishing
+      mocks.forEach((tag, i) => assert.ok(tag.includes(`data-alt="${escapeHtml(meta.items[i].alt[lang])}"`), `${page}: ${id}: ${tag}`));
     }
   }
   // the other projects have none
   const en = await readFile(path.join(out, 'en', 'index.html'), 'utf8');
-  assert.equal((en.match(/data-mock="1"/g) || []).length, (await Promise.all(ids.map(async (id) => JSON.parse(await readFile(path.join(dir, id, 'meta.json'), 'utf8')).items.length))).reduce((a, b) => a + b, 0));
+  assert.equal((en.match(/data-mock="1"/g) || []).length, (await Promise.all(ids.map(async (id) => (await readJson(path.join(dir, id, 'meta.json'))).items.length))).reduce((a, b) => a + b, 0));
 });

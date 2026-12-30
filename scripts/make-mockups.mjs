@@ -272,7 +272,12 @@ for (const [id, job] of Object.entries(JOBS)) {
     await tab.waitForFunction(() => window.ready === true);
     const png = await tab.screenshot({ type: 'png' });
     const file = `${String(n + 1).padStart(2, '0')}-${it.name}.jpg`;
-    await writeFile(path.join(dir, file), await sharp(png).jpeg({ quality: 86, mozjpeg: true }).toBuffer());
+    const jpg = await sharp(png).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
+    // the largest size the build publishes (scripts/lib/build-core.mjs) stays small, as a film shows several
+    const published = (await sharp(jpg).resize(1600, 1600, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 80, effort: 5 }).toBuffer()).length;
+    if (published > 150 * 1024) throw new Error(`${id}/${file} would be published at ${Math.round(published / 1024)} KB; keep a mockup under 150 KB`);
+    if (!it.alt.en.includes('Mockup') || !it.alt.fa.includes('ماکت')) throw new Error(`${id}/${file}: the alt text must say it is a mockup, in both languages`);
+    await writeFile(path.join(dir, file), jpg);
     meta.items.push({ file, alt: it.alt });
     console.log(`Wrote content/mockups/${id}/${file}`);
   }
