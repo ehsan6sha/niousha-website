@@ -245,11 +245,16 @@ test('the Farsi page shows the Farsi resume', () => {
   assert.ok(!html.includes(resume.en.experience[0].bullets[0]));
 });
 
-test('Instagram and LinkedIn are linked', () => {
-  const html = page('en', items(1));
-  assert.ok(config.socials.instagram && config.socials.linkedin, 'site.config.json should name both');
-  assert.ok(html.includes(`href="${config.socials.instagram}"`));
-  assert.ok(html.includes(`href="${config.socials.linkedin}"`));
+test('Instagram and LinkedIn are linked, and one left empty in the settings is not shown', () => {
+  const instagram = 'https://www.instagram.com/example/';
+  const linkedin = 'https://www.linkedin.com/in/example/';
+  const withSocials = (socials) => renderPage({ lang: 'en', config: { ...config, socials }, items: items(1), resume, strings: en, slots, lockup, assets, year: 2026 });
+  const both = withSocials({ instagram, linkedin });
+  assert.ok(both.includes(`href="${instagram}"`));
+  assert.ok(both.includes(`href="${linkedin}"`));
+  const one = withSocials({ instagram, linkedin: '' });
+  assert.ok(one.includes(`href="${instagram}"`));
+  assert.ok(!one.includes(`>${en.linkedin}<`));
 });
 
 test('links that leave the site open safely in a new tab', () => {

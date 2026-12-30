@@ -12,6 +12,12 @@ const exists = (p) => stat(p).then(() => true, () => false);
 let out;
 let result;
 
+// The deploy runs these tests before it publishes, and the owner edits the content by hand, so
+// nothing here may insist on today's projects: what is expected is read from content/ itself.
+const readJson = async (file) => JSON.parse((await readFile(file, 'utf8')).replace(/^\ufeff/, ''));
+const listDir = (dir) => readdir(dir).then((names) => names.sort(), () => []);
+const projectIds = async () => new Set((await readJson(path.join(root, 'data', 'portfolio.json'))).items.map((it) => it.id));
+
 before(async () => {
   out = await mkdtemp(path.join(tmpdir(), 'nf-dist-'));
   result = await build({ root, outDir: out, log() {} });
@@ -77,7 +83,9 @@ test('nothing private or oversized ends up in the published folder', async () =>
   await walk(out);
   assert.ok(!names.some((n) => /portfolio\.pdf$/i.test(n)));
   assert.ok(!names.some((n) => /\.(mp4|mov|psd|ai)$/i.test(n)));
-  assert.equal(names.filter((n) => n.endsWith('.pdf')).length, 1);
+  // the resume, and a Farsi one if the owner added content/resume.fa.pdf
+  const pdfs = (await exists(path.join(root, 'content', 'resume.fa.pdf'))) ? 2 : 1;
+  assert.equal(names.filter((n) => n.endsWith('.pdf')).length, pdfs);
 });
 
 test('only images that a project uses are copied', async () => {
@@ -171,13 +179,15 @@ test('a missing language page is reported', async (t) => {
   assert.ok((await checkDist(dir)).some((p) => /en\/index\.html/.test(p)));
 });
 
-test('the drawings of how the logos were made (two Tabesh, Parastoo) are published small under hashed names, with the script that plays them', async () => {
+test('the drawings of how the logos were made are published small under hashed names, with the script that plays them', async () => {
   const idOf = (f) => f.replace(/\.[0-9a-f]{10}\.json$/, '');
-  const files = (await readdir(path.join(out, 'assets', 'process'))).sort((a, b) => (idOf(a) < idOf(b) ? -1 : 1));
-  assert.deepEqual(files.map(idOf), ['parastoo-dance-studio', 'tabesh', 'tabesh-gold-gallery']);
+  const projects = await projectIds();
+  const drawn = (await listDir(path.join(root, 'content', 'process'))).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).filter((id) => projects.has(id));
+  const files = (await listDir(path.join(out, 'assets', 'process'))).sort((a, b) => (idOf(a) < idOf(b) ? -1 : 1));
+  assert.deepEqual(files.map(idOf), drawn.sort(), 'one for each project with a file in content/process/');
   const sceneOf = async (id) => JSON.parse(await readFile(path.join(out, 'assets', 'process', files.find((f) => idOf(f) === id)), 'utf8'));
   for (const file of files) {
-    assert.match(file, /^[a-z-]+\.[0-9a-f]{10}\.json$/);
+    assert.match(file, /^[\w-]+\.[0-9a-f]{10}\.json$/);
     const size = (await stat(path.join(out, 'assets', 'process', file))).size;
     const scene = JSON.parse(await readFile(path.join(out, 'assets', 'process', file), 'utf8'));
     // the drawing itself is small; a photo in it (a frame of a video) is a small webp of its own
@@ -189,27 +199,31 @@ test('the drawings of how the logos were made (two Tabesh, Parastoo) are publish
     assert.ok(scene.steps.reduce((a, s) => a + s.d, 0) < 10, `${file}: the whole motion takes under 10 seconds`);
   }
   // the table mark is put together over several pages of the sketchbook
-  const table = await sceneOf('tabesh-gold-gallery');
-  assert.equal(table.kind, 'pages');
-  assert.ok(table.pages.length >= 3, 'several pages');
-  assert.equal(table.steps.filter((s) => s.k === 'turn').length, table.pages.length - 1, 'a turn between each two pages');
-  for (const k of ['draw', 'erase', 'turn']) assert.ok(table.steps.some((s) => s.k === k), `it ${k}s`);
+  if (drawn.includes('tabesh-gold-gallery')) {
+    const table = await sceneOf('tabesh-gold-gallery');
+    assert.equal(table.kind, 'pages');
+    assert.ok(table.pages.length >= 3, 'several pages');
+    assert.equal(table.steps.filter((s) => s.k === 'turn').length, table.pages.length - 1, 'a turn between each two pages');
+    for (const k of ['draw', 'erase', 'turn']) assert.ok(table.steps.some((s) => s.k === k), `it ${k}s`);
+  }
   // Parastoo: پ laid down, its dots moved onto its line and the letter turned upright; the frame of
   // the studio's reel taken out of a phone; then letter and circle together
-  const pa = await sceneOf('parastoo-dance-studio');
-  assert.equal(pa.kind, 'pages');
-  assert.equal(pa.pages.length, 3);
-  assert.equal(pa.steps.filter((s) => s.k === 'turn').length, 2);
-  for (const k of ['draw', 'pop', 'erase', 'spin', 'take', 'turn']) assert.ok(pa.steps.some((s) => s.k === k), `Parastoo's drawing ${k}s`);
-  assert.ok(pa.items.some((it) => it.text === 'prst.dance'), 'the reel is shown under the studio\'s Instagram name');
-  assert.equal(pa.items.filter((it) => it.img).length, 1, 'one photo: the frame of the reel');
+  if (drawn.includes('parastoo-dance-studio')) {
+    const pa = await sceneOf('parastoo-dance-studio');
+    assert.equal(pa.kind, 'pages');
+    assert.equal(pa.pages.length, 3);
+    assert.equal(pa.steps.filter((s) => s.k === 'turn').length, 2);
+    for (const k of ['draw', 'pop', 'erase', 'spin', 'take', 'turn']) assert.ok(pa.steps.some((s) => s.k === k), `Parastoo's drawing ${k}s`);
+    assert.ok(pa.items.some((it) => it.text === 'prst.dance'), 'the reel is shown under the studio\'s Instagram name');
+    assert.equal(pa.items.filter((it) => it.img).length, 1, 'one photo: the frame of the reel');
+  }
   for (const page of ['index.html', 'en/index.html']) {
     const html = await readFile(path.join(out, page), 'utf8');
     for (const file of files) {
       const id = file.replace(/\.[0-9a-f]{10}\.json$/, '');
       assert.match(html, new RegExp(`data-world="${id}"[^>]* data-process="(\\.\\./)?assets/process/${file.replace(/\./g, '\\.')}"`), `${page}: ${id}`);
     }
-    assert.equal((html.match(/data-process=/g) || []).length, 3, `${page}: only the projects with a drawing have one`);
+    assert.equal((html.match(/data-process=/g) || []).length, files.length, `${page}: only the projects with a drawing have one`);
   }
   const script = (await readdir(path.join(out, 'assets'))).find((f) => /^app\.[0-9a-f]+\.js$/.test(f));
   assert.ok((await readFile(path.join(out, 'assets', script), 'utf8')).includes('var N3Sketch'));
@@ -226,16 +240,18 @@ async function mockupFiles() {
   return [...new Set(names)];
 }
 
-test('each logo project ends its film with the mockups made for it: small pictures, said to be mockups in both languages', async () => {
+test('a project with mockups ends its film with them; those our script makes are small and say they are mockups in both languages', async () => {
   const dir = path.join(root, 'content', 'mockups');
-  const ids = (await readdir(dir)).sort();
-  assert.deepEqual(ids, ['melino-coffee', 'nirvana-home-gym', 'parastoo-dance-studio', 'tabesh', 'tabesh-gold-gallery']);
+  const projects = await projectIds();
+  const ids = (await listDir(dir)).filter((id) => projects.has(id));
   for (const [page, word] of [['index.html', 'ماکت'], ['en/index.html', 'Mockup']]) {
     const html = await readFile(path.join(out, page), 'utf8');
     for (const id of ids) {
       const meta = JSON.parse(await readFile(path.join(dir, id, 'meta.json'), 'utf8'));
       const mocks = [...sectionOf(html, id).matchAll(/<img data-fp data-mock="1"[^>]*>/g)].map((m) => m[0]);
       assert.equal(mocks.length, meta.items.length, `${page}: ${id}`);
+      // a picture the owner adds by hand has only the publishing check's 2 MB limit
+      if (!/scripts\/make-mockups\.mjs/.test(meta.note || '')) continue;
       for (const tag of mocks) {
         assert.ok(/data-alt="[^"]*/.exec(tag)[0].includes(word), `${page}: ${id}: ${tag}`);
         for (const s of tag.matchAll(/media\/[^" ,]+\.webp/g)) {
