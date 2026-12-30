@@ -117,6 +117,7 @@ tests/, tests/e2e/        unit and build tests; browser tests
   ```toml
   [build]
     publish = "site"
+    command = "echo no build"
 
   [[headers]]
     for = "/*"
