@@ -26,7 +26,12 @@ This page is what you need to carry on without anyone explaining it to you.
   is uploaded by hand and kept on the same commit as `main`, except for commits that do not change
   the built site.
 - **On hold:** a page for making NFTs, with an OpenSea link per project. Researched and stopped by
-  the maintainer; nothing was built. Don't build it unless asked. See the end of `DECISIONS.md`.
+  the maintainer; nothing was built. Don't build it unless the maintainer asks. See the end of
+  `DECISIONS.md`.
+
+**Who decides.** The maintainer (the person behind this repository's GitHub account) decides what is
+built, pushed, deployed or taken off hold. Niousha, the owner, decides what the site says and shows.
+If their wishes differ, ask; don't choose.
 
 ## Commands
 
@@ -39,8 +44,10 @@ npm run check          the publishing checks on dist/
 npm run test:e2e       browser tests; first time: npx playwright install chromium webkit firefox
 ```
 
-The full browser run in three engines takes about 18 minutes:
-`E2E_BROWSERS=chromium,webkit,firefox npm run test:e2e`.
+`npm test`, the build and the check take about half a minute together. The full browser run in three
+engines takes about 18 minutes: `E2E_BROWSERS=chromium,webkit,firefox npm run test:e2e` (in PowerShell:
+`$env:E2E_BROWSERS='chromium,webkit,firefox'; npm run test:e2e`). Without the setting it runs Chromium
+only.
 
 ## Where things are
 
@@ -60,13 +67,16 @@ tests/, tests/e2e/        unit and build tests; browser tests
 ## Rules
 
 1. **Ask the maintainer before pushing to `main` or updating the test copy.** One yes covers one
-   change. Never turn on Pages or Actions in this repository.
+   change. Never turn on Pages or Actions in this repository. Once the fork serves the site, content is
+   edited **only in the fork**; this repository gets code, and the fork takes it with "Sync fork".
 2. **The repository is public.** Never commit tokens, passwords, or the private source files named in
    `.gitignore` (the 37 MB portfolio PDF, videos, `.ttf` fonts).
 3. **Tests first.** Write the failing test, watch it fail, then write the code.
 4. **Tests must not depend on today's projects.** The deploy runs `npm test` before it publishes, so
    a test that insists on a particular project, drawing, mockup or link stops the owner from
-   publishing her own edits. Read what to expect from `content/`, or use made-up data.
+   publishing her own edits. Read what to expect from `content/`, or use made-up data. (The browser
+   tests don't run there and do name real projects: `film.spec.mjs` and `site.spec.mjs` need changing
+   when Tabesh, Parastoo, Melino, Posters, Quad Burger or Dr. Mirmojarabian changes a lot.)
 5. **Both languages, always.** Every text in `src/i18n/` exists in `en.json` and `fa.json`; the build
    refuses otherwise. Farsi is the main page and runs right to left.
 6. **Nothing from other sites at view time.** No CDN, no web fonts from elsewhere, no trackers. The
@@ -91,9 +101,28 @@ tests/, tests/e2e/        unit and build tests; browser tests
 - **`deploy.yml` never commits.** It re-reads `content/posts/` on each run, so `data/` and `media/`
   in the repository can lag behind until someone runs `npm run sync` and commits, or the sync
   workflow does.
+- **`npm test` reads `data/portfolio.json`,** so a project that hasn't been through `npm run sync` yet is
+  not checked: its drawing and mockups are skipped without a word.
+- **`scripts/make-mockups.mjs` rewrites `meta.json`.** Mockups added by hand drop off the list.
+- **`contain` counts pictures from 1, `photos` from 0.**
+- **A rare failure in Firefox,** the browser test "n23 screen takes clicks", is known. Run it alone
+  before looking for a cause.
 - **Updating the test copy:** build from a fresh clone of the pushed commit, copy `dist/` into an
-  empty folder as `site/`, add a `netlify.toml` there (`publish = "site"`, and an
-  `X-Robots-Tag: noindex` header), and upload that folder. Never upload from the repository's root.
+  empty folder as `site/`, add the `netlify.toml` below, and upload that folder to the site above. It
+  belongs to the maintainer's Netlify account, and there are no credentials here: ask for access, or
+  hand the folder over. Never upload from the repository's root. Afterwards open both languages, and
+  check that the script's file name in the page (`assets/app.<hash>.js`) is the one in your `dist/`.
+  The header matters: the site's own `robots.txt` lets search engines in.
+
+  ```toml
+  [build]
+    publish = "site"
+
+  [[headers]]
+    for = "/*"
+    [headers.values]
+      X-Robots-Tag = "noindex"
+  ```
 
 ## Still open
 
@@ -104,5 +133,7 @@ tests/, tests/e2e/        unit and build tests; browser tests
 - The resume PDF is a picture without text, so the resume section is a hand transcription.
 - For Niousha to check: all Farsi wording, the Farsi spelling of client and company names, the skill
   levels, and a web licence for the Cinema Dots font. The English heading font is a stand-in.
-- Eleven projects have no "how it was made" drawing yet. More are wanted, for logos first.
+- Eleven projects have no "how it was made" drawing yet. More are wanted, for logos first
+  (Melino Coffee and Nirvana Home Gym are the two without one). How to make one, and the file format:
+  "Making a drawing for another project" in `docs/TECHNICAL.md`.
 - Look at the laptop once on a real iPhone or Mac.

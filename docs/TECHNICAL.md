@@ -69,7 +69,7 @@ Things to know:
 ### Adding a project without Instagram
 
 Create a folder under `content/posts/` (the folder name becomes the project's address, so use
-plain Latin letters and dashes):
+plain Latin letters and dashes). Add `#topportfolio` to the caption to put it up for the ten dots:
 
 ```
 content/posts/spring-festival/
@@ -79,10 +79,15 @@ content/posts/spring-festival/
   02.jpg ...   the others, in name order
 ```
 
+A picture whose name starts with `logo.` is left out of the project's pictures; it is meant for the
+small plate described under `logo` in [Settings](#settings-and-fine-tuning).
+
 The `date` decides the order (newest first) and so which projects reach the ten dots. A folder
 without a date still appears, but after every dated project, and the build log says so.
 
-Commit and push; the site rebuilds. The starter projects in `content/posts/` are examples of
+Commit and push. In the repository that serves the site, that rebuilds it; here nothing is published
+(see [First-time setup](#first-time-setup-on-github)), so run `npm run sync` and commit `data/` and
+`media/` too. The starter projects in `content/posts/` are examples of
 this. **Delete a starter folder once the same project is on Instagram with `#portfolio`,**
 otherwise it appears twice.
 
@@ -118,11 +123,71 @@ last page and a button to watch it. The drawing is fetched only when its project
   sleeves and the gold marker turns it into the circle; on the mark's green the letter is drawn
   through the circle and its squares set in. The frame travels inside the drawing file as a small
   webp.
-- `src/sketch.js` draws both kinds of file. Another project needs its own script: like Tabesh
-  (the outline of the ink, the pen's path through it, the dots and the steps), or a file with
-  `"kind": "pages"` like Tabesh Gold Gallery (shapes on pages, each going in as a pen goes round
-  it, popping in, rubbed out, and the page turning; see the top of that script).
+- `src/sketch.js` draws both kinds of file. Another project needs its own script: see the next section.
 - For tests, `?sketch-speed=4` in the address plays it four times faster.
+
+### Making a drawing for another project
+
+1. **Ask Niousha for the real steps, in order:** what was drawn first, what was rubbed out, what was
+   turned, what came last. The drawings follow what she did, and nothing in this repository records
+   the steps of the other projects.
+2. **Copy the closest script** to `scripts/make-process-<id>.mjs` and have it write
+   `content/process/<id>.json` with `"kind": "pages"`:
+   - `make-process-parastoo-dance-studio.mjs` when there is only the logo picture. It traces the
+     outlines from `00.png`. Its colour thresholds are for gold on green; each ink of another logo
+     needs its own.
+   - `make-process-tabesh-gold-gallery.mjs` when there are vector outlines. It is the easiest to read.
+   - Not `make-process-tabesh.mjs`: it writes an older format, for one word turned about its centre.
+3. **Look at it:** `npm run build`, `npm run serve`, then
+   <http://localhost:4173/portfolio/?film=off#tabesh> with the project's address at the end. Then
+   without `?film=off`, for the film.
+4. **Move the browser tests that need a project without a drawing.** `tests/e2e/film.spec.mjs` uses
+   `melino-coffee` for that (three tests); if Melino gets a drawing, use another project there.
+5. Update the number of drawings in `AGENTS.md`, in this file and in `README.md`.
+
+**The file.** Positions are in the units of `box`; colours are names from `colors`.
+
+| Key | What it holds |
+|---|---|
+| `box` | `[x, y, width, height]` of the page |
+| `colors` | name → CSS colour. `rule` is the colour of the paper's lines |
+| `pages` | `[{ "bg": colour name, "rule": optional CSS colour }]`, one for each page |
+| `groups` | shapes that turn together: name → `{ "c": [x, y], "from": degrees }` |
+| `items` | the shapes, in painting order (below) |
+| `steps` | what happens, in order (below); `d` is each one's length in seconds |
+| `photos` | optional: which of the project's pictures are photographed process sheets, **counted from 0**. The build stops if one of them no longer exists |
+
+Every item has an `id`, its page `p` (from 0), and optionally `a` (opacity) and `show` (there from the
+start). It is one of:
+
+| Item | Keys |
+|---|---|
+| An outline the pen draws | `d` (SVG path) or `same` (another item's id, to reuse its outline), `c` (colour), `w`: `{ c: [x, y], a0, a1, track: [[x, y], ...] }`. The shape opens as a wedge round `c` from angle `a0` to `a1` (radians); `track` is the pen's way, in even steps of that angle |
+| A dot or small piece | `d`, `c`, and `pop: [x, y]`, the point it grows from |
+| A picture | `img` (a WebP `data:` address), `rect` (where it ends up), `from` (where it is taken from), `mat` (white border) |
+| Words | `text`, `at`, `size`, `weight`, `c`. In the visitor's system font, so never for a logo |
+
+Outlines also take `lw` (a line this wide instead of a filled shape), `eo` (even-odd fill, for holes)
+and `g` (its group).
+
+| Step `k` | What it does |
+|---|---|
+| `enter` `{ tool, tip }`, `leave` | The hand comes in or goes away. Tools: `marker`, `pencil`, `eraser`, `hand`. `tip` is a colour |
+| `tool` `{ tool, tip }` | Changes the tool |
+| `draw` `{ i }`, `pop` `{ i }` | Draws an outline; sets a dot in |
+| `erase` `{ i: [ids], at, r }` | Rubs shapes out around `at`, `r` wide and high. With `quiet: true` they fade without the eraser |
+| `take` `{ i, fade: [ids] }` | A finger draws a picture out onto the page, while `fade` goes |
+| `spin` `{ g, to }` | Turns a group to `to` degrees |
+| `turn` | Turns the page |
+
+**Limits** (checked by `tests/build.test.mjs`): under 10 seconds in all; the drawing under 40 KB
+without its pictures; each picture under 60 KB; the file under 100 KB.
+
+**Watch for:**
+- The last page must be the finished mark. Visitors who asked for less motion see only that page.
+- A shape that doubles back on itself, such as an "o" with a tail, has to be split, because a wedge
+  can only go round once.
+- A wordmark is traced from her picture, never typed (see rule 8 in `AGENTS.md`).
 
 ### How a project page plays (the film)
 
@@ -155,7 +220,8 @@ in HTML and CSS and photographed by the browser the tests use; nothing is downlo
 carries a «ماکت» / "Mockup" label in the film and says so in its alt text, and none of them is
 among the round pieces. Run it again with a project's address (`node scripts/make-mockups.mjs
 tabesh`) after changing its objects; the table of objects per project is near the end of the
-script.
+script. **It writes that project's `meta.json` anew, so mockups added by hand drop off the list;** with
+no address it does this for all five. It stops if a mockup would be published at more than 150 KB.
 
 ## Updating the resume
 
@@ -189,13 +255,17 @@ LANGUAGE.
 
 ## First-time setup on GitHub
 
-1. Create a repository and push this folder to its `main` branch. A free GitHub Pages site needs
+This repository is the source only: its Actions are off and it has no Pages. **A fork in another
+account serves the site**, and these steps are done there.
+
+1. Fork this repository into that account. A free GitHub Pages site needs
    a **public** repository, so everything committed here is public (including the resume PDF, the
    email address and the phone number in it). The 37 MB portfolio PDF, the video, the font
    screenshots and the supplied `.ttf` files are listed in `.gitignore` and are not committed (the
    site uses the compressed copy of Cinema Dots in `content/fonts/`, which is committed).
 2. In the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-3. Push (or run **Actions → Deploy site → Run workflow**). The first run publishes the site and
+3. Open **Actions** and enable the workflows (GitHub keeps them off in a new fork), then run
+   **Deploy site → Run workflow**. The first run publishes the site and
    shows its address.
 4. Put that address in `site.config.json` as `"siteUrl"` and push again. It is used for link
    previews and search engines only; the site works without it.
@@ -334,9 +404,10 @@ for folder posts and `ig-<number>` for Instagram posts (shown in the sync summar
 - `contain`: pictures (counted from 1) to show whole on white instead of cropped to a circle: logos.
 - `hidden`: `true` keeps a post off the site.
 
-A folder post can carry the same settings in its own `meta.json`, plus `date`, `logo`
+A folder post can carry `short`, `colors` and `contain` in its own `meta.json` too, plus `date`, `logo`
 (a file in the folder shown as a small plate), `logoHeight`, and `alts` (a caption per picture,
-`{ "en": [...], "fa": [...] }`).
+`{ "en": [...], "fa": [...] }`). **`hidden` and `category` work only in `content/overrides.json`.**
+`colors` also takes `dotInner` and `title`; both are used by projects here.
 
 **The first picture is the cover.** It is the picture on the dot, the tile on the screen and the
 first circle inside the project, always cut to a circle from the middle of a square. For a
@@ -350,16 +421,19 @@ which would vanish on the page, use the mark's own colour instead.
 
 ```
 content/        what people edit: posts, resume PDF, Farsi resume, portrait, overrides
+                process (drawings), mockups, fonts, assets
 data/           generated: portfolio.json (all projects), resume.json
 media/          generated: every picture as small WebP files named by content
-src/            the page: template.mjs, styles.css, app.js, i18n/, lockup.json, slots.json
-scripts/        sync, resume, build, check, serve, ig-check, ig-refresh
+src/            the page: template.mjs, pages.mjs (addresses), styles.css, app.js, sketch.js
+                (drawings), i18n/, lockup.json, slots.json
+scripts/        sync, resume, build, check, serve, ig-check, ig-refresh, make-process-*,
+                make-mockups, make-phone-back; the logic is in lib/, the sources in adapters/
 tests/          unit tests (*.test.mjs) and browser tests (e2e/)
 .github/workflows/  deploy.yml (build and publish), sync.yml (daily Instagram sync)
 ```
 
 - **Speed.** Each page is one HTML file with its text in it, one stylesheet and one script: about
-  36 KB compressed together with nine projects (measured: 16 + 7.5 + 12), not counting the three
+  75 KB compressed together with 13 projects (measured on 2026-12-30: 22 + 11 + 42), not counting the three
   font files (about 90 KB, shown with a fallback until they arrive). When the page opens it
   requests exactly one project picture (3 to 8 KB). Hover previews load on hover (on a touch
   screen, the first tap on a dot is the hover; see "The dots"); the screen's
@@ -431,7 +505,9 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
   notebook, a pencil, a sticker sheet and a cup of coffee; then the camera drops, the lid opens,
   and the whole table comes closer until the screen nearly fills the view and the keyboard runs
   off the bottom (on a landscape screen). The sticker sheet carries the colours of the projects
-  on the dots. The laptop grows by a real change of size, not by scaling, so the screen stays sharp.
+  on the dots. The laptop is laid out once at its final size and shrunk
+  with a transform until the end of the scroll, where the scale is exactly 1: the screen is sharp
+  when it fills the view, and the zoom costs no layout on each frame.
 - **The dots are caught at the top, then fall into the screen.** As the name scrolls up, each
   dot that has a project rises with it until it touches a line just under the top edge of the
   view, and is caught there while the name scrolls on. Dots that would overlap roll sideways
@@ -456,7 +532,8 @@ tests/          unit tests (*.test.mjs) and browser tests (e2e/)
 - **Skill levels** in `data/resume.json` (4, 4 and 2.5 out of 5) were read by eye from the picture.
 - **Farsi text** (project descriptions, picture captions, interface wording, resume) is a first
   draft for the designer to correct, as are the Farsi spellings of client names.
-- **Starter pictures are small** (about 460 to 600 pixels wide), taken from the design mock-up.
+- **Many starter pictures are small** (about 460 to 600 pixels wide), taken from the design mock-up.
+  The covers and the newer logo pictures are 800 to 1600.
   They are replaced by full-size pictures as the real posts are tagged.
 - **Fonts:** a web licence for Cinema Dots needs confirming; the English heading face is a
   stand-in until a licensed Molen Friend file arrives (see [Fonts](#fonts)).

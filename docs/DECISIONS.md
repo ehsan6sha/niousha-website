@@ -36,7 +36,7 @@ Short hashes are commits: `git show <hash>` has the detail.
 | All ten dots are projects; empty ones say "coming soon" (asked) | Version 4 had nine projects and a resume dot | A resume dot |
 | The resume section is read from the PDF (asked) | One file to update | |
 | If the PDF has no text, the last good version stays | The PDF supplied is one flat picture | Reading the picture by OCR |
-| A sync that finds nothing, or less than half, changes nothing | A failed fetch must not empty the site | |
+| An Instagram sync that finds nothing, or less than half, changes nothing | A failed fetch must not empty the site | |
 | `data/` and `media/` are committed | They are the last good copy, and the site builds without a network | Building from Instagram each time |
 | The publishing check refuses private or huge files, and addresses from the site's root | The site must work under any folder or domain | |
 
@@ -81,7 +81,8 @@ Short hashes are commits: `git show <hash>` has the detail.
 - **The browser's Back button closes a project** instead of leaving the site. `8b54568`
 - **A category filter** on the laptop and phone screens. `3e44019`
 - **Niousha's photo in the round head of the «م»** was added (asked) `9503d5b`, then **removed the same
-  day** (asked) `ecb0a52`. Don't bring it back. The photo stays in the history on purpose; it is not
+  day** (asked; no reason was recorded) `ecb0a52`. Don't bring it back unless the maintainer asks.
+  Two tests check that it is gone. The photo stays in the history on purpose; it is not
   private.
 - **This repository is the source, a fork serves the site** (asked). Public, because free Pages needs
   it. Actions are off here, because every deploy would fail without Pages.
@@ -93,7 +94,7 @@ Short hashes are commits: `git show <hash>` has the detail.
   *Turned down:* a video (heavier, soft on big screens) and an animation library (about 250 KB).
 - **Under ten seconds, by playing faster, not by cutting steps** (asked).
 - **Tabesh (the swirl):** Niousha wrote تابش by hand in Kereshmeh style with a calligraphy marker,
-  **strokes first and dots last**, then took the dots away and turned the word four times. `c6e1ca9`
+  **strokes first and dots last**, then took the dots away and turned the word a quarter three times, which makes four words. `c6e1ca9`
 - **The two Tabesh logos are two projects** (asked): Tabesh, and Tabesh Gold Gallery with the tag "AI
   Design", which took Watchtyme's place at 03. Watchtyme is hidden, not deleted. `6a8f094`
 - **Tabesh Gold Gallery:** frame, table, name, then **the dots become sparkles at the end**. It was
@@ -123,11 +124,16 @@ Short hashes are commits: `git show <hash>` has the detail.
   conversation. The conversation itself is not here: the repository is public.
 - **Tests no longer insist on today's projects.** Trying out the guide showed that adding a mockup by
   hand, removing a drawing or a mockup, adding a Farsi resume PDF, or emptying a social link failed a
-  test and so blocked publishing. Expected values now come from the content.
+  test and so blocked publishing. Expected values now come from the content. The browser tests still
+  name real projects; publishing doesn't run them.
+- **A mockup's size is limited where it is made** (our call): `scripts/make-mockups.mjs` stops above
+  150 KB. As a test it would have stopped the owner from adding a photo of her own.
+- **A new agent read only the repository and answered questions about it.** What it found wrong or
+  missing was corrected the same day, and the format of the drawings was written down in full.
 
 ## On hold: a page for making NFTs
 
-**Status: stopped by the maintainer on 2026-12-30. Nothing was built. Don't build it unless asked.**
+**Status: stopped by the maintainer on 2026-12-30. Nothing was built. Don't build it unless the maintainer asks.**
 
 *What was asked:* a page where a visitor uploads one or more pictures, names them, sets the owner's
 wallet, and gets NFTs with an OpenSea link, at the lowest possible cost; and a contract-address field
